@@ -1,14 +1,11 @@
 package com.example.blocker
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.net.Uri
 import android.net.VpnService
-import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
@@ -23,7 +20,7 @@ class SetupActivity : Activity() {
     private lateinit var p: M3Palette
     private lateinit var categoriesContainer: LinearLayout
     private lateinit var gameToggleBtn: Button
-    private lateinit var notifBtn: Button
+    private lateinit var overlayBtn: Button
     private lateinit var batteryBtn: Button
     private lateinit var vpnBtn: Button
     private lateinit var appsContainer: LinearLayout
@@ -115,8 +112,8 @@ class SetupActivity : Activity() {
             setLineSpacing(0f, 1.25f)
             setPadding(0, dp8 / 2, 0, dp12)
         }
-        notifBtn = UiStyle.button(this, "Notifications", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
-            setOnClickListener { requestNotifications() }
+        overlayBtn = UiStyle.button(this, "Display over other apps", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+            setOnClickListener { openOverlaySettings() }
         }
         batteryBtn = UiStyle.button(this, "Battery unrestricted", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
             setOnClickListener { openBatterySettings() }
@@ -127,7 +124,7 @@ class SetupActivity : Activity() {
         val systemCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
             addView(systemTitle)
             addView(systemSub)
-            addView(notifBtn)
+            addView(overlayBtn)
             addView(batteryBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
             addView(vpnBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
         }
@@ -157,6 +154,12 @@ class SetupActivity : Activity() {
         val finishBtn = UiStyle.button(this, "Finish setup", p.primary, p.onPrimary).apply {
             setOnClickListener {
                 SetupPrefs.setSetupComplete(this@SetupActivity, true)
+                val dnsAlreadyActive = DnsDetector.detectUnderlyingFamilyDns(this@SetupActivity).isFamilyDnsActive
+                if (BlockVpnService.isRunning) {
+                    startService(Intent(this@SetupActivity, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_RELOAD))
+                } else if (!dnsAlreadyActive && VpnService.prepare(this@SetupActivity) == null) {
+                    startService(Intent(this@SetupActivity, BlockVpnService::class.java))
+                }
                 startActivity(
                     Intent(this@SetupActivity, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -246,12 +249,11 @@ class SetupActivity : Activity() {
     }
 
     private fun renderDeviceChecks() {
-        val notifOk = Build.VERSION.SDK_INT < 33 ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val overlayOk = Settings.canDrawOverlays(this)
         applyCheckStyle(
-            notifBtn,
-            if (notifOk) "Notifications · Allowed" else "Allow notifications",
-            notifOk
+            overlayBtn,
+            if (overlayOk) "Instant redirect · Allowed" else "Allow display over other apps",
+            overlayOk
         )
 
         val pm = getSystemService(PowerManager::class.java)
@@ -262,11 +264,16 @@ class SetupActivity : Activity() {
             batteryOk
         )
 
+        val dnsStatus = DnsDetector.detectUnderlyingFamilyDns(this)
         val vpnReady = VpnService.prepare(this) == null
         applyCheckStyle(
             vpnBtn,
-            if (vpnReady) "VPN permission · Ready" else "Grant VPN permission",
-            vpnReady
+            when {
+                dnsStatus.isFamilyDnsActive -> "Family DNS active · ${dnsStatus.matchedValue}"
+                vpnReady -> "VPN permission · Ready"
+                else -> "Grant VPN permission"
+            },
+            dnsStatus.isFamilyDnsActive || vpnReady
         )
     }
 
@@ -304,13 +311,15 @@ class SetupActivity : Activity() {
             }
             val modeBtn = UiStyle.chipButton(this, labelText, fill, fg).apply {
                 setOnClickListener {
-                    val next = when (app.mode) {
-                        AppMode.ALLOW -> AppMode.DELAY
-                        AppMode.DELAY -> AppMode.BLOCK
-                        AppMode.BLOCK -> AppMode.ALLOW
+                    ChallengeDialog.chooseAppMode(this@SetupActivity, p, app) {
+                        if (BlockVpnService.isRunning) {
+                            startService(
+                                Intent(this@SetupActivity, BlockVpnService::class.java)
+                                    .setAction(BlockVpnService.ACTION_RELOAD)
+                            )
+                        }
+                        renderTargetApps()
                     }
-                    AppRules.setMode(this@SetupActivity, app.packageName, next)
-                    renderTargetApps()
                 }
             }
             row.addView(title)
@@ -319,9 +328,20 @@ class SetupActivity : Activity() {
         }
     }
 
-    private fun requestNotifications() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
+    private fun openOverlaySettings() {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Allow 'Display over other apps' in system settings.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -344,22 +364,33 @@ class SetupActivity : Activity() {
     }
 
     private fun prepareVpn() {
+        val dnsStatus = DnsDetector.detectUnderlyingFamilyDns(this)
+        if (dnsStatus.isFamilyDnsActive) {
+            Toast.makeText(
+                this,
+                "Cloudflare Family DNS (${dnsStatus.matchedValue}) is already active on this network.",
+                Toast.LENGTH_SHORT
+            ).show()
+            renderDeviceChecks()
+            return
+        }
         val ask = VpnService.prepare(this)
         if (ask != null) {
             startActivityForResult(ask, 11)
         } else {
-            Toast.makeText(this, "VPN permission is already granted.", Toast.LENGTH_SHORT).show()
+            startService(Intent(this, BlockVpnService::class.java))
+            Toast.makeText(this, "VPN protection is ready.", Toast.LENGTH_SHORT).show()
             renderDeviceChecks()
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 10) renderDeviceChecks()
-    }
-
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 11) renderDeviceChecks()
+        if (requestCode == 11) {
+            if (resultCode == RESULT_OK && !DnsDetector.detectUnderlyingFamilyDns(this).isFamilyDnsActive) {
+                startService(Intent(this, BlockVpnService::class.java))
+            }
+            renderDeviceChecks()
+        }
     }
 }

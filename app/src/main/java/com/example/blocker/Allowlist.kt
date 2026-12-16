@@ -76,11 +76,10 @@ object Allowlist {
     }
 
     fun isAllowed(context: Context, host: String, now: Long = System.currentTimeMillis()): Boolean {
-        val normalizedHost = host.trim().lowercase().trim('.')
+        val normalizedHost = ProtectionPolicy.normalizeHost(host)
         if (normalizedHost.isEmpty()) return false
         return list(context).any { entry ->
-            entry.isActive(now) &&
-                (normalizedHost == entry.domain || normalizedHost.endsWith(".${entry.domain}"))
+            entry.isActive(now) && ProtectionPolicy.matchesDomainOrSuffix(normalizedHost, entry.domain)
         }
     }
 

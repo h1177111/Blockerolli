@@ -21,15 +21,20 @@ class BlockActivity : Activity() {
 
     private lateinit var p: M3Palette
     private lateinit var headingBadge: TextView
+    private lateinit var tabPassages: Button
+    private lateinit var tabStories: Button
+    private lateinit var tabGames: Button
+    private lateinit var heroCard: LinearLayout
     private lateinit var passage: TextView
     private lateinit var passageSource: TextView
+    private lateinit var nextContentBtn: Button
     private lateinit var delayButton: Button
-    private lateinit var gameToggle: Button
     private lateinit var gameView: SimpleGameView
 
     private val handler = Handler(Looper.getMainLooper())
     private var delayedPackage: String = ""
     private var secondsLeft: Int = 0
+    private var activeTab = 0 // 0 = Passages, 1 = Stories, 2 = Games
 
     private val delayTick = object : Runnable {
         override fun run() {
@@ -56,41 +61,56 @@ class BlockActivity : Activity() {
 
         headingBadge = UiStyle.statusBadge(this, "Take a moment", p.tertiaryContainer, p.onTertiaryContainer)
 
+        val dp6 = UiStyle.dp(this, 6f)
+        val dp10 = UiStyle.dp(this, 10f)
+        val dp16 = UiStyle.dp(this, 16f)
+        val dp20 = UiStyle.dp(this, 20f)
+
+        tabPassages = UiStyle.chipButton(this, "Passages", p.primaryContainer, p.onPrimaryContainer).apply {
+            setOnClickListener { selectTab(0) }
+        }
+        tabStories = UiStyle.chipButton(this, "Stories", p.surfaceContainerHigh, p.onSurfaceVariant, p.outline).apply {
+            setOnClickListener { selectTab(1) }
+        }
+        tabGames = UiStyle.chipButton(this, "Games", p.surfaceContainerHigh, p.onSurfaceVariant, p.outline).apply {
+            setOnClickListener { selectTab(2) }
+        }
+        val optionTabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(tabPassages, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp6 })
+            addView(tabStories, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp6 })
+            addView(tabGames, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+
         passage = TextView(this).apply {
-            textSize = 22f
+            textSize = 20f
             setTextColor(p.onSurface)
             typeface = Typeface.SERIF
-            setLineSpacing(0f, 1.35f)
-            setPadding(0, UiStyle.dp(this@BlockActivity, 18f), 0, UiStyle.dp(this@BlockActivity, 12f))
+            setLineSpacing(0f, 1.38f)
+            setPadding(0, 0, 0, dp10)
         }
         passageSource = TextView(this).apply {
-            textSize = 14f
+            textSize = 13f
             setTextColor(p.onSurfaceVariant)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
+        nextContentBtn = UiStyle.button(this, "Another passage", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
+            setOnClickListener { refreshReading() }
+        }
 
-        val heroCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 28f, paddingDp = 24f, strokeColor = p.outline).apply {
-            addView(headingBadge, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        heroCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 28f, paddingDp = 22f, strokeColor = p.outline).apply {
             addView(passage)
             addView(passageSource)
+            addView(nextContentBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+        }
+
+        gameView = SimpleGameView(this).apply {
+            visibility = View.GONE
         }
 
         delayButton = UiStyle.button(this, "Wait", p.surfaceContainerHigh, p.onSurfaceVariant).apply {
             visibility = View.GONE
             setOnClickListener { continueToDelayedApp() }
-        }
-        val another = UiStyle.button(this, "Another passage", p.primaryContainer, p.onPrimaryContainer).apply {
-            setOnClickListener { showRandomPassage() }
-        }
-        gameView = SimpleGameView(this).apply {
-            visibility = View.GONE
-        }
-        gameToggle = UiStyle.button(this, "Play a quick game", p.secondaryContainer, p.onSecondaryContainer).apply {
-            setOnClickListener {
-                val show = gameView.visibility != View.VISIBLE
-                gameView.visibility = if (show) View.VISIBLE else View.GONE
-                text = if (show) "Hide game" else "Play a quick game"
-            }
         }
         val openApp = UiStyle.button(this, "Open Blocker", p.surfaceContainerHigh, p.onSurface, strokeColor = p.outline).apply {
             setOnClickListener {
@@ -109,20 +129,16 @@ class BlockActivity : Activity() {
             }
         }
 
-        val gap = UiStyle.dp(this, 10f)
-        val sectionGap = UiStyle.dp(this, 20f)
-        val pad = UiStyle.dp(this, 20f)
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, UiStyle.dp(this@BlockActivity, 44f), pad, pad)
-            addView(heroCard)
-            addView(delayButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = sectionGap })
-            addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = sectionGap })
-            addView(another, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
-            addView(gameToggle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
-            addView(gameView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
-            addView(openApp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
+            setPadding(dp20, UiStyle.dp(this@BlockActivity, 44f), dp20, dp20)
+            addView(headingBadge, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(optionTabs, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(gameView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(delayButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
+            addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(openApp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp10 })
         }
         setContentView(ScrollView(this).apply {
             setBackgroundColor(p.surface)
@@ -142,8 +158,35 @@ class BlockActivity : Activity() {
         super.onDestroy()
     }
 
-    private fun showRandomPassage() {
-        val item = Passages.random(this)
+    private fun selectTab(tab: Int) {
+        activeTab = tab
+        styleTab(tabPassages, tab == 0)
+        styleTab(tabStories, tab == 1)
+        styleTab(tabGames, tab == 2)
+
+        if (tab == 2) {
+            heroCard.visibility = View.GONE
+            gameView.visibility = View.VISIBLE
+        } else {
+            gameView.visibility = View.GONE
+            heroCard.visibility = View.VISIBLE
+            nextContentBtn.text = if (tab == 1) "Another story" else "Another passage"
+            refreshReading()
+        }
+    }
+
+    private fun styleTab(btn: Button, selected: Boolean) {
+        if (selected) {
+            btn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 18f, this)
+            btn.setTextColor(p.onPrimaryContainer)
+        } else {
+            btn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 18f, this, p.outline)
+            btn.setTextColor(p.onSurfaceVariant)
+        }
+    }
+
+    private fun refreshReading() {
+        val item = if (activeTab == 1) Passages.randomStory(this) else Passages.randomPassageOnly(this)
         passage.text = item.text
         passageSource.text = "${item.source} · ${SetupPrefs.labelForTopic(item.topic)}"
     }
@@ -151,11 +194,7 @@ class BlockActivity : Activity() {
     private fun bind(intent: Intent?) {
         handler.removeCallbacks(delayTick)
         val gameEnabled = SetupPrefs.isGameEnabled(this)
-        gameToggle.visibility = if (gameEnabled) View.VISIBLE else View.GONE
-        if (!gameEnabled) {
-            gameView.visibility = View.GONE
-            gameToggle.text = "Play a quick game"
-        }
+        tabGames.visibility = if (gameEnabled) View.VISIBLE else View.GONE
 
         val host = intent?.getStringExtra(EXTRA_HOST).orEmpty().trim()
         val pkg = intent?.getStringExtra(EXTRA_PACKAGE).orEmpty().trim()
@@ -167,7 +206,8 @@ class BlockActivity : Activity() {
             host.isNotEmpty() -> "Blocked · $host"
             else -> "Take a moment"
         }
-        showRandomPassage()
+
+        selectTab(0)
 
         if (isDelay && pkg.isNotEmpty()) {
             delayedPackage = pkg

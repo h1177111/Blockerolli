@@ -3,15 +3,8 @@ package com.example.blocker
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import org.json.JSONObject
-
-enum class AppMode {
-    ALLOW,
-    DELAY,
-    BLOCK
-}
 
 data class ManagedApp(
     val packageName: String,
@@ -24,6 +17,7 @@ object AppRules {
     private const val PREFS = "blocker_prefs"
     private const val KEY_MODES = "app_modes"
     private const val KEY_TEMP_PASS = "app_temp_pass"
+    private const val KEY_PROTECTION_ENABLED = "protection_enabled"
 
     const val DELAY_SECONDS = 15
     private const val TEMP_ALLOW_MILLIS = 10 * 60 * 1000L
@@ -64,38 +58,21 @@ object AppRules {
         )
     )
 
-    private val protectedPackageKeywords = setOf(
-        "dialer", "telecom", "phone", "contacts", "messaging", "mms", "emergency", "health"
-    )
+    fun isProtectedApp(context: Context, packageName: String): Boolean =
+        ProtectionPolicy.isProtectedPackage(packageName, context.packageName)
 
-    private val protectedPackages = setOf(
-        "com.android.dialer",
-        "com.google.android.dialer",
-        "com.android.phone",
-        "com.android.server.telecom",
-        "com.android.contacts",
-        "com.google.android.contacts",
-        "com.android.mms",
-        "com.google.android.apps.messaging",
-        "com.google.android.apps.healthdata",
-        "com.sec.android.app.shealth"
-    )
+    fun isProtectedDomain(host: String): Boolean =
+        ProtectionPolicy.isProtectedDomain(host)
 
-    private val protectedDomainKeywords = setOf(
-        "health", "nhs.uk", "who.int", "cdc.gov", "mayoclinic", "webmd",
-        "medlineplus", "emergency", "crisis", "helpline", "988lifeline"
-    )
+    fun isProtectionEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PROTECTION_ENABLED, false)
 
-    fun isProtectedApp(context: Context, packageName: String): Boolean {
-        val pkg = packageName.lowercase()
-        if (pkg == context.packageName.lowercase()) return true
-        if (pkg in protectedPackages) return true
-        return protectedPackageKeywords.any { pkg.contains(it) }
-    }
-
-    fun isProtectedDomain(host: String): Boolean {
-        val h = host.lowercase()
-        return protectedDomainKeywords.any { h == it || h.endsWith(".$it") || h.contains(it) }
+    fun setProtectionEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_PROTECTION_ENABLED, enabled)
+            .apply()
     }
 
     fun getMode(context: Context, packageName: String): AppMode {
@@ -121,6 +98,13 @@ object AppRules {
                 map.put(packageName, mode.name)
             }
             saveJson(context, KEY_MODES, map)
+            if (mode != AppMode.DELAY) {
+                val passMap = loadJson(context, KEY_TEMP_PASS)
+                if (passMap.has(packageName)) {
+                    passMap.remove(packageName)
+                    saveJson(context, KEY_TEMP_PASS, passMap)
+                }
+            }
         }
     }
 
@@ -146,22 +130,8 @@ object AppRules {
         }
     }
 
-    fun disallowedPackages(context: Context): Set<String> {
-        val result = mutableSetOf(context.packageName)
-        val pm = context.packageManager
-        val launchIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        @Suppress("DEPRECATION")
-        for (info in pm.queryIntentActivities(launchIntent, 0)) {
-            val pkg = info.activityInfo?.packageName ?: continue
-            if (isProtectedApp(context, pkg)) {
-                result.add(pkg)
-            }
-        }
-        for (pkg in protectedPackages) {
-            result.add(pkg)
-        }
-        return result
-    }
+    fun disallowedPackages(context: Context): Set<String> =
+        ProtectionPolicy.protectedPackages + context.packageName
 
     fun blockedDomains(context: Context): Set<String> {
         val domains = mutableSetOf<String>()

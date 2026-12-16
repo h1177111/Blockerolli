@@ -52,4 +52,21 @@ object Passages {
         val filtered = all.filter { it.topic in selected }
         return (if (filtered.isNotEmpty()) filtered else all).random()
     }
+
+    fun randomStory(context: Context): Passage {
+        val all = load(context)
+        val stories = all.filter { it.topic == "stories" }
+        return (if (stories.isNotEmpty()) stories else all).random()
+    }
+
+    fun randomPassageOnly(context: Context): Passage {
+        val all = load(context)
+        val selected = SetupPrefs.getSelectedCategories(context).filter { it != "stories" }.toSet()
+        val filtered = if (selected.isNotEmpty()) {
+            all.filter { it.topic in selected }
+        } else {
+            all.filter { it.topic != "stories" }
+        }
+        return (if (filtered.isNotEmpty()) filtered else all).random()
+    }
 }

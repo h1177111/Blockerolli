@@ -7,7 +7,6 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.net.VpnService
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var onButton: Button
     private lateinit var offButton: Button
     private lateinit var batteryWarning: LinearLayout
+    private lateinit var overlayWarning: LinearLayout
     private lateinit var usageWarning: LinearLayout
     private lateinit var allowlistContainer: LinearLayout
     private lateinit var allowInput: EditText
@@ -47,7 +47,6 @@ class MainActivity : Activity() {
             finish()
             return
         }
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 2)
 
         p = UiStyle.palette(this)
         UiStyle.applyWindowChrome(this, p)
@@ -127,6 +126,28 @@ class MainActivity : Activity() {
             visibility = View.GONE
             addView(batteryText)
             addView(batteryButton)
+        }
+
+        val overlayText = TextView(this).apply {
+            text = "Allow 'Display over other apps' so blocked sites redirect straight to Blocker."
+            textSize = 14f
+            setTextColor(p.onTertiaryContainer)
+            setPadding(0, 0, 0, dp12)
+        }
+        val overlayButton = UiStyle.button(
+            this,
+            "Allow instant redirect",
+            p.surface,
+            p.onSurface,
+            radiusDp = 20f,
+            heightDp = 44f
+        ).apply {
+            setOnClickListener { openOverlaySettings() }
+        }
+        overlayWarning = UiStyle.card(this, p.tertiaryContainer, radiusDp = 24f, paddingDp = 18f).apply {
+            visibility = View.GONE
+            addView(overlayText)
+            addView(overlayButton)
         }
 
         val usageText = TextView(this).apply {
@@ -249,6 +270,7 @@ class MainActivity : Activity() {
             addView(passageCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(controlsGroup, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(batteryWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(overlayWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(usageWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(allowCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(previewBlock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
@@ -290,9 +312,16 @@ class MainActivity : Activity() {
             offButton.isEnabled = true
             offButton.alpha = 1f
         } else {
-            statusBadge.text = "Protection off"
-            statusBadge.setTextColor(p.onSurfaceVariant)
-            statusBadge.background = UiStyle.roundedBg(p.surfaceContainerHigh, 16f, this)
+            val dnsStatus = DnsDetector.detectUnderlyingFamilyDns(this)
+            if (dnsStatus.isFamilyDnsActive) {
+                statusBadge.text = "Family DNS · ${dnsStatus.matchedValue}"
+                statusBadge.setTextColor(p.onPrimaryContainer)
+                statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
+            } else {
+                statusBadge.text = "Protection off"
+                statusBadge.setTextColor(p.onSurfaceVariant)
+                statusBadge.background = UiStyle.roundedBg(p.surfaceContainerHigh, 16f, this)
+            }
             onButton.isEnabled = true
             onButton.alpha = 1f
             offButton.isEnabled = false
@@ -392,20 +421,16 @@ class MainActivity : Activity() {
             }
             val modeBtn = UiStyle.chipButton(this, labelText, fill, fg).apply {
                 setOnClickListener {
-                    val next = when (app.mode) {
-                        AppMode.ALLOW -> AppMode.DELAY
-                        AppMode.DELAY -> AppMode.BLOCK
-                        AppMode.BLOCK -> AppMode.ALLOW
+                    ChallengeDialog.chooseAppMode(this@MainActivity, p, app) {
+                        if (BlockVpnService.isRunning) {
+                            startService(
+                                Intent(this@MainActivity, BlockVpnService::class.java)
+                                    .setAction(BlockVpnService.ACTION_RELOAD)
+                            )
+                        }
+                        updateWarnings()
+                        renderAppRules()
                     }
-                    AppRules.setMode(this@MainActivity, app.packageName, next)
-                    if (BlockVpnService.isRunning) {
-                        startService(
-                            Intent(this@MainActivity, BlockVpnService::class.java)
-                                .setAction(BlockVpnService.ACTION_RELOAD)
-                        )
-                    }
-                    updateWarnings()
-                    renderAppRules()
                 }
             }
             row.addView(title)
@@ -419,8 +444,27 @@ class MainActivity : Activity() {
         val ignoring = pm?.isIgnoringBatteryOptimizations(packageName) == true
         batteryWarning.visibility = if (ignoring) View.GONE else View.VISIBLE
 
+        overlayWarning.visibility = if (Settings.canDrawOverlays(this)) View.GONE else View.VISIBLE
+
         val needsUsage = AppRules.hasRestrictedApps(this) && !AppRules.hasUsageAccess(this)
         usageWarning.visibility = if (needsUsage) View.VISIBLE else View.GONE
+    }
+
+    private fun openOverlaySettings() {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Allow 'Display over other apps' in settings.", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     @SuppressLint("BatteryLife")
@@ -449,7 +493,14 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun start() {
+    private fun start(forceStart: Boolean = false) {
+        if (!forceStart) {
+            val dnsStatus = DnsDetector.detectUnderlyingFamilyDns(this)
+            if (dnsStatus.isFamilyDnsActive) {
+                showFamilyDnsAlreadyActiveDialog(dnsStatus)
+                return
+            }
+        }
         val ask = VpnService.prepare(this)
         if (ask != null) startActivityForResult(ask, 1) else {
             startService(Intent(this, BlockVpnService::class.java))
@@ -457,95 +508,79 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 1 && resultCode == RESULT_OK) start()
-    }
-
-    private fun confirmStop() {
-        val chars = "abcdefghjkmnpqrstuvwxyz23456789"
-        val code = (1..50).map { chars.random() }.joinToString("")
-        val noMenu = object : android.view.ActionMode.Callback {
-            override fun onCreateActionMode(mode: android.view.ActionMode?, menu: android.view.Menu?) = false
-            override fun onPrepareActionMode(mode: android.view.ActionMode?, menu: android.view.Menu?) = false
-            override fun onActionItemClicked(mode: android.view.ActionMode?, item: android.view.MenuItem?) = false
-            override fun onDestroyActionMode(mode: android.view.ActionMode?) {}
-        }
-
+    private fun showFamilyDnsAlreadyActiveDialog(dnsStatus: DnsStatus) {
         val dp12 = UiStyle.dp(this, 12f)
         val dp16 = UiStyle.dp(this, 16f)
         val titleView = TextView(this).apply {
-            text = "Is this just an impulse?"
+            text = "Family DNS is already active"
             textSize = 20f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
-        val subtitle = TextView(this).apply {
-            text = "Type this 50-character code to turn protection off:"
+        val reason = if (dnsStatus.isPrivateDns) {
+            "This device already has Private DNS set to ${dnsStatus.matchedValue}. Keeping the VPN off avoids routing DNS twice."
+        } else {
+            "This network already uses Cloudflare Family DNS (${dnsStatus.matchedValue}). Keeping the VPN off avoids double-routing DNS."
+        }
+        val bodyView = TextView(this).apply {
+            text = reason
             textSize = 14f
             setTextColor(p.onSurfaceVariant)
-            setPadding(0, dp12 / 2, 0, dp12)
+            setLineSpacing(0f, 1.3f)
+            setPadding(0, dp12 / 2, 0, dp16)
         }
-        val codeBox = TextView(this).apply {
-            text = code
-            textSize = 14f
-            setTextColor(p.onSurface)
-            typeface = Typeface.MONOSPACE
-            setLineSpacing(0f, 1.35f)
-            setPadding(dp16, dp12, dp16, dp12)
-            background = UiStyle.roundedBg(p.surface, 16f, this@MainActivity, p.outline)
-            isLongClickable = false
-            customSelectionActionModeCallback = noMenu
+        val holder = arrayOfNulls<AlertDialog>(1)
+        val keepOffBtn = UiStyle.button(this, "Keep VPN off", p.primary, p.onPrimary, radiusDp = 22f, heightDp = 46f).apply {
+            setOnClickListener { holder[0]?.dismiss() }
         }
-        val input = UiStyle.textField(this, "Enter 50-character code", p).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            typeface = Typeface.MONOSPACE
-            isLongClickable = false
-            customSelectionActionModeCallback = noMenu
-            customInsertionActionModeCallback = noMenu
-        }
-
-        val dialogHolder = arrayOfNulls<AlertDialog>(1)
-        val keepBtn = UiStyle.button(this, "Keep it on", p.primary, p.onPrimary, radiusDp = 22f, heightDp = 46f).apply {
-            setOnClickListener { dialogHolder[0]?.dismiss() }
-        }
-        val offBtn = UiStyle.button(this, "Turn off", p.surfaceContainerHigh, p.onSurface, radiusDp = 22f, strokeColor = p.outline, heightDp = 46f).apply {
+        val runAnywayBtn = UiStyle.button(
+            this,
+            "Run local blocker anyway",
+            p.surfaceContainerHigh,
+            p.onSurface,
+            radiusDp = 22f,
+            strokeColor = p.outline,
+            heightDp = 46f
+        ).apply {
             setOnClickListener {
-                dialogHolder[0]?.dismiss()
-                if (input.text.toString() == code) {
-                    startService(Intent(this@MainActivity, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_STOP))
-                    ticker.postDelayed({ renderProtectionState() }, 250L)
-                } else {
-                    Toast.makeText(this@MainActivity, "Doesn't match. Still on.", Toast.LENGTH_SHORT).show()
-                }
+                holder[0]?.dismiss()
+                start(forceStart = true)
             }
         }
-        val btnRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
-            addView(offBtn)
-            addView(keepBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                leftMargin = dp12
-            })
-        }
-
         val content = UiStyle.card(this, p.surfaceContainerHigh, radiusDp = 28f, paddingDp = 24f).apply {
             addView(titleView)
-            addView(subtitle)
-            addView(codeBox)
-            addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp12
-            })
-            addView(btnRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp16
-            })
+            addView(bodyView)
+            addView(keepOffBtn)
+            addView(
+                runAnywayBtn,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp12 }
+            )
         }
-
-        val dialog = AlertDialog.Builder(this)
-            .setView(content)
-            .create()
-        dialogHolder[0] = dialog
+        val dialog = AlertDialog.Builder(this).setView(content).create()
+        holder[0] = dialog
         dialog.window?.setBackgroundDrawable(UiStyle.roundedBg(p.surfaceContainerHigh, 28f, this))
         dialog.show()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 1 && resultCode == RESULT_OK) start(forceStart = true)
+    }
+
+    private fun confirmStop() {
+        ChallengeDialog.confirm50CharCode(
+            activity = this,
+            p = p,
+            title = "Is this just an impulse?",
+            subtitle = "Type this 50-character code (no paste) to turn protection off:",
+            confirmLabel = "Turn off",
+            cancelLabel = "Keep it on"
+        ) {
+            startService(Intent(this@MainActivity, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_STOP))
+            ticker.postDelayed({ renderProtectionState() }, 250L)
+        }
     }
 }
