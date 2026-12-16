@@ -23,14 +23,14 @@ class MainActivity : Activity() {
     private lateinit var passage: TextView
     private lateinit var passageTranslation: TextView
     private lateinit var passageSource: TextView
-    private lateinit var onButton: Button
-    private lateinit var offButton: Button
+    private lateinit var protectionButton: Button
     private lateinit var batteryWarning: LinearLayout
     private lateinit var overlayWarning: LinearLayout
     private lateinit var usageWarning: LinearLayout
     private lateinit var allowlistContainer: LinearLayout
     private lateinit var allowInput: EditText
     private lateinit var appRulesContainer: LinearLayout
+    private var lastRenderedActive: Boolean? = null
 
     private val ticker = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
@@ -99,19 +99,11 @@ class MainActivity : Activity() {
             addView(passageSource)
         }
 
-        // Primary Protection Actions
-        onButton = UiStyle.button(this, "Turn protection on", p.primary, p.onPrimary).apply {
-            setOnClickListener { start() }
-        }
-        offButton = UiStyle.button(this, "Turn protection off", p.surfaceContainerHigh, p.onSurface, strokeColor = p.outline).apply {
-            setOnClickListener { confirmStop() }
-        }
-        val controlsGroup = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(onButton)
-            addView(offButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp12
-            })
+        // Primary Protection Toggle
+        protectionButton = UiStyle.button(this, "Turn protection on", p.primary, p.onPrimary).apply {
+            setOnClickListener {
+                if (BlockVpnService.isRunning) confirmStop() else start()
+            }
         }
 
         // Warnings
@@ -277,7 +269,7 @@ class MainActivity : Activity() {
             setPadding(dp20, UiStyle.dp(this@MainActivity, 44f), dp20, UiStyle.dp(this@MainActivity, 32f))
             addView(headerRow)
             addView(passageCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
-            addView(controlsGroup, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(protectionButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(batteryWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(overlayWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(usageWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
@@ -315,10 +307,18 @@ class MainActivity : Activity() {
             statusBadge.text = "Protection active"
             statusBadge.setTextColor(p.onPrimaryContainer)
             statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
-            onButton.isEnabled = false
-            onButton.alpha = 0.5f
-            offButton.isEnabled = true
-            offButton.alpha = 1f
+            if (lastRenderedActive != true) {
+                lastRenderedActive = true
+                protectionButton.text = "Turn protection off"
+                protectionButton.setTextColor(p.onSurface)
+                protectionButton.background = UiStyle.rippleBg(
+                    p.surfaceContainerHigh,
+                    (p.onSurface and 0x33FFFFFF),
+                    26f,
+                    this,
+                    p.outline
+                )
+            }
         } else {
             val dnsStatus = DnsDetector.detectUnderlyingFamilyDns(this)
             if (dnsStatus.isFamilyDnsActive) {
@@ -330,10 +330,17 @@ class MainActivity : Activity() {
                 statusBadge.setTextColor(p.onSurfaceVariant)
                 statusBadge.background = UiStyle.roundedBg(p.surfaceContainerHigh, 16f, this)
             }
-            onButton.isEnabled = true
-            onButton.alpha = 1f
-            offButton.isEnabled = false
-            offButton.alpha = 0.5f
+            if (lastRenderedActive != false) {
+                lastRenderedActive = false
+                protectionButton.text = "Turn protection on"
+                protectionButton.setTextColor(p.onPrimary)
+                protectionButton.background = UiStyle.rippleBg(
+                    p.primary,
+                    (p.onPrimary and 0x33FFFFFF),
+                    26f,
+                    this
+                )
+            }
         }
     }
 
