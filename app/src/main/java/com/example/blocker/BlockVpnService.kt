@@ -47,7 +47,10 @@ class BlockVpnService : VpnService() {
             .setSession("Blocker")
             .addAddress("10.0.0.2", 32)
             .addDnsServer("10.0.0.1")
-            .addRoute("10.0.0.1", 32) // only DNS goes through us
+            .addRoute("10.0.0.1", 32) // IPv4 DNS goes through us
+            .addAddress("fd00:1::2", 128)
+            .addDnsServer("fd00:1::1")
+            .addRoute("fd00:1::1", 128) // IPv6 DNS also goes through us
             .setBlocking(true)
 
         for (pkg in AppRules.disallowedPackages(this)) {
@@ -139,11 +142,23 @@ class BlockVpnService : VpnService() {
     }
 
     private fun handle(p: ByteArray, out: FileOutputStream) {
-        if (p[0].toInt() shr 4 != 4 || p[9].toInt() != 17) return // IPv4 UDP only
-        val ip = (p[0].toInt() and 15) * 4
-        val port = ((p[ip + 2].toInt() and 255) shl 8) or (p[ip + 3].toInt() and 255)
+        if (p.isEmpty()) return
+        val version = (p[0].toInt() ushr 4) and 0xF
+        val ipLen = when (version) {
+            4 -> {
+                if (p.size < 28 || (p[9].toInt() and 0xFF) != 17) return
+                (p[0].toInt() and 0xF) * 4
+            }
+            6 -> {
+                if (p.size < 48 || (p[6].toInt() and 0xFF) != 17) return
+                40
+            }
+            else -> return
+        }
+        if (p.size < ipLen + 12) return
+        val port = ((p[ipLen + 2].toInt() and 255) shl 8) or (p[ipLen + 3].toInt() and 255)
         if (port != 53) return
-        val query = p.copyOfRange(ip + 8, p.size)
+        val query = p.copyOfRange(ipLen + 8, p.size)
         val host = hostOf(query)
 
         val allBlocked = blocked + AppRules.blockedDomains(this)
@@ -155,15 +170,16 @@ class BlockVpnService : VpnService() {
             notifyBlocked(host)
             query.copyOf().also { it[2] = 0x81.toByte(); it[3] = 0x83.toByte() } // "no such domain"
         } else forward(query)
-        val reply = wrap(p, ip, answer)
+        val reply = if (version == 4) wrapV4(p, ipLen, answer) else wrapV6(p, answer)
         synchronized(out) { out.write(reply) }
     }
 
     private fun hostOf(q: ByteArray): String {
         var i = 12
         val parts = mutableListOf<String>()
-        while (q[i].toInt() != 0) {
+        while (i < q.size && q[i].toInt() != 0) {
             val len = q[i].toInt() and 255
+            if (i + 1 + len > q.size) break
             parts.add(String(q, i + 1, len))
             i += len + 1
         }
@@ -179,7 +195,7 @@ class BlockVpnService : VpnService() {
     }
 
     // Builds the IPv4 + UDP reply with addresses and ports swapped.
-    private fun wrap(req: ByteArray, ip: Int, dns: ByteArray): ByteArray {
+    private fun wrapV4(req: ByteArray, ip: Int, dns: ByteArray): ByteArray {
         val r = ByteArray(28 + dns.size)
         fun put(at: Int, v: Int) { r[at] = (v shr 8).toByte(); r[at + 1] = v.toByte() }
         r[0] = 0x45; put(2, r.size); r[8] = 64; r[9] = 17
@@ -194,6 +210,41 @@ class BlockVpnService : VpnService() {
         while (sum > 0xffff) sum = (sum and 0xffff) + (sum shr 16)
         put(10, sum.inv() and 0xffff)
         return r
+    }
+
+    // Builds the IPv6 + UDP reply with addresses, ports, and required UDP checksum.
+    private fun wrapV6(req: ByteArray, dns: ByteArray): ByteArray {
+        val udpLen = 8 + dns.size
+        val r = ByteArray(40 + udpLen)
+        fun put(at: Int, v: Int) { r[at] = (v shr 8).toByte(); r[at + 1] = v.toByte() }
+        r[0] = 0x60; put(4, udpLen); r[6] = 17; r[7] = 64
+        req.copyInto(r, 8, 24, 40)
+        req.copyInto(r, 24, 8, 24)
+        req.copyInto(r, 40, 42, 44)
+        req.copyInto(r, 42, 40, 42)
+        put(44, udpLen)
+        dns.copyInto(r, 48)
+        put(46, udpChecksumV6(r, udpLen))
+        return r
+    }
+
+    private fun udpChecksumV6(r: ByteArray, udpLen: Int): Int {
+        var sum = 0
+        fun addWords(from: Int, to: Int) {
+            var i = from
+            while (i + 1 < to) {
+                sum += ((r[i].toInt() and 0xFF) shl 8) or (r[i + 1].toInt() and 0xFF)
+                i += 2
+            }
+            if (i < to) sum += (r[i].toInt() and 0xFF) shl 8
+        }
+        addWords(8, 40)
+        sum += (udpLen ushr 16) + (udpLen and 0xFFFF)
+        sum += 17
+        addWords(40, r.size)
+        while (sum > 0xFFFF) sum = (sum and 0xFFFF) + (sum ushr 16)
+        val cs = sum.inv() and 0xFFFF
+        return if (cs == 0) 0xFFFF else cs
     }
 
     private fun notifyBlocked(host: String) {

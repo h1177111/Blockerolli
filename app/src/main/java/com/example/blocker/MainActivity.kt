@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
@@ -13,11 +14,17 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.widget.*
 
 class MainActivity : Activity() {
+    private lateinit var p: M3Palette
+    private lateinit var statusBadge: TextView
     private lateinit var passage: TextView
+    private lateinit var passageSource: TextView
+    private lateinit var onButton: Button
+    private lateinit var offButton: Button
     private lateinit var batteryWarning: LinearLayout
     private lateinit var usageWarning: LinearLayout
     private lateinit var allowlistContainer: LinearLayout
@@ -28,6 +35,7 @@ class MainActivity : Activity() {
     private val tickRunnable = object : Runnable {
         override fun run() {
             renderAllowlist()
+            renderProtectionState()
             ticker.postDelayed(this, 1000L)
         }
     }
@@ -35,63 +43,181 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 2)
-        passage = TextView(this).apply { textSize = 22f; setPadding(0, 0, 0, 64) }
-        val on = Button(this).apply { text = "Turn protection on"; setOnClickListener { start() } }
-        val off = Button(this).apply { text = "Turn protection off"; setOnClickListener { confirmStop() } }
 
-        val batteryText = TextView(this).apply {
-            text = "Battery optimisation is on. Android may stop protection in the background."
-            textSize = 14f
-            setPadding(0, 0, 0, 16)
+        p = UiStyle.palette(this)
+        UiStyle.applyWindowChrome(this, p)
+
+        val dp8 = UiStyle.dp(this, 8f)
+        val dp12 = UiStyle.dp(this, 12f)
+        val dp16 = UiStyle.dp(this, 16f)
+        val dp20 = UiStyle.dp(this, 20f)
+
+        // Header
+        val titleView = TextView(this).apply {
+            text = "Blocker"
+            textSize = 28f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val batteryButton = Button(this).apply {
-            text = "Allow unrestricted battery"
+        statusBadge = UiStyle.statusBadge(this, "Protection off", p.surfaceContainerHigh, p.onSurfaceVariant)
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(titleView)
+            addView(statusBadge)
+        }
+
+        // Passage Card
+        passage = TextView(this).apply {
+            textSize = 21f
+            setTextColor(p.onSurface)
+            typeface = Typeface.SERIF
+            setLineSpacing(0f, 1.35f)
+            setPadding(0, 0, 0, dp12)
+        }
+        passageSource = TextView(this).apply {
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val passageCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 28f, paddingDp = 22f, strokeColor = p.outline).apply {
+            addView(passage)
+            addView(passageSource)
+        }
+
+        // Primary Protection Actions
+        onButton = UiStyle.button(this, "Turn protection on", p.primary, p.onPrimary).apply {
+            setOnClickListener { start() }
+        }
+        offButton = UiStyle.button(this, "Turn protection off", p.surfaceContainerHigh, p.onSurface, strokeColor = p.outline).apply {
+            setOnClickListener { confirmStop() }
+        }
+        val controlsGroup = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(onButton)
+            addView(offButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp12
+            })
+        }
+
+        // Warnings
+        val batteryText = TextView(this).apply {
+            text = "Battery optimisation is on. Android may pause background protection."
+            textSize = 14f
+            setTextColor(p.onTertiaryContainer)
+            setPadding(0, 0, 0, dp12)
+        }
+        val batteryButton = UiStyle.button(
+            this,
+            "Allow unrestricted battery",
+            p.surface,
+            p.onSurface,
+            radiusDp = 20f,
+            heightDp = 44f
+        ).apply {
             setOnClickListener { openBatterySettings() }
         }
-        batteryWarning = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 48, 0, 0)
+        batteryWarning = UiStyle.card(this, p.tertiaryContainer, radiusDp = 24f, paddingDp = 18f).apply {
             visibility = View.GONE
-            addView(batteryText); addView(batteryButton)
+            addView(batteryText)
+            addView(batteryButton)
         }
 
         val usageText = TextView(this).apply {
-            text = "Usage access is needed to enforce Delay/Block when opening apps."
+            text = "Usage access is required to enforce Delay or Block when opening apps."
             textSize = 14f
-            setPadding(0, 0, 0, 16)
+            setTextColor(p.onTertiaryContainer)
+            setPadding(0, 0, 0, dp12)
         }
-        val usageButton = Button(this).apply {
-            text = "Allow usage access"
+        val usageButton = UiStyle.button(
+            this,
+            "Allow usage access",
+            p.surface,
+            p.onSurface,
+            radiusDp = 20f,
+            heightDp = 44f
+        ).apply {
             setOnClickListener { openUsageSettings() }
         }
-        usageWarning = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 32, 0, 0)
+        usageWarning = UiStyle.card(this, p.tertiaryContainer, radiusDp = 24f, paddingDp = 18f).apply {
             visibility = View.GONE
-            addView(usageText); addView(usageButton)
+            addView(usageText)
+            addView(usageButton)
         }
 
-        val allowHeader = TextView(this).apply {
-            text = "Allowlist (5 min delay)"
-            textSize = 16f
-            setPadding(0, 64, 0, 16)
+        // Allowlist Card
+        val allowTitle = TextView(this).apply {
+            text = "Allowlist"
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
-        allowInput = EditText(this).apply {
-            hint = "domain.com"
+        val allowSubtitle = TextView(this).apply {
+            text = "New domains wait 5 minutes before unlocking"
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        allowInput = UiStyle.textField(this, "example.com", p).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine(true)
         }
-        val allowAdd = Button(this).apply {
-            text = "Request allow"
+        val allowAdd = UiStyle.button(
+            this,
+            "Request allow",
+            p.secondaryContainer,
+            p.onSecondaryContainer,
+            radiusDp = 20f,
+            heightDp = 46f
+        ).apply {
             setOnClickListener { requestAllowDomain() }
         }
         allowlistContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 16, 0, 0)
+            setPadding(0, dp12, 0, 0)
+        }
+        val allowCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(allowTitle)
+            addView(allowSubtitle)
+            addView(allowInput)
+            addView(allowAdd, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp12
+            })
+            addView(allowlistContainer)
         }
 
-        val previewBlock = Button(this).apply {
-            text = "Preview block page & game"
+        // Per-App Rules Card
+        val appsTitle = TextView(this).apply {
+            text = "App rules"
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val appsSubtitle = TextView(this).apply {
+            text = "Calls, contacts, and health apps always stay allowed"
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        appRulesContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val appsCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(appsTitle)
+            addView(appsSubtitle)
+            addView(appRulesContainer)
+        }
+
+        // Block Page Preview
+        val previewBlock = UiStyle.button(
+            this,
+            "Preview block page & game",
+            p.surfaceContainerHigh,
+            p.onSurface,
+            radiusDp = 24f,
+            strokeColor = p.outline
+        ).apply {
             setOnClickListener {
                 startActivity(
                     Intent(this@MainActivity, BlockActivity::class.java)
@@ -100,39 +226,32 @@ class MainActivity : Activity() {
             }
         }
 
-        val appsHeader = TextView(this).apply {
-            text = "Per-app rules (Calls, contacts & health stay allowed)"
-            textSize = 16f
-            setPadding(0, 64, 0, 16)
-        }
-        appRulesContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 120, 48, 48)
-            addView(passage)
-            addView(on)
-            addView(off)
-            addView(batteryWarning)
-            addView(usageWarning)
-            addView(allowHeader)
-            addView(allowInput)
-            addView(allowAdd)
-            addView(allowlistContainer)
-            addView(previewBlock)
-            addView(appsHeader)
-            addView(appRulesContainer)
+            setPadding(dp20, UiStyle.dp(this@MainActivity, 44f), dp20, UiStyle.dp(this@MainActivity, 32f))
+            addView(headerRow)
+            addView(passageCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
+            addView(controlsGroup, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(batteryWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(usageWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
+            addView(allowCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
+            addView(previewBlock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
         }
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(p.surface)
+            addView(root)
+        })
     }
 
     override fun onResume() {
         super.onResume()
-        passage.text = Passages.random(this).format()
+        val item = Passages.random(this)
+        passage.text = item.text
+        passageSource.text = item.source
         updateWarnings()
         renderAppRules()
+        renderProtectionState()
         ticker.removeCallbacks(tickRunnable)
         ticker.post(tickRunnable)
     }
@@ -140,6 +259,27 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         ticker.removeCallbacks(tickRunnable)
+    }
+
+    private fun renderProtectionState() {
+        val active = BlockVpnService.isRunning
+        if (active) {
+            statusBadge.text = "Protection active"
+            statusBadge.setTextColor(p.onPrimaryContainer)
+            statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
+            onButton.isEnabled = false
+            onButton.alpha = 0.5f
+            offButton.isEnabled = true
+            offButton.alpha = 1f
+        } else {
+            statusBadge.text = "Protection off"
+            statusBadge.setTextColor(p.onSurfaceVariant)
+            statusBadge.background = UiStyle.roundedBg(p.surfaceContainerHigh, 16f, this)
+            onButton.isEnabled = true
+            onButton.alpha = 1f
+            offButton.isEnabled = false
+            offButton.alpha = 0.5f
+        }
     }
 
     private fun requestAllowDomain() {
@@ -166,32 +306,40 @@ class MainActivity : Activity() {
         if (entries.isEmpty()) {
             allowlistContainer.addView(TextView(this).apply {
                 text = "No allowlisted domains."
-                textSize = 14f
-                setPadding(0, 8, 0, 16)
+                textSize = 13f
+                setTextColor(p.onSurfaceVariant)
             })
             return
         }
+        val rowPad = UiStyle.dp(this, 10f)
         for (entry in entries) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(0, 12, 0, 12)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, rowPad / 2, 0, rowPad / 2)
             }
             val remaining = entry.remainingMillis(now)
             val status = if (remaining <= 0L) {
-                "${entry.domain} — allowed"
+                "${entry.domain} · allowed"
             } else {
                 val secs = (remaining + 999L) / 1000L
                 val mins = secs / 60L
                 val remSecs = secs % 60L
-                "${entry.domain} — active in ${mins}m ${remSecs}s"
+                "${entry.domain} · ${mins}m ${remSecs}s"
             }
             val label = TextView(this).apply {
                 text = status
                 textSize = 14f
+                setTextColor(p.onSurface)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val removeBtn = Button(this).apply {
-                text = if (remaining <= 0L) "Remove" else "Cancel"
+            val removeBtn = UiStyle.chipButton(
+                this,
+                if (remaining <= 0L) "Remove" else "Cancel",
+                p.surfaceContainerHigh,
+                p.onSurfaceVariant,
+                p.outline
+            ).apply {
                 setOnClickListener {
                     Allowlist.remove(this@MainActivity, entry.domain)
                     renderAllowlist()
@@ -206,22 +354,25 @@ class MainActivity : Activity() {
     private fun renderAppRules() {
         appRulesContainer.removeAllViews()
         val apps = AppRules.getManagedApps(this)
+        val rowPad = UiStyle.dp(this, 6f)
         for (app in apps) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(0, 10, 0, 10)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, rowPad, 0, rowPad)
             }
             val title = TextView(this).apply {
-                text = if (app.installed) app.label else "${app.label} (not installed)"
+                text = if (app.installed) app.label else "${app.label} · not installed"
                 textSize = 14f
+                setTextColor(if (app.installed) p.onSurface else p.onSurfaceVariant)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val modeBtn = Button(this).apply {
-                text = when (app.mode) {
-                    AppMode.ALLOW -> "Allow"
-                    AppMode.DELAY -> "Delay (15s)"
-                    AppMode.BLOCK -> "Block"
-                }
+            val (labelText, fill, fg) = when (app.mode) {
+                AppMode.ALLOW -> Triple("Allow", p.surfaceContainerHigh, p.onSurfaceVariant)
+                AppMode.DELAY -> Triple("Delay · 15s", p.tertiaryContainer, p.onTertiaryContainer)
+                AppMode.BLOCK -> Triple("Block", p.errorContainer, p.onErrorContainer)
+            }
+            val modeBtn = UiStyle.chipButton(this, labelText, fill, fg).apply {
                 setOnClickListener {
                     val next = when (app.mode) {
                         AppMode.ALLOW -> AppMode.DELAY
@@ -282,7 +433,10 @@ class MainActivity : Activity() {
 
     private fun start() {
         val ask = VpnService.prepare(this)
-        if (ask != null) startActivityForResult(ask, 1) else startService(Intent(this, BlockVpnService::class.java))
+        if (ask != null) startActivityForResult(ask, 1) else {
+            startService(Intent(this, BlockVpnService::class.java))
+            ticker.postDelayed({ renderProtectionState() }, 250L)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -299,22 +453,81 @@ class MainActivity : Activity() {
             override fun onActionItemClicked(mode: android.view.ActionMode?, item: android.view.MenuItem?) = false
             override fun onDestroyActionMode(mode: android.view.ActionMode?) {}
         }
-        val input = EditText(this).apply {
+
+        val dp12 = UiStyle.dp(this, 12f)
+        val dp16 = UiStyle.dp(this, 16f)
+        val titleView = TextView(this).apply {
+            text = "Is this just an impulse?"
+            textSize = 20f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val subtitle = TextView(this).apply {
+            text = "Type this 50-character code to turn protection off:"
+            textSize = 14f
+            setTextColor(p.onSurfaceVariant)
+            setPadding(0, dp12 / 2, 0, dp12)
+        }
+        val codeBox = TextView(this).apply {
+            text = code
+            textSize = 14f
+            setTextColor(p.onSurface)
+            typeface = Typeface.MONOSPACE
+            setLineSpacing(0f, 1.35f)
+            setPadding(dp16, dp12, dp16, dp12)
+            background = UiStyle.roundedBg(p.surface, 16f, this@MainActivity, p.outline)
+            isLongClickable = false
+            customSelectionActionModeCallback = noMenu
+        }
+        val input = UiStyle.textField(this, "Enter 50-character code", p).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            isLongClickable = false // no paste menu
+            typeface = Typeface.MONOSPACE
+            isLongClickable = false
             customSelectionActionModeCallback = noMenu
             customInsertionActionModeCallback = noMenu
         }
-        AlertDialog.Builder(this)
-            .setTitle("Is this just an impulse?")
-            .setMessage("Type this to turn off:\n\n$code")
-            .setView(input)
-            .setPositiveButton("Turn off") { _, _ ->
-                if (input.text.toString() == code)
-                    startService(Intent(this, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_STOP))
-                else Toast.makeText(this, "Doesn't match. Still on.", Toast.LENGTH_SHORT).show()
+
+        val dialogHolder = arrayOfNulls<AlertDialog>(1)
+        val keepBtn = UiStyle.button(this, "Keep it on", p.primary, p.onPrimary, radiusDp = 22f, heightDp = 46f).apply {
+            setOnClickListener { dialogHolder[0]?.dismiss() }
+        }
+        val offBtn = UiStyle.button(this, "Turn off", p.surfaceContainerHigh, p.onSurface, radiusDp = 22f, strokeColor = p.outline, heightDp = 46f).apply {
+            setOnClickListener {
+                dialogHolder[0]?.dismiss()
+                if (input.text.toString() == code) {
+                    startService(Intent(this@MainActivity, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_STOP))
+                    ticker.postDelayed({ renderProtectionState() }, 250L)
+                } else {
+                    Toast.makeText(this@MainActivity, "Doesn't match. Still on.", Toast.LENGTH_SHORT).show()
+                }
             }
-            .setNegativeButton("Keep it on", null)
-            .show()
+        }
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            addView(offBtn)
+            addView(keepBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                leftMargin = dp12
+            })
+        }
+
+        val content = UiStyle.card(this, p.surfaceContainerHigh, radiusDp = 28f, paddingDp = 24f).apply {
+            addView(titleView)
+            addView(subtitle)
+            addView(codeBox)
+            addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp12
+            })
+            addView(btnRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp16
+            })
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(content)
+            .create()
+        dialogHolder[0] = dialog
+        dialog.window?.setBackgroundDrawable(UiStyle.roundedBg(p.surfaceContainerHigh, 28f, this))
+        dialog.show()
     }
 }

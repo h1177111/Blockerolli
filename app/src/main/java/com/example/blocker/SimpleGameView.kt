@@ -1,6 +1,7 @@
 package com.example.blocker
 
 import android.content.Context
+import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.widget.Button
@@ -9,17 +10,26 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class SimpleGameView(context: Context) : LinearLayout(context) {
+    private val p = UiStyle.palette(context)
     private val words = listOf("Oak", "River", "Dawn", "Cedar", "Stone", "Wind", "Rain", "Star")
     private val status = TextView(context).apply {
-        textSize = 15f
-        setPadding(0, 0, 0, 20)
+        textSize = 14f
+        setTextColor(p.onSurfaceVariant)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setPadding(0, 0, 0, UiStyle.dp(context, 12f))
     }
     private val grid = GridLayout(context).apply {
         columnCount = 4
         rowCount = 4
     }
-    private val resetButton = Button(context).apply {
-        text = "New game"
+    private val resetButton = UiStyle.button(
+        context = context,
+        label = "New game",
+        fillColor = p.secondaryContainer,
+        textColor = p.onSecondaryContainer,
+        radiusDp = 22f,
+        heightDp = 44f
+    ).apply {
         setOnClickListener { newGame() }
     }
 
@@ -34,10 +44,14 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
 
     init {
         orientation = VERTICAL
-        setPadding(0, 24, 0, 24)
+        background = UiStyle.roundedBg(p.surfaceContainer, 24f, context, p.outline)
+        val pad = UiStyle.dp(context, 16f)
+        setPadding(pad, pad, pad, pad)
         addView(status)
         addView(grid)
-        addView(resetButton)
+        addView(resetButton, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = UiStyle.dp(context, 14f)
+        })
         newGame()
     }
 
@@ -52,10 +66,16 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
         grid.removeAllViews()
         buttons.clear()
 
+        val tileHeight = UiStyle.dp(context, 54f)
+        val margin = UiStyle.dp(context, 4f)
         for (i in 0 until 16) {
             val btn = Button(context).apply {
-                textSize = 12f
+                textSize = 13f
                 setAllCaps(false)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                stateListAnimator = null
+                elevation = 0f
+                setPadding(0, 0, 0, 0)
                 setOnClickListener { tap(i) }
             }
             val params = GridLayout.LayoutParams(
@@ -63,8 +83,8 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
                 GridLayout.spec(i % 4, 1f)
             ).apply {
                 width = 0
-                height = 140
-                setMargins(6, 6, 6, 6)
+                height = tileHeight
+                setMargins(margin, margin, margin, margin)
             }
             grid.addView(btn, params)
             buttons.add(btn)
@@ -103,14 +123,28 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
     private fun render() {
         val pairsFound = matched.count { it } / 2
         status.text = if (pairsFound == 8) {
-            "Solved in $moves moves."
+            "Solved in $moves moves"
         } else {
             "Memory match · $pairsFound / 8 pairs · $moves moves"
         }
         for (i in 0 until 16) {
-            val open = revealed[i] || matched[i]
-            buttons[i].text = if (open) cards[i] else "?"
-            buttons[i].isEnabled = !matched[i]
+            val isMatched = matched[i]
+            val isOpen = revealed[i] || isMatched
+            val btn = buttons[i]
+            btn.text = if (isOpen) cards[i] else "?"
+            btn.isEnabled = !isMatched
+            val fill = when {
+                isMatched -> p.primaryContainer
+                isOpen -> p.primary
+                else -> p.surfaceContainerHigh
+            }
+            val fg = when {
+                isMatched -> p.onPrimaryContainer
+                isOpen -> p.onPrimary
+                else -> p.onSurfaceVariant
+            }
+            btn.setTextColor(fg)
+            btn.background = UiStyle.rippleBg(fill, (fg and 0x33FFFFFF), 16f, context)
         }
     }
 }

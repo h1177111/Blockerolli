@@ -148,11 +148,17 @@ object AppRules {
 
     fun disallowedPackages(context: Context): Set<String> {
         val result = mutableSetOf(context.packageName)
-        val installed = getManagedApps(context)
-        for (app in installed) {
-            if (app.installed && (app.mode == AppMode.ALLOW || (app.mode == AppMode.DELAY && hasTempAllow(context, app.packageName)))) {
-                result.add(app.packageName)
+        val pm = context.packageManager
+        val launchIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        @Suppress("DEPRECATION")
+        for (info in pm.queryIntentActivities(launchIntent, 0)) {
+            val pkg = info.activityInfo?.packageName ?: continue
+            if (isProtectedApp(context, pkg)) {
+                result.add(pkg)
             }
+        }
+        for (pkg in protectedPackages) {
+            result.add(pkg)
         }
         return result
     }
