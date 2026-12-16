@@ -42,6 +42,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!SetupPrefs.isSetupComplete(this)) {
+            startActivity(Intent(this, SetupActivity::class.java))
+            finish()
+            return
+        }
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 2)
 
         p = UiStyle.palette(this)
@@ -209,7 +214,7 @@ class MainActivity : Activity() {
             addView(appRulesContainer)
         }
 
-        // Block Page Preview
+        // Block Page Preview & Setup
         val previewBlock = UiStyle.button(
             this,
             "Preview block page & game",
@@ -225,6 +230,17 @@ class MainActivity : Activity() {
                 )
             }
         }
+        val openSetup = UiStyle.button(
+            this,
+            "Setup & reading preferences",
+            p.secondaryContainer,
+            p.onSecondaryContainer,
+            radiusDp = 24f
+        ).apply {
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, SetupActivity::class.java))
+            }
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -236,6 +252,7 @@ class MainActivity : Activity() {
             addView(usageWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(allowCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(previewBlock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(openSetup, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
         }
         setContentView(ScrollView(this).apply {
@@ -246,9 +263,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (!::passage.isInitialized) return
         val item = Passages.random(this)
         passage.text = item.text
-        passageSource.text = item.source
+        passageSource.text = "${item.source} · ${SetupPrefs.labelForTopic(item.topic)}"
         updateWarnings()
         renderAppRules()
         renderProtectionState()

@@ -1,0 +1,365 @@
+package com.example.blocker
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Typeface
+import android.net.Uri
+import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+
+class SetupActivity : Activity() {
+    private lateinit var p: M3Palette
+    private lateinit var categoriesContainer: LinearLayout
+    private lateinit var gameToggleBtn: Button
+    private lateinit var notifBtn: Button
+    private lateinit var batteryBtn: Button
+    private lateinit var vpnBtn: Button
+    private lateinit var appsContainer: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        p = UiStyle.palette(this)
+        UiStyle.applyWindowChrome(this, p)
+
+        val dp8 = UiStyle.dp(this, 8f)
+        val dp12 = UiStyle.dp(this, 12f)
+        val dp16 = UiStyle.dp(this, 16f)
+        val dp20 = UiStyle.dp(this, 20f)
+
+        val headerBadge = UiStyle.statusBadge(this, "Setup", p.primaryContainer, p.onPrimaryContainer)
+        val titleView = TextView(this).apply {
+            text = "Make Blocker yours"
+            textSize = 28f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(0, dp12, 0, dp8 / 2)
+        }
+        val subtitleView = TextView(this).apply {
+            text = "Choose what appears when something is blocked and prepare background protection."
+            textSize = 14f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.3f)
+        }
+
+        // 1. Reading preferences card
+        val readingTitle = TextView(this).apply {
+            text = "1. What do you want to read?"
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val readingSub = TextView(this).apply {
+            text = "Pick one or more sources shown on block screens and notifications"
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        categoriesContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val readingCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(readingTitle)
+            addView(readingSub)
+            addView(categoriesContainer)
+        }
+
+        // 2. Block screen activity card
+        val blockScreenTitle = TextView(this).apply {
+            text = "2. Block screen distraction"
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val blockScreenSub = TextView(this).apply {
+            text = "Include a calm 4x4 memory game on block pages to help redirect an urge"
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        gameToggleBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 46f).apply {
+            setOnClickListener {
+                val next = !SetupPrefs.isGameEnabled(this@SetupActivity)
+                SetupPrefs.setGameEnabled(this@SetupActivity, next)
+                renderGameToggle()
+            }
+        }
+        val blockScreenCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(blockScreenTitle)
+            addView(blockScreenSub)
+            addView(gameToggleBtn)
+        }
+
+        // 3. Device permissions & DNS checklist
+        val systemTitle = TextView(this).apply {
+            text = "3. Device essentials"
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val systemSub = TextView(this).apply {
+            text = "Set Private DNS to Off/Automatic in Android Settings and turn off Secure DNS in Chrome"
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        notifBtn = UiStyle.button(this, "Notifications", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+            setOnClickListener { requestNotifications() }
+        }
+        batteryBtn = UiStyle.button(this, "Battery unrestricted", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+            setOnClickListener { openBatterySettings() }
+        }
+        vpnBtn = UiStyle.button(this, "VPN permission", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+            setOnClickListener { prepareVpn() }
+        }
+        val systemCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(systemTitle)
+            addView(systemSub)
+            addView(notifBtn)
+            addView(batteryBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
+            addView(vpnBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
+        }
+
+        // 4. Optional app targets quick-pick
+        val appsTitle = TextView(this).apply {
+            text = "4. Apps to pause or block (optional)"
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val appsSub = TextView(this).apply {
+            text = "Tap any app to switch between Allow, Delay (15s), or Block"
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        appsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val appsCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(appsTitle)
+            addView(appsSub)
+            addView(appsContainer)
+        }
+
+        val finishBtn = UiStyle.button(this, "Finish setup", p.primary, p.onPrimary).apply {
+            setOnClickListener {
+                SetupPrefs.setSetupComplete(this@SetupActivity, true)
+                startActivity(
+                    Intent(this@SetupActivity, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                )
+                finish()
+            }
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp20, UiStyle.dp(this@SetupActivity, 44f), dp20, UiStyle.dp(this@SetupActivity, 32f))
+            addView(headerBadge, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(titleView)
+            addView(subtitleView)
+            addView(readingCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
+            addView(blockScreenCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(systemCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(finishBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
+        }
+
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(p.surface)
+            addView(root)
+        })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderCategories()
+        renderGameToggle()
+        renderDeviceChecks()
+        renderTargetApps()
+    }
+
+    private fun renderCategories() {
+        categoriesContainer.removeAllViews()
+        val selected = SetupPrefs.getSelectedCategories(this)
+        val margin = UiStyle.dp(this, 8f)
+        for ((key, label) in SetupPrefs.allCategories) {
+            val active = key in selected
+            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
+            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
+            val stroke = if (active) null else p.outline
+            val btn = UiStyle.button(
+                context = this,
+                label = if (active) "Selected · $label" else label,
+                fillColor = fill,
+                textColor = fg,
+                radiusDp = 18f,
+                strokeColor = stroke,
+                heightDp = 44f
+            ).apply {
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setOnClickListener {
+                    val next = SetupPrefs.getSelectedCategories(this@SetupActivity).toMutableSet()
+                    if (key in next) {
+                        if (next.size == 1) {
+                            Toast.makeText(this@SetupActivity, "Keep at least one reading source selected.", Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                        next.remove(key)
+                    } else {
+                        next.add(key)
+                    }
+                    SetupPrefs.setSelectedCategories(this@SetupActivity, next)
+                    renderCategories()
+                }
+            }
+            categoriesContainer.addView(btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = margin
+            })
+        }
+    }
+
+    private fun renderGameToggle() {
+        val enabled = SetupPrefs.isGameEnabled(this)
+        if (enabled) {
+            gameToggleBtn.text = "Quick game on block screen · On"
+            gameToggleBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
+            gameToggleBtn.setTextColor(p.onPrimaryContainer)
+        } else {
+            gameToggleBtn.text = "Quick game on block screen · Off (Reading only)"
+            gameToggleBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
+            gameToggleBtn.setTextColor(p.onSurfaceVariant)
+        }
+    }
+
+    private fun renderDeviceChecks() {
+        val notifOk = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        applyCheckStyle(
+            notifBtn,
+            if (notifOk) "Notifications · Allowed" else "Allow notifications",
+            notifOk
+        )
+
+        val pm = getSystemService(PowerManager::class.java)
+        val batteryOk = pm?.isIgnoringBatteryOptimizations(packageName) == true
+        applyCheckStyle(
+            batteryBtn,
+            if (batteryOk) "Battery · Unrestricted" else "Allow unrestricted battery",
+            batteryOk
+        )
+
+        val vpnReady = VpnService.prepare(this) == null
+        applyCheckStyle(
+            vpnBtn,
+            if (vpnReady) "VPN permission · Ready" else "Grant VPN permission",
+            vpnReady
+        )
+    }
+
+    private fun applyCheckStyle(btn: Button, label: String, ok: Boolean) {
+        btn.text = label
+        if (ok) {
+            btn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
+            btn.setTextColor(p.onPrimaryContainer)
+        } else {
+            btn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurface and 0x33FFFFFF), 20f, this, p.outline)
+            btn.setTextColor(p.onSurface)
+        }
+    }
+
+    private fun renderTargetApps() {
+        appsContainer.removeAllViews()
+        val apps = AppRules.getManagedApps(this).take(5)
+        val rowPad = UiStyle.dp(this, 6f)
+        for (app in apps) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, rowPad, 0, rowPad)
+            }
+            val title = TextView(this).apply {
+                text = app.label
+                textSize = 14f
+                setTextColor(p.onSurface)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val (labelText, fill, fg) = when (app.mode) {
+                AppMode.ALLOW -> Triple("Allow", p.surfaceContainerHigh, p.onSurfaceVariant)
+                AppMode.DELAY -> Triple("Delay · 15s", p.tertiaryContainer, p.onTertiaryContainer)
+                AppMode.BLOCK -> Triple("Block", p.errorContainer, p.onErrorContainer)
+            }
+            val modeBtn = UiStyle.chipButton(this, labelText, fill, fg).apply {
+                setOnClickListener {
+                    val next = when (app.mode) {
+                        AppMode.ALLOW -> AppMode.DELAY
+                        AppMode.DELAY -> AppMode.BLOCK
+                        AppMode.BLOCK -> AppMode.ALLOW
+                    }
+                    AppRules.setMode(this@SetupActivity, app.packageName, next)
+                    renderTargetApps()
+                }
+            }
+            row.addView(title)
+            row.addView(modeBtn)
+            appsContainer.addView(row)
+        }
+    }
+
+    private fun requestNotifications() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
+        }
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun openBatterySettings() {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Open battery settings to allow unrestricted use.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun prepareVpn() {
+        val ask = VpnService.prepare(this)
+        if (ask != null) {
+            startActivityForResult(ask, 11)
+        } else {
+            Toast.makeText(this, "VPN permission is already granted.", Toast.LENGTH_SHORT).show()
+            renderDeviceChecks()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 10) renderDeviceChecks()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 11) renderDeviceChecks()
+    }
+}

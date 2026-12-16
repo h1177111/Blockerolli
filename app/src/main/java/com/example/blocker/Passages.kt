@@ -7,7 +7,7 @@ data class Passage(
     val text: String,
     val source: String,
     val language: String = "en",
-    val topic: String = "general"
+    val topic: String = "bible"
 ) {
     fun format(): String = "$text\n\n$source"
 }
@@ -17,7 +17,7 @@ object Passages {
         text = "Keep thy heart with all diligence; for out of it are the issues of life.",
         source = "Proverbs 4:23 (KJV)",
         language = "en",
-        topic = "scripture"
+        topic = "bible"
     )
 
     fun load(context: Context): List<Passage> {
@@ -35,7 +35,7 @@ object Passages {
                             text = text,
                             source = source,
                             language = obj.optString("language", "en"),
-                            topic = obj.optString("topic", "general")
+                            topic = obj.optString("topic", "bible")
                         )
                     )
                 }
@@ -46,5 +46,10 @@ object Passages {
         }
     }
 
-    fun random(context: Context): Passage = load(context).random()
+    fun random(context: Context): Passage {
+        val all = load(context)
+        val selected = SetupPrefs.getSelectedCategories(context)
+        val filtered = all.filter { it.topic in selected }
+        return (if (filtered.isNotEmpty()) filtered else all).random()
+    }
 }

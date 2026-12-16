@@ -145,11 +145,18 @@ class BlockActivity : Activity() {
     private fun showRandomPassage() {
         val item = Passages.random(this)
         passage.text = item.text
-        passageSource.text = item.source
+        passageSource.text = "${item.source} · ${SetupPrefs.labelForTopic(item.topic)}"
     }
 
     private fun bind(intent: Intent?) {
         handler.removeCallbacks(delayTick)
+        val gameEnabled = SetupPrefs.isGameEnabled(this)
+        gameToggle.visibility = if (gameEnabled) View.VISIBLE else View.GONE
+        if (!gameEnabled) {
+            gameView.visibility = View.GONE
+            gameToggle.text = "Play a quick game"
+        }
+
         val host = intent?.getStringExtra(EXTRA_HOST).orEmpty().trim()
         val pkg = intent?.getStringExtra(EXTRA_PACKAGE).orEmpty().trim()
         val isDelay = intent?.getBooleanExtra(EXTRA_DELAY_MODE, false) == true
