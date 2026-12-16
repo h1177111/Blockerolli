@@ -174,4 +174,121 @@ class ProtectionPolicyTest {
         assertEquals("ur", urduDirect.language)
         assertEquals("", urduDirect.translation)
     }
+
+    @Test
+    fun safeSearchTargetsMatchSearchHostsOnlyAndSkipYouTube() {
+        assertEquals("forcesafesearch.google.com", ProtectionPolicy.safeSearchTarget("www.google.com"))
+        assertEquals("forcesafesearch.google.com", ProtectionPolicy.safeSearchTarget("google.co.uk"))
+        assertEquals("strict.bing.com", ProtectionPolicy.safeSearchTarget("www.bing.com"))
+        assertEquals("safe.duckduckgo.com", ProtectionPolicy.safeSearchTarget("duckduckgo.com"))
+
+        // Non-search Google services and YouTube must remain untouched
+        assertNull(ProtectionPolicy.safeSearchTarget("mail.google.com"))
+        assertNull(ProtectionPolicy.safeSearchTarget("accounts.google.com"))
+        assertNull(ProtectionPolicy.safeSearchTarget("play.google.com"))
+        assertNull(ProtectionPolicy.safeSearchTarget("www.youtube.com"))
+        assertNull(ProtectionPolicy.safeSearchTarget("youtube.com"))
+    }
+
+    @Test
+    fun dnsSafeSearchReplySynthesisEncodesTypeAndIpv4() {
+        fun buildDnsQuery(host: String, qtype: Int): ByteArray {
+            val out = mutableListOf<Byte>(
+                0x12, 0x34, // ID
+                0x01, 0x00, // Standard query
+                0x00, 0x01, // QDCOUNT = 1
+                0x00, 0x00, // ANCOUNT = 0
+                0x00, 0x00,
+                0x00, 0x00
+            )
+            for (label in host.split('.')) {
+                out.add(label.length.toByte())
+                for (ch in label) out.add(ch.code.toByte())
+            }
+            out.add(0) // root terminator
+            out.add((qtype shr 8).toByte())
+            out.add((qtype and 0xFF).toByte())
+            out.add(0); out.add(1) // CLASS IN
+            return out.toByteArray()
+        }
+
+        val queryA = buildDnsQuery("www.google.com", 1)
+        assertEquals(1, ProtectionPolicy.extractDnsQuestionType(queryA))
+
+        val vip = byteArrayOf(216.toByte(), 239.toByte(), 38, 120)
+        val replyA = ProtectionPolicy.buildDnsIpv4Reply(queryA, vip)!!
+        assertEquals(1, ((replyA[6].toInt() and 0xFF) shl 8) or (replyA[7].toInt() and 0xFF))
+        assertEquals(vip.toList(), replyA.takeLast(4))
+
+        val queryAaaa = buildDnsQuery("www.google.com", 28)
+        assertEquals(28, ProtectionPolicy.extractDnsQuestionType(queryAaaa))
+        val emptyReply = ProtectionPolicy.buildDnsEmptyNoErrorReply(queryAaaa)
+        assertEquals(0, ((emptyReply[6].toInt() and 0xFF) shl 8) or (emptyReply[7].toInt() and 0xFF))
+        assertEquals(0x80.toByte(), emptyReply[3])
+    }
+
+    @Test
+    fun contentGuardCoversXAndRedditWithoutTouchingProtectedAppsOrHealth() {
+        // X settings toggle and warning banners
+        val xToggle = ContentGuardPolicy.evaluateNodeText(
+            "com.twitter.android",
+            "Display media that may contain sensitive content",
+            emptySet()
+        )
+        assertEquals(GuardActionType.COVER_SETTINGS_TOGGLE, xToggle.action)
+
+        val xWarning = ContentGuardPolicy.evaluateNodeText(
+            "com.twitter.android",
+            "The following media includes potentially sensitive content.",
+            emptySet()
+        )
+        assertEquals(GuardActionType.COVER_NODE, xWarning.action)
+
+        // Reddit 18+ toggle and NSFW post marker
+        val redditToggle = ContentGuardPolicy.evaluateNodeText(
+            "com.reddit.frontpage",
+            "Show mature content (I'm over 18)",
+            emptySet()
+        )
+        assertEquals(GuardActionType.COVER_SETTINGS_TOGGLE, redditToggle.action)
+
+        val redditNsfw = ContentGuardPolicy.evaluateNodeText(
+            "com.reddit.frontpage",
+            "NSFW · 2h ago",
+            emptySet()
+        )
+        assertEquals(GuardActionType.COVER_NODE, redditNsfw.action)
+
+        // Browsers redirect explicit keyword URLs/titles to Blocker
+        val browserHit = ContentGuardPolicy.evaluateNodeText(
+            "com.android.chrome",
+            "https://example.com/porn",
+            emptySet()
+        )
+        assertEquals(GuardActionType.REDIRECT_BLOCK, browserHit.action)
+
+        // Personal custom keyword triggers card cover
+        val personalHit = ContentGuardPolicy.evaluateNodeText(
+            "com.twitter.android",
+            "Check out badtriggerword here",
+            setOf("badtriggerword")
+        )
+        assertEquals(GuardActionType.COVER_NODE, personalHit.action)
+
+        // Health context stays safe
+        val healthText = ContentGuardPolicy.evaluateNodeText(
+            "com.android.chrome",
+            "Sexual health clinic & medical helpline 988",
+            setOf("nsfw")
+        )
+        assertEquals(GuardActionType.NONE, healthText.action)
+
+        // Protected dialer/contacts/health packages are never touched
+        val dialerHit = ContentGuardPolicy.evaluateNodeText(
+            "com.google.android.dialer",
+            "nsfw call log",
+            setOf("nsfw")
+        )
+        assertEquals(GuardActionType.NONE, dialerHit.action)
+    }
 }

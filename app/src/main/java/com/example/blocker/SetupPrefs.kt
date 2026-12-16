@@ -9,6 +9,9 @@ object SetupPrefs {
     private const val KEY_LANGUAGES = "passage_languages"
     private const val KEY_QURAN_ARABIC_DEFAULT = "quran_arabic_default"
     private const val KEY_GAME_ENABLED = "block_game_enabled"
+    private const val KEY_SAFESEARCH = "force_safesearch"
+    private const val KEY_SCREEN_SHIELD = "screen_shield_enabled"
+    private const val KEY_PERSONAL_KEYWORDS = "personal_keywords"
 
     val allCategories = listOf(
         "quran" to "Quran",
@@ -96,6 +99,64 @@ object SetupPrefs {
             .edit()
             .putBoolean(KEY_GAME_ENABLED, enabled)
             .apply()
+    }
+
+    fun isSafeSearchEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SAFESEARCH, true)
+
+    fun setSafeSearchEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_SAFESEARCH, enabled)
+            .apply()
+    }
+
+    fun isScreenShieldEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SCREEN_SHIELD, true)
+
+    fun setScreenShieldEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_SCREEN_SHIELD, enabled)
+            .apply()
+    }
+
+    fun getPersonalKeywords(context: Context): Set<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_PERSONAL_KEYWORDS, emptySet())
+            ?.toSet() ?: emptySet()
+
+    fun addPersonalKeyword(context: Context, raw: String): Boolean {
+        val kw = raw.trim().lowercase()
+        if (kw.length < 3) return false
+        val updated = getPersonalKeywords(context).toMutableSet()
+        updated.add(kw)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet(KEY_PERSONAL_KEYWORDS, HashSet(updated))
+            .apply()
+        return true
+    }
+
+    fun clearPersonalKeywords(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_PERSONAL_KEYWORDS)
+            .apply()
+    }
+
+    fun isAccessibilityServiceEnabled(context: Context): Boolean {
+        val enabled = android.provider.Settings.Secure.getString(
+            context.contentResolver,
+            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+        val target = "${context.packageName}/${BlockerAccessibilityService::class.java.name}"
+        val shortTarget = "${context.packageName}/.BlockerAccessibilityService"
+        return enabled.split(':').any {
+            it.equals(target, ignoreCase = true) || it.equals(shortTarget, ignoreCase = true)
+        }
     }
 
     fun labelForTopic(topic: String): String =

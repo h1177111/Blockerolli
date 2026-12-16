@@ -1,0 +1,335 @@
+package com.example.blocker
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.LinearLayout
+import android.widget.TextView
+
+class BlockerAccessibilityService : AccessibilityService() {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var wm: WindowManager? = null
+    private var overlayView: View? = null
+    private var lastOverlayRect: Rect? = null
+    private var lastOverlayReason: String = ""
+    private var lastSettingsBounceAt: Long = 0L
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        wm = getSystemService(WindowManager::class.java)
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (!SetupPrefs.isScreenShieldEnabled(this)) {
+            removeOverlay()
+            return
+        }
+        val root = rootInActiveWindow ?: run {
+            removeOverlay()
+            return
+        }
+        val pkg = (event?.packageName ?: root.packageName)?.toString().orEmpty()
+        if (pkg.isEmpty() || ProtectionPolicy.isProtectedPackage(pkg, packageName)) {
+            removeOverlay()
+            return
+        }
+
+        val personalKeywords = SetupPrefs.getPersonalKeywords(this)
+        val match = scanWindowForMatch(root, pkg, personalKeywords)
+        if (match == null) {
+            removeOverlay()
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        when (match.decision.action) {
+            GuardActionType.COVER_SETTINGS_TOGGLE -> {
+                if (now - lastSettingsBounceAt > 1500L) {
+                    lastSettingsBounceAt = now
+                    performGlobalAction(GLOBAL_ACTION_BACK)
+                }
+                showCoverOverlay(match.bounds, match.decision.reason, fullScreen = true)
+            }
+            GuardActionType.COVER_NODE -> {
+                showCoverOverlay(match.bounds, match.decision.reason, fullScreen = false)
+            }
+            GuardActionType.REDIRECT_BLOCK -> {
+                removeOverlay()
+                if (now - lastSettingsBounceAt > 2000L) {
+                    lastSettingsBounceAt = now
+                    val intent = Intent(this, BlockActivity::class.java).apply {
+                        putExtra(BlockActivity.EXTRA_HOST, match.decision.reason)
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        )
+                    }
+                    try {
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        showCoverOverlay(match.bounds, match.decision.reason, fullScreen = true)
+                    }
+                }
+            }
+            GuardActionType.NONE -> removeOverlay()
+        }
+    }
+
+    private data class NodeMatch(
+        val decision: GuardDecision,
+        val bounds: Rect
+    )
+
+    private fun scanWindowForMatch(
+        root: AccessibilityNodeInfo,
+        pkg: String,
+        personalKeywords: Set<String>
+    ): NodeMatch? {
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var visited = 0
+        var bestMatch: NodeMatch? = null
+
+        while (queue.isNotEmpty() && visited < 250) {
+            val node = queue.removeFirst()
+            visited++
+
+            val text = buildString {
+                node.text?.let { append(it).append(' ') }
+                node.contentDescription?.let { append(it) }
+            }.trim()
+
+            if (text.isNotEmpty() && bestMatch == null) {
+                val decision = ContentGuardPolicy.evaluateNodeText(pkg, text, personalKeywords)
+                if (decision.action != GuardActionType.NONE) {
+                    val rect = findContainerBounds(node)
+                    bestMatch = NodeMatch(decision, rect)
+                }
+            }
+
+            if (bestMatch == null) {
+                val count = node.childCount
+                for (i in 0 until count) {
+                    val child = node.getChild(i) ?: continue
+                    queue.addLast(child)
+                }
+            }
+
+            if (node !== root && Build.VERSION.SDK_INT < 33) {
+                try {
+                    @Suppress("DEPRECATION")
+                    node.recycle()
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        while (queue.isNotEmpty()) {
+            val leftover = queue.removeFirst()
+            if (leftover !== root && Build.VERSION.SDK_INT < 33) {
+                try {
+                    @Suppress("DEPRECATION")
+                    leftover.recycle()
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        return bestMatch
+    }
+
+    private fun findContainerBounds(node: AccessibilityNodeInfo): Rect {
+        val rect = Rect()
+        node.getBoundsInScreen(rect)
+        val dm = resources.displayMetrics
+        val minCoverHeight = UiStyle.dp(this, 140f)
+        val maxCoverHeight = (dm.heightPixels * 0.78f).toInt()
+
+        var current: AccessibilityNodeInfo? = node
+        var climbed = 0
+        while (current != null && climbed < 3 && rect.height() < minCoverHeight) {
+            val parent = try {
+                current.parent
+            } catch (_: Exception) {
+                null
+            }
+            if (current !== node && Build.VERSION.SDK_INT < 33) {
+                try {
+                    @Suppress("DEPRECATION")
+                    current.recycle()
+                } catch (_: Exception) {
+                }
+            }
+            if (parent == null) break
+            val pRect = Rect()
+            parent.getBoundsInScreen(pRect)
+            if (pRect.height() in minCoverHeight..maxCoverHeight && pRect.width() > 0) {
+                rect.set(pRect)
+                if (Build.VERSION.SDK_INT < 33) {
+                    try {
+                        @Suppress("DEPRECATION")
+                        parent.recycle()
+                    } catch (_: Exception) {
+                    }
+                }
+                break
+            }
+            current = parent
+            climbed++
+        }
+        return rect
+    }
+
+    private fun showCoverOverlay(bounds: Rect, reason: String, fullScreen: Boolean) {
+        mainHandler.post {
+            val windowManager = wm ?: getSystemService(WindowManager::class.java)?.also { wm = it } ?: return@post
+            val validCard = !fullScreen && bounds.width() > 40 && bounds.height() > 40
+            if (overlayView != null && lastOverlayReason == reason && lastOverlayRect == bounds) {
+                return@post
+            }
+            removeOverlayImmediate()
+
+            val p = UiStyle.palette(this)
+            val dp12 = UiStyle.dp(this, 12f)
+            val dp16 = UiStyle.dp(this, 16f)
+
+            val badge = UiStyle.statusBadge(this, reason, p.tertiaryContainer, p.onTertiaryContainer)
+            val title = TextView(this).apply {
+                text = "Covered by Blocker"
+                textSize = 18f
+                setTextColor(p.onSurface)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(0, dp12, 0, dp12 / 2)
+            }
+            val sub = TextView(this).apply {
+                text = if (fullScreen) {
+                    "Sensitive content setting is locked to help protect your choice."
+                } else {
+                    "Scroll past to keep browsing, or open Blocker for a passage or game."
+                }
+                textSize = 13f
+                setTextColor(p.onSurfaceVariant)
+                setLineSpacing(0f, 1.3f)
+                setPadding(0, 0, 0, dp12)
+            }
+            val openBtn = UiStyle.chipButton(this, "Open Blocker", p.primary, p.onPrimary).apply {
+                setOnClickListener {
+                    removeOverlayImmediate()
+                    startActivity(
+                        Intent(this@BlockerAccessibilityService, BlockActivity::class.java)
+                            .putExtra(BlockActivity.EXTRA_HOST, reason)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    )
+                }
+            }
+            val dismissBtn = UiStyle.chipButton(
+                this,
+                if (fullScreen) "Go back" else "Dismiss",
+                p.surfaceContainerHigh,
+                p.onSurfaceVariant,
+                p.outline
+            ).apply {
+                setOnClickListener {
+                    removeOverlayImmediate()
+                    if (fullScreen) performGlobalAction(GLOBAL_ACTION_BACK)
+                }
+            }
+            val btnRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(openBtn)
+                addView(
+                    dismissBtn,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { leftMargin = dp12 }
+                )
+            }
+
+            val card = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 18f, strokeColor = p.outline).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(badge, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(title)
+                addView(sub)
+                addView(btnRow)
+            }
+
+            val lp = WindowManager.LayoutParams().apply {
+                type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+                format = PixelFormat.TRANSLUCENT
+                flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                gravity = Gravity.TOP or Gravity.START
+                if (validCard) {
+                    x = bounds.left.coerceAtLeast(0)
+                    y = bounds.top.coerceAtLeast(0)
+                    width = bounds.width().coerceAtLeast(UiStyle.dp(this@BlockerAccessibilityService, 220f))
+                    height = bounds.height().coerceAtLeast(UiStyle.dp(this@BlockerAccessibilityService, 170f))
+                } else {
+                    x = 0
+                    y = 0
+                    width = WindowManager.LayoutParams.MATCH_PARENT
+                    height = WindowManager.LayoutParams.MATCH_PARENT
+                }
+            }
+
+            val container = LinearLayout(this).apply {
+                setBackgroundColor(if (validCard) 0x00000000 else p.surface)
+                gravity = Gravity.CENTER
+                if (!validCard) {
+                    setPadding(dp16, dp16, dp16, dp16)
+                }
+                addView(
+                    card,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        if (validCard) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                )
+            }
+
+            try {
+                windowManager.addView(container, lp)
+                overlayView = container
+                lastOverlayRect = Rect(bounds)
+                lastOverlayReason = reason
+            } catch (_: Exception) {
+                overlayView = null
+            }
+        }
+    }
+
+    private fun removeOverlay() {
+        mainHandler.post { removeOverlayImmediate() }
+    }
+
+    private fun removeOverlayImmediate() {
+        val current = overlayView ?: return
+        overlayView = null
+        lastOverlayRect = null
+        lastOverlayReason = ""
+        try {
+            wm?.removeView(current)
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onInterrupt() {
+        removeOverlay()
+    }
+
+    override fun onDestroy() {
+        removeOverlayImmediate()
+        super.onDestroy()
+    }
+}

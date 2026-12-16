@@ -224,4 +224,115 @@ object ProtectionPolicy {
             topic = "quran"
         )
     }
+
+    private val googleSafeSearchHosts: Set<String> = setOf(
+        "google.com", "www.google.com",
+        "google.co.uk", "www.google.co.uk",
+        "google.ca", "www.google.ca",
+        "google.com.au", "www.google.com.au",
+        "google.de", "www.google.de",
+        "google.fr", "www.google.fr",
+        "google.es", "www.google.es",
+        "google.ru", "www.google.ru",
+        "google.co.id", "www.google.co.id",
+        "google.com.my", "www.google.com.my",
+        "google.com.ph", "www.google.com.ph",
+        "google.com.pk", "www.google.com.pk",
+        "google.com.sa", "www.google.com.sa",
+        "google.ae", "www.google.ae"
+    )
+
+    private val bingSafeSearchHosts: Set<String> = setOf("bing.com", "www.bing.com")
+    private val duckDuckGoSafeSearchHosts: Set<String> = setOf(
+        "duckduckgo.com", "www.duckduckgo.com", "safe.duckduckgo.com"
+    )
+
+    fun safeSearchTarget(host: String): String? {
+        val h = normalizeHost(host)
+        if (h.isEmpty()) return null
+        return when {
+            h in googleSafeSearchHosts -> "forcesafesearch.google.com"
+            h in bingSafeSearchHosts -> "strict.bing.com"
+            h in duckDuckGoSafeSearchHosts -> "safe.duckduckgo.com"
+            else -> null
+        }
+    }
+
+    fun extractDnsQuestionType(dns: ByteArray): Int {
+        if (dns.size < 17) return -1
+        var i = 12
+        while (i < dns.size) {
+            val len = dns[i].toInt() and 0xFF
+            if (len == 0) {
+                i++
+                break
+            }
+            if ((len and 0xC0) == 0xC0) {
+                i += 2
+                break
+            }
+            i += 1 + len
+        }
+        if (i + 4 > dns.size) return -1
+        return ((dns[i].toInt() and 0xFF) shl 8) or (dns[i + 1].toInt() and 0xFF)
+    }
+
+    fun buildDnsEmptyNoErrorReply(query: ByteArray): ByteArray {
+        val r = query.copyOf()
+        if (r.size >= 8) {
+            r[2] = 0x81.toByte()
+            r[3] = 0x80.toByte() // NOERROR
+            r[6] = 0
+            r[7] = 0 // 0 answers
+        }
+        return r
+    }
+
+    fun buildDnsIpv4Reply(query: ByteArray, ipv4: ByteArray): ByteArray? {
+        if (query.size < 17 || ipv4.size != 4) return null
+        var i = 12
+        while (i < query.size) {
+            val len = query[i].toInt() and 0xFF
+            if (len == 0) {
+                i++
+                break
+            }
+            if ((len and 0xC0) == 0xC0) {
+                i += 2
+                break
+            }
+            i += 1 + len
+        }
+        if (i + 4 > query.size) return null
+        val questionEnd = i + 4
+        val questionSection = query.copyOfRange(0, questionEnd)
+        val reply = ByteArray(questionEnd + 16)
+        questionSection.copyInto(reply, 0)
+        reply[2] = 0x81.toByte()
+        reply[3] = 0x80.toByte()
+        reply[4] = 0
+        reply[5] = 1 // QDCOUNT = 1
+        reply[6] = 0
+        reply[7] = 1 // ANCOUNT = 1
+        reply[8] = 0
+        reply[9] = 0
+        reply[10] = 0
+        reply[11] = 0
+        // Answer RR pointing to QNAME at offset 12 (0xC00C)
+        var out = questionEnd
+        reply[out++] = 0xC0.toByte()
+        reply[out++] = 0x0C.toByte()
+        reply[out++] = 0
+        reply[out++] = 1 // TYPE A
+        reply[out++] = 0
+        reply[out++] = 1 // CLASS IN
+        reply[out++] = 0
+        reply[out++] = 0
+        reply[out++] = 1
+        reply[out++] = 0x2C.toByte() // TTL = 300s
+        reply[out++] = 0
+        reply[out++] = 4 // RDLENGTH = 4
+        ipv4.copyInto(reply, out)
+        return reply
+    }
 }

@@ -11,7 +11,9 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.Inet4Address
 import java.net.InetAddress
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -21,12 +23,14 @@ class BlockVpnService : VpnService() {
         private const val TAG = "BlockerVPN"
         const val ACTION_STOP = "STOP"
         const val ACTION_RELOAD = "RELOAD"
+        private const val SAFESEARCH_CACHE_TTL_MS = 15 * 60_000L
         @Volatile
         var isRunning: Boolean = false
     }
 
     private val blocked = setOf("example.com") // harmless test site
     private val upstreams = listOf("1.1.1.3", "1.0.0.3") // Cloudflare 1.1.1.1 for Families (malware & adult)
+    private val safeSearchCache = ConcurrentHashMap<String, Pair<ByteArray, Long>>()
     private var tun: ParcelFileDescriptor? = null
     private var watcher: ScheduledExecutorService? = null
     private var activeForegroundPackage: String? = null
@@ -186,11 +190,25 @@ class BlockVpnService : VpnService() {
             blockedDomains = allBlocked,
             allowedDomains = emptySet()
         )
+        val safeTarget = if (!isLocalBlocked && !protectedOrAllowed && SetupPrefs.isSafeSearchEnabled(this)) {
+            ProtectionPolicy.safeSearchTarget(host)
+        } else {
+            null
+        }
 
         val answer = if (isLocalBlocked) {
             Log.d(TAG, "Blocked DNS query locally: $host")
             redirectBlocked(host)
             query.copyOf().also { it[2] = 0x81.toByte(); it[3] = 0x83.toByte() } // "no such domain"
+        } else if (safeTarget != null) {
+            when (ProtectionPolicy.extractDnsQuestionType(query)) {
+                1 -> {
+                    val ipv4 = resolveSafeSearchIpv4(safeTarget)
+                    (ipv4?.let { ProtectionPolicy.buildDnsIpv4Reply(query, it) }) ?: forward(query)
+                }
+                28, 65 -> ProtectionPolicy.buildDnsEmptyNoErrorReply(query)
+                else -> forward(query)
+            }
         } else {
             val forwarded = forward(query)
             if (!protectedOrAllowed && isZeroAddressAnswer(forwarded)) {
@@ -201,6 +219,27 @@ class BlockVpnService : VpnService() {
         }
         val reply = wrap(p, ip, answer)
         synchronized(out) { out.write(reply) }
+    }
+
+    private fun resolveSafeSearchIpv4(target: String): ByteArray? {
+        val now = System.currentTimeMillis()
+        val cached = safeSearchCache[target]
+        if (cached != null && now - cached.second < SAFESEARCH_CACHE_TTL_MS) {
+            return cached.first
+        }
+        return try {
+            val addr = InetAddress.getAllByName(target)
+                .firstOrNull { it is Inet4Address }
+                ?.address
+            if (addr != null && addr.size == 4) {
+                safeSearchCache[target] = addr to now
+                addr
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            cached?.first
+        }
     }
 
     private fun isZeroAddressAnswer(dns: ByteArray): Boolean {
