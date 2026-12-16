@@ -1,0 +1,5 @@
+{
+  "name": "Blocker",
+  "description": "A focused distraction blocker with local DNS filtering, passage reading, and a 50-character impulse check to disable protection.",
+  "requestFramePermissions": []
+}
