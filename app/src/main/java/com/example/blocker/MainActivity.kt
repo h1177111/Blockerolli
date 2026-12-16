@@ -293,10 +293,17 @@ class MainActivity : Activity() {
     private fun confirmStop() {
         val chars = "abcdefghjkmnpqrstuvwxyz23456789"
         val code = (1..50).map { chars.random() }.joinToString("")
+        val noMenu = object : android.view.ActionMode.Callback {
+            override fun onCreateActionMode(mode: android.view.ActionMode?, menu: android.view.Menu?) = false
+            override fun onPrepareActionMode(mode: android.view.ActionMode?, menu: android.view.Menu?) = false
+            override fun onActionItemClicked(mode: android.view.ActionMode?, item: android.view.MenuItem?) = false
+            override fun onDestroyActionMode(mode: android.view.ActionMode?) {}
+        }
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
             isLongClickable = false // no paste menu
-            setTextIsSelectable(false)
+            customSelectionActionModeCallback = noMenu
+            customInsertionActionModeCallback = noMenu
         }
         AlertDialog.Builder(this)
             .setTitle("Is this just an impulse?")
