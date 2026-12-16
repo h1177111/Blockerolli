@@ -9,6 +9,7 @@ See `AGENTS.md` for full rules. Key context for reviewers and assistants (includ
   - **Delayed app re-blocking**: `BlockVpnService.checkForegroundApp()` tracks `activeForegroundPackage` across `ACTIVITY_RESUMED` and `ACTIVITY_PAUSED` so expired 10-minute passes re-trigger `BlockActivity` even if the user never left the app.
   - **Exact matching only**: `ProtectionPolicy` handles protected packages (calls, contacts, SMS/emergency, health) via exact `Set` lookup and protected/blocked/allowlisted domains via exact host or subdomain suffix (`host == domain || host.endsWith(".$domain")`) — never substring `.contains()`.
   - **Reboot & Family DNS**: `BootReceiver` restarts `BlockVpnService` after boot if `protection_enabled` was true. `DnsDetector` checks non-VPN networks for `1.1.1.3` / `1.0.0.3` / `2606:4700:4700::1113` / `2606:4700:4700::1003` / `family.cloudflare-dns.com` and prompts before starting a duplicate VPN.
+  - **Languages, Settings & Quran Display**: `SettingsActivity` lets users toggle 8 languages (`en`, `ar`, `ru`, `es`, `ur`, `id`, `ms`, `tl`), RTL direction is applied for Arabic/Urdu, and Quran defaults to Arabic on top with an English (or selected-language) translation below in smaller darker text (`UiStyle.renderPassage` + `ProtectionPolicy.resolveQuranDisplay`).
   - **Local-only & passages**: Keep all state in `SharedPreferences`; never modify or fabricate scripture in `Passages.kt` / `app/src/main/assets/passages.json` unless explicitly asked with verbatim trusted sources.
 - **Commands**:
   - Run unit tests: `gradle test`

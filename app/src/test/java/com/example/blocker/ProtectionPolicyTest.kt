@@ -126,4 +126,52 @@ class ProtectionPolicyTest {
         assertFalse(ProtectionPolicy.isCloudflareFamilyDns(listOf("8.8.8.8"), "dns.google"))
         assertNull(ProtectionPolicy.matchingCloudflareFamilyDns(listOf("8.8.8.8"), null))
     }
+
+    @Test
+    fun quranDefaultsToArabicWithEnglishOrSelectedTranslation() {
+        val arabic = "فَإِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرًا"
+        val translations = mapOf(
+            "en" to "But lo! with hardship goeth ease;",
+            "es" to "Con toda dificultad viene una facilidad.",
+            "ur" to "پس یقیناً مشکل کے ساتھ آسانی ہے۔"
+        )
+
+        // Default: Arabic primary + English translation below
+        val defaultEn = ProtectionPolicy.resolveQuranDisplay(
+            arabicText = arabic,
+            translations = translations,
+            source = "94:5",
+            selectedLanguages = setOf("en"),
+            quranArabicDefault = true
+        )
+        assertEquals(arabic, defaultEn.text)
+        assertEquals("ar", defaultEn.language)
+        assertEquals("But lo! with hardship goeth ease;", defaultEn.translation)
+        assertEquals("en", defaultEn.translationLanguage)
+
+        // Non-English selection still shows Arabic primary + chosen translation below
+        val spanishWithArabic = ProtectionPolicy.resolveQuranDisplay(
+            arabicText = arabic,
+            translations = translations,
+            source = "94:5",
+            selectedLanguages = setOf("es"),
+            quranArabicDefault = true
+        )
+        assertEquals(arabic, spanishWithArabic.text)
+        assertEquals("ar", spanishWithArabic.language)
+        assertEquals("Con toda dificultad viene una facilidad.", spanishWithArabic.translation)
+        assertEquals("es", spanishWithArabic.translationLanguage)
+
+        // When Arabic-first toggle is off, show selected language directly
+        val urduDirect = ProtectionPolicy.resolveQuranDisplay(
+            arabicText = arabic,
+            translations = translations,
+            source = "94:5",
+            selectedLanguages = setOf("ur"),
+            quranArabicDefault = false
+        )
+        assertEquals("پس یقیناً مشکل کے ساتھ آسانی ہے۔", urduDirect.text)
+        assertEquals("ur", urduDirect.language)
+        assertEquals("", urduDirect.translation)
+    }
 }

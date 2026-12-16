@@ -17,6 +17,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".SetupActivity" android:exported="false" android:launchMode="singleTop" />
+        <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTop" />
         <activity android:name=".BlockActivity" android:exported="false" android:launchMode="singleTop" />
         <service android:name=".BlockVpnService" android:exported="false"
             android:permission="android.permission.BIND_VPN_SERVICE">

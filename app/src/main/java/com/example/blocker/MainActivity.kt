@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var p: M3Palette
     private lateinit var statusBadge: TextView
     private lateinit var passage: TextView
+    private lateinit var passageTranslation: TextView
     private lateinit var passageSource: TextView
     private lateinit var onButton: Button
     private lateinit var offButton: Button
@@ -80,6 +81,13 @@ class MainActivity : Activity() {
             setLineSpacing(0f, 1.35f)
             setPadding(0, 0, 0, dp12)
         }
+        passageTranslation = TextView(this).apply {
+            textSize = 14f
+            setTextColor(UiStyle.blend(p.onSurfaceVariant, p.surface, 0.35f))
+            setLineSpacing(0f, 1.3f)
+            setPadding(0, 0, 0, dp12)
+            visibility = View.GONE
+        }
         passageSource = TextView(this).apply {
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
@@ -87,6 +95,7 @@ class MainActivity : Activity() {
         }
         val passageCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 28f, paddingDp = 22f, strokeColor = p.outline).apply {
             addView(passage)
+            addView(passageTranslation)
             addView(passageSource)
         }
 
@@ -251,15 +260,15 @@ class MainActivity : Activity() {
                 )
             }
         }
-        val openSetup = UiStyle.button(
+        val openSettings = UiStyle.button(
             this,
-            "Setup & reading preferences",
+            "Settings · Languages & Reading",
             p.secondaryContainer,
             p.onSecondaryContainer,
             radiusDp = 24f
         ).apply {
             setOnClickListener {
-                startActivity(Intent(this@MainActivity, SetupActivity::class.java))
+                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
             }
         }
 
@@ -274,7 +283,7 @@ class MainActivity : Activity() {
             addView(usageWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(allowCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(previewBlock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(openSetup, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
+            addView(openSettings, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
         }
         setContentView(ScrollView(this).apply {
@@ -287,8 +296,7 @@ class MainActivity : Activity() {
         super.onResume()
         if (!::passage.isInitialized) return
         val item = Passages.random(this)
-        passage.text = item.text
-        passageSource.text = "${item.source} · ${SetupPrefs.labelForTopic(item.topic)}"
+        UiStyle.renderPassage(p, passage, passageTranslation, passageSource, item)
         updateWarnings()
         renderAppRules()
         renderProtectionState()

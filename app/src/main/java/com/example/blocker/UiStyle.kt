@@ -10,6 +10,7 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -203,6 +204,40 @@ object UiStyle {
             setPadding(hPad, vPad, hPad, vPad)
             background = roundedBg(fillColor, 16f, context)
         }
+
+    fun renderPassage(
+        p: M3Palette,
+        primaryView: TextView,
+        translationView: TextView,
+        sourceView: TextView,
+        item: Passage
+    ) {
+        primaryView.text = item.text
+        primaryView.textSize = if (item.language == "ar") 22f else 20f
+        primaryView.textDirection = if (SetupPrefs.isRtlLanguage(item.language)) {
+            View.TEXT_DIRECTION_RTL
+        } else {
+            View.TEXT_DIRECTION_LTR
+        }
+        primaryView.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+
+        if (item.translation.isNotEmpty()) {
+            translationView.visibility = View.VISIBLE
+            translationView.text = item.translation
+            translationView.textSize = 14f
+            translationView.setTextColor(blend(p.onSurfaceVariant, p.surface, 0.35f))
+            translationView.textDirection = if (SetupPrefs.isRtlLanguage(item.translationLanguage)) {
+                View.TEXT_DIRECTION_RTL
+            } else {
+                View.TEXT_DIRECTION_LTR
+            }
+            translationView.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        } else {
+            translationView.visibility = View.GONE
+        }
+
+        sourceView.text = "${item.source} · ${SetupPrefs.labelForTopic(item.topic)}"
+    }
 
     fun blend(c1: Int, c2: Int, ratio: Float): Int {
         val inv = 1f - ratio

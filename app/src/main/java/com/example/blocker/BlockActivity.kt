@@ -26,6 +26,7 @@ class BlockActivity : Activity() {
     private lateinit var tabGames: Button
     private lateinit var heroCard: LinearLayout
     private lateinit var passage: TextView
+    private lateinit var passageTranslation: TextView
     private lateinit var passageSource: TextView
     private lateinit var nextContentBtn: Button
     private lateinit var delayButton: Button
@@ -89,6 +90,13 @@ class BlockActivity : Activity() {
             setLineSpacing(0f, 1.38f)
             setPadding(0, 0, 0, dp10)
         }
+        passageTranslation = TextView(this).apply {
+            textSize = 14f
+            setTextColor(UiStyle.blend(p.onSurfaceVariant, p.surface, 0.35f))
+            setLineSpacing(0f, 1.3f)
+            setPadding(0, 0, 0, dp10)
+            visibility = View.GONE
+        }
         passageSource = TextView(this).apply {
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
@@ -100,6 +108,7 @@ class BlockActivity : Activity() {
 
         heroCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 28f, paddingDp = 22f, strokeColor = p.outline).apply {
             addView(passage)
+            addView(passageTranslation)
             addView(passageSource)
             addView(nextContentBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
         }
@@ -187,8 +196,7 @@ class BlockActivity : Activity() {
 
     private fun refreshReading() {
         val item = if (activeTab == 1) Passages.randomStory(this) else Passages.randomPassageOnly(this)
-        passage.text = item.text
-        passageSource.text = "${item.source} · ${SetupPrefs.labelForTopic(item.topic)}"
+        UiStyle.renderPassage(p, passage, passageTranslation, passageSource, item)
     }
 
     private fun bind(intent: Intent?) {

@@ -18,6 +18,7 @@ import android.widget.Toast
 
 class SetupActivity : Activity() {
     private lateinit var p: M3Palette
+    private lateinit var languagesContainer: LinearLayout
     private lateinit var categoriesContainer: LinearLayout
     private lateinit var gameToggleBtn: Button
     private lateinit var overlayBtn: Button
@@ -50,6 +51,29 @@ class SetupActivity : Activity() {
             setLineSpacing(0f, 1.3f)
         }
 
+        // Languages card
+        val langTitle = TextView(this).apply {
+            text = "Languages"
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val langSub = TextView(this).apply {
+            text = "Pick languages you read. Quran stays in Arabic with translation below by default."
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        languagesContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val languagesCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(langTitle)
+            addView(langSub)
+            addView(languagesContainer)
+        }
+
         // 1. Reading preferences card
         val readingTitle = TextView(this).apply {
             text = "1. What do you want to read?"
@@ -58,7 +82,7 @@ class SetupActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val readingSub = TextView(this).apply {
-            text = "Pick one or more sources shown on block screens and notifications"
+            text = "Pick one or more sources shown on block screens"
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
@@ -175,6 +199,7 @@ class SetupActivity : Activity() {
             addView(titleView)
             addView(subtitleView)
             addView(readingCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
+            addView(languagesCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(blockScreenCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(systemCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
@@ -189,10 +214,51 @@ class SetupActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        renderLanguages()
         renderCategories()
         renderGameToggle()
         renderDeviceChecks()
         renderTargetApps()
+    }
+
+    private fun renderLanguages() {
+        languagesContainer.removeAllViews()
+        val selected = SetupPrefs.getSelectedLanguages(this)
+        val margin = UiStyle.dp(this, 8f)
+        for ((code, label) in SetupPrefs.allLanguages) {
+            val active = code in selected
+            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
+            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
+            val stroke = if (active) null else p.outline
+            val btn = UiStyle.button(
+                context = this,
+                label = if (active) "Selected · $label" else label,
+                fillColor = fill,
+                textColor = fg,
+                radiusDp = 18f,
+                strokeColor = stroke,
+                heightDp = 44f
+            ).apply {
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setOnClickListener {
+                    val next = SetupPrefs.getSelectedLanguages(this@SetupActivity).toMutableSet()
+                    if (code in next) {
+                        if (next.size == 1) {
+                            Toast.makeText(this@SetupActivity, "Keep at least one language selected.", Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                        next.remove(code)
+                    } else {
+                        next.add(code)
+                    }
+                    SetupPrefs.setSelectedLanguages(this@SetupActivity, next)
+                    renderLanguages()
+                }
+            }
+            languagesContainer.addView(btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = margin
+            })
+        }
     }
 
     private fun renderCategories() {

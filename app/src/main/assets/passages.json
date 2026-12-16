@@ -1,15 +1,107 @@
 [
   {
-    "text": "For indeed, with hardship [will be] ease. Indeed, with hardship [will be] ease.",
-    "source": "Surah Ash-Sharh 94:5-6 (Sahih International)",
-    "language": "en",
-    "topic": "quran"
+    "topic": "quran",
+    "source": "Surah Ash-Sharh 94:5-6 · Tanzil / Pickthall",
+    "arabic": "فَإِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرًا ۝٥\nإِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرٗا ۝٦",
+    "translations": {
+      "en": "But lo! with hardship goeth ease; Lo! with hardship goeth ease.",
+      "es": "Con toda dificultad viene una facilidad.",
+      "ru": "Воистину, за каждой тягостью наступает облегчение.",
+      "ur": "پس یقیناً مشکل کے ساتھ آسانی ہے۔ بیشک مشکل کے ساتھ آسانی ہے۔",
+      "id": "Maka sesungguhnya bersama kesulitan ada kemudahan.",
+      "ms": "Oleh itu, maka (tetapkanlah kepercayaanmu) bahawa sesungguhnya tiap-tiap kesukaran disertai kemudahan.",
+      "tl": "Kaya tunay na kasama sa hirap ay ginhawa."
+    }
   },
   {
-    "text": "Allah does not charge a soul except [with that within] its capacity.",
-    "source": "Surah Al-Baqarah 2:286 (Sahih International)",
+    "topic": "quran",
+    "source": "Surah Az-Zumar 39:53 · Tanzil / Pickthall",
+    "arabic": "قُلۡ يَٰعِبَادِيَ ٱلَّذِينَ أَسۡرَفُواْ عَلَىٰٓ أَنفُسِهِمۡ لَا تَقۡنَطُواْ مِن رَّحۡمَةِ ٱللَّهِۚ إِنَّ ٱللَّهَ يَغۡفِرُ ٱلذُّنُوبَ جَمِيعًاۚ إِنَّهُۥ هُوَ ٱلۡغَفُورُ ٱلرَّحِيمُ",
+    "translations": {
+      "en": "Say: O My slaves who have been prodigal to their own hurt! Despair not of the mercy of Allah, Who forgiveth all sins. Lo! He is the Forgiving, the Merciful.",
+      "es": "Di: «¡Siervos míos que habéis extraviado vuestra alma cometiendo excesos! No desesperéis de la misericordia de Alá. Alá perdona todos los pecados. Él es el Indulgente, el Misericordioso».",
+      "ru": "Скажи Моим рабам, которые излишествовали во вред самим себе: «Не отчаивайтесь в милости Аллаха. Воистину, Аллах прощает грехи полностью, ибо Он — Прощающий, Милосердный».",
+      "ur": "(میری جانب سے) کہہ دو کہ اے میرے بندو! جنہوں نے اپنی جانوں پر زیادتی کی ہے تم اللہ کی رحمت سے ناامید نہ ہو جاؤ، بالیقین اللہ تعالیٰ سارے گناہوں کو بخش دیتا ہے، واقعی وہ بڑی بخشش بڑی رحمت والا ہے۔",
+      "id": "Katakanlah, \"Wahai hamba-hamba-Ku yang melampaui batas terhadap diri mereka sendiri, janganlah berputus asa dari rahmat Allah. Sesungguhnya Allah mengampuni dosa semuanya. Sungguh, Dialah Yang Maha Pengampun, Maha Penyayang.\"",
+      "ms": "Katakanlah (wahai Muhammad): \"Wahai hamba-hambaKu yang telah melampaui batas terhadap diri mereka sendiri (dengan perbuatan-perbuatan maksiat), janganlah kamu berputus asa dari rahmat Allah, kerana sesungguhnya Allah mengampunkan segala dosa; sesungguhnya Dia lah jua Yang Maha Pengampun, lagi Maha Mengasihani.\"",
+      "tl": "Sabihin mo: 'O mga lingkod Ko na nagpakalabis laban sa mga sarili nila, huwag kayong mawalan ng pag-asa sa awa ni Allāh. Tunay na si Allāh ay nagpapatawad ng mga kasalanan nang lahatan. Tunay na Siya, Siya ang Mapagpatawad, ang Maawain.'"
+    }
+  },
+  {
+    "topic": "quran",
+    "source": "Surah Al-Baqarah 2:286 · Tanzil / Pickthall",
+    "arabic": "لَا يُكَلِّفُ ٱللَّهُ نَفۡسًا إِلَّا وُسۡعَهَاۚ لَهَا مَا كَسَبَتۡ وَعَلَيۡهَا مَا ٱكۡتَسَبَتۡۗ رَبَّنَا لَا تُؤَاخِذۡنَآ إِن نَّسِينَآ أَوۡ أَخۡطَأۡنَاۚ رَبَّنَا وَلَا تَحۡمِلۡ عَلَيۡنَآ إِصۡرٗا كَمَا حَمَلۡتَهُۥ عَلَى ٱلَّذِينَ مِن قَبۡلِنَاۚ رَبَّنَا وَلَا تُحَمِّلۡنَا مَا لَا طَاقَةَ لَنَا بِهِۦۖ وَٱعۡفُ عَنَّا وَٱغۡفِرۡ لَنَا وَٱرۡحَمۡنَآۚ أَنتَ مَوۡلَىٰنَا فَٱنصُرۡنَا عَلَى ٱلۡقَوۡمِ ٱلۡكَٰفِرِينَ",
+    "translations": {
+      "en": "Allah tasketh not a soul beyond its scope. For it (is only) that which it hath earned, and against it (only) that which it hath deserved. Our Lord! Condemn us not if we forget, or miss the mark! Our Lord! Lay not on us such a burden as thou didst lay on those before us! Our Lord! Impose not on us that which we have not the strength to bear! Pardon us, absolve us and have mercy on us, Thou, our Protector, and give us victory over the disbelieving folk.",
+      "es": "Alá no pide nada a nadie más allá de sus posibilidades. Lo que uno haya hecho redundará en su propio bien o en su propio mal. ¡Señor! ¡No castigues nuestros olvidos o nuestras faltas! ¡Señor! ¡No nos impongas una carga como la que impusiste a quienes nos precedieron! ¡Señor! ¡No nos impongas más allá de nuestras fuerzas! ¡Y absuélvenos, perdónanos, apiádate de nosotros! ¡Tú eres nuestro Protector! ¡Auxílianos contra el pueblo infiel!",
+      "ru": "Аллах не возлагает на человека сверх его возможностей. Ему достанется то, что он приобрел, и против него будет то, что он приобрел. Господь наш! Не наказывай нас, если мы позабыли или ошиблись. Господь наш! Не возлагай на нас бремя, которое Ты возложил на наших предшественников. Господь наш! Не обременяй нас тем, что нам не под силу. Будь снисходителен к нам! Прости нас и помилуй! Ты — наш Покровитель. Помоги же нам одержать верх над неверующими людьми.",
+      "ur": "اللہ تعالیٰ کسی جان کو اس کی طاقت سے زیادہ تکلیف نہیں دیتا، جو نیکی وہ کرے وہ اس کے لئے اور جو برائی وہ کرے وہ اس پر ہے، اے ہمارے رب! اگر ہم بھول گئے ہوں یا خطا کی ہو تو ہمیں نہ پکڑنا، اے ہمارے رب! ہم پر وہ بوجھ نہ ڈال جو ہم سے پہلے لوگوں پر ڈالا تھا، اے ہمارے رب! ہم پر وہ بوجھ نہ ڈال جس کی ہمیں طاقت نہ ہو اور ہم سے درگزر فرما اور ہمیں بخش دے اور ہم پر رحم کر تو ہی ہمارا مالک ہے، ہمیں کافروں کی قوم پر غلبہ عطا فرما۔",
+      "id": "Allah tidak membebani seseorang melainkan sesuai dengan kesanggupannya. Ia mendapat pahala (dari kebajikan) yang diusahakannya dan ia mendapat siksa (dari kejahatan) yang dikerjakannya. (Mereka berdoa), \"Ya Tuhan kami, janganlah Engkau hukum kami jika kami lupa atau kami tersalah. Ya Tuhan kami, janganlah Engkau bebankan kepada kami beban yang berat sebagaimana Engkau bebankan kepada orang-orang yang sebelum kami. Ya Tuhan kami, janganlah Engkau pikulkan kepada kami apa yang tak sanggup kami memikulnya. Beri maaflah kami; ampunilah kami; dan rahmatilah kami. Engkaulah Penolong kami, maka tolonglah kami terhadap kaum yang kafir.\"",
+      "ms": "Allah tidak memberati seseorang melainkan apa yang terdaya olehnya. Ia mendapat pahala kebaikan yang diusahakannya, dan ia juga menanggung dosa kejahatan yang diusahakannya. (Mereka berdoa dengan berkata): \"Wahai Tuhan kami! Janganlah Engkau mengirakan kami salah jika kami lupa atau kami tersalah. Wahai Tuhan kami! Janganlah Engkau bebankan kepada kami bebanan yang berat sebagaimana yang telah Engkau bebankan kepada orang-orang yang terdahulu daripada kami. Wahai Tuhan kami! Janganlah Engkau pikulkan kepada kami apa yang kami tidak terdaya memikulnya. Dan maafkanlah kesalahan kami, serta ampunkanlah dosa kami, dan berilah rahmat kepada kami. Engkaulah Penolong kami; oleh itu, tolonglah kami untuk mencapai kemenangan terhadap kaum-kaum yang kafir.\"",
+      "tl": "Hindi nag-aatang si Allāh sa isang kaluluwa maliban sa anumang makakaya nito. Ukol dito ang nakamit nitong kabutihan, at laban dito ang nakuha nitong kasamaan. 'Aming Panginoon, huwag Mo kaming parusahan kung kami ay nakalimot o nagkamali. Aming Panginoon, huwag Mo kaming ipasan ng mabigat na desisyon gaya ng pagpasan Mo sa mga nauna sa amin. Aming Panginoon, huwag Mo kaming ipasan ng hindi namin makakaya. Magpalampas Ka sa amin, magpatawad Ka sa amin, at maawa Ka sa amin. Ikaw ang aming Tagapagtanggol, kaya tulungan Mo kami laban sa mga taong tumangging sumampalataya.'"
+    }
+  },
+  {
+    "topic": "quran",
+    "source": "Surah Ar-Ra'd 13:28 · Tanzil / Pickthall",
+    "arabic": "ٱلَّذِينَ ءَامَنُواْ وَتَطۡمَئِنُّ قُلُوبُهُم بِذِكۡرِ ٱللَّهِۗ أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ",
+    "translations": {
+      "en": "Who have believed and whose hearts have rest in the remembrance of Allah. Verily in the remembrance of Allah do hearts find rest!",
+      "es": "Quienes crean, aquéllos cuyos corazones se tranquilicen con el recuerdo de Alá —¿cómo no van a tranquilizarse los corazones con el recuerdo de Alá?—",
+      "ru": "Те, которые уверовали и сердца которых успокаиваются в поминании Аллаха. Разве не поминанием Аллаха успокаиваются сердца?",
+      "ur": "جو لوگ ایمان لائے ہیں اور جن کے دل اللہ کے ذکر سے مطمئن ہوتے ہیں، یاد رکھو! اللہ کے ذکر ہی سے دل اطمینان پاتے ہیں۔",
+      "id": "(Yaitu) orang-orang yang beriman dan hati mereka menjadi tenteram dengan mengingat Allah. Ingatlah, bahwa hanya dengan mengingat Allah hati akan selalu tenteram.",
+      "ms": "(Iaitu) orang-orang yang beriman dan tenang tenteram hati mereka dengan zikrullah. Ketahuilah dengan zikrullah itu, tenang tenteramlah hati manusia.",
+      "tl": "Na mga sumampalataya at napapanatag ang mga puso nila sa pag-aalaala kay Allāh. Pansinin, sa pag-aalaala kay Allāh napapanatag ang mga puso."
+    }
+  },
+  {
+    "topic": "quran",
+    "source": "Surah Al-Baqarah 2:153 · Tanzil / Pickthall",
+    "arabic": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱسۡتَعِينُواْ بِٱلصَّبۡرِ وَٱلصَّلَوٰةِۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ",
+    "translations": {
+      "en": "O ye who believe! Seek help in steadfastness and prayer. Lo! Allah is with the steadfast.",
+      "es": "¡Vosotros, los que creéis, buscad ayuda en la paciencia y en la azalá! Alá está con los pacientes.",
+      "ru": "О те, которые уверовали! Обратитесь за помощью к терпению и намазу. Воистину, Аллах — с терпеливыми.",
+      "ur": "اے ایمان والو! صبر اور نماز کے ذریعہ مدد چاہو، اللہ تعالی صبر والوں کا ساتھ دیتا ہے۔",
+      "id": "Wahai orang-orang yang beriman, mohonlah pertolongan (kepada Allah) dengan sabar dan salat. Sesungguhnya Allah beserta orang-orang yang sabar.",
+      "ms": "Wahai sekalian orang-orang yang beriman! Mintalah pertolongan (untuk menghadapi susah payah dalam menyempurnakan sesuatu perintah Tuhan) dengan bersabar dan dengan (mengerjakan) sembahyang; kerana sesungguhnya Allah menyertai (menolong) orang-orang yang sabar.",
+      "tl": "O kayong mga sumampalataya! Humingi kayo ng tulong sa pamamagitan ng pagtitiis at ng pagdarasal. Katotohanan, si Allah ay kasama ng mga mapagtiis."
+    }
+  },
+  {
+    "topic": "quran",
+    "source": "Surah Ali 'Imran 3:139 · Tanzil / Pickthall",
+    "arabic": "وَلَا تَهِنُواْ وَلَا تَحۡزَنُواْ وَأَنتُمُ ٱلۡأَعۡلَوۡنَ إِن كُنتُم مُّؤۡمِنِينَ",
+    "translations": {
+      "en": "Faint not nor grieve, for ye will overcome them if ye are (indeed) believers.",
+      "es": "Mas, que no os alcance el desánimo ni os invada la tristeza, pues victoriosos seréis si sois creyentes.",
+      "ru": "Не слабейте и не печальтесь, в то время как вы будете на высоте, если вы действительно являетесь верующими.",
+      "ur": "تم نہ سستی کرو اور نہ غمگین ہو، تم ہی غالب رہو گے، اگر تم ایماندار ہو۔",
+      "id": "Dan janganlah kamu (menyerah) lemah dan jangan (pula) bersedih hati, padahal kamulah orang-orang yang paling tinggi (derajatnya), jika kamu orang-orang beriman.",
+      "ms": "Dan janganlah kamu merasa lemah (dalam perjuangan mempertahan dan menegakkan Islam), dan janganlah kamu berdukacita (terhadap apa yang akan menimpa kamu), padahal kamulah orang-orang yang tertinggi jika kamu orang-orang yang (sungguh-sungguh) beriman.",
+      "tl": "Huwag kayong panghinaan ng loob at huwag kayong malungkot, at kayo ay ang mga pinakamataas kung kayo ay mga mananampalataya."
+    }
+  },
+  {
+    "topic": "quran",
+    "source": "Surah An-Nahl 16:128 · Tanzil / Pickthall",
+    "arabic": "إِنَّ ٱللَّهَ مَعَ ٱلَّذِينَ ٱتَّقَواْ وَّٱلَّذِينَ هُم مُّحۡسِنُونَ",
+    "translations": {
+      "en": "Lo! Allah is with those who keep their duty unto Him and those who are doers of good.",
+      "es": "Pues Alá está con los que Le temen y con los que hacen el bien.",
+      "ru": "Воистину, Аллах — с теми, кто богобоязнен и кто творит добро.",
+      "ur": "یقین مانو کہ اللہ تعالیٰ پرہیزگاروں اور نیک کاروں کے ساتھ ہے۔",
+      "id": "Sesungguhnya Allah beserta orang-orang yang bertakwa dan orang-orang yang berbuat kebaikan.",
+      "ms": "Sesungguhnya Allah beserta orang-orang yang bertaqwa, dan orang-orang yang berusaha memperbaiki amalannya.",
+      "tl": "Katotohanan, si Allah ay nasa panig ng mga nangangamba sa Kanya at ng mga gumagawa ng kabutihan."
+    }
+  },
+  {
+    "text": "If thou doest well, shall it not be lifted up? and if thou doest not well, sin coucheth at the door; and unto thee is its desire, but thou mayest rule over it.",
+    "source": "Genesis 4:7 (JPS 1917)",
     "language": "en",
-    "topic": "quran"
+    "topic": "torah"
   },
   {
     "text": "But the word is very nigh unto thee, in thy mouth, and in thy heart, that thou mayest do it.",
@@ -24,6 +116,90 @@
     "topic": "torah"
   },
   {
+    "text": "Create me a clean heart, O God; and renew a stedfast spirit within me.",
+    "source": "Psalm 51:12 (JPS 1917)",
+    "language": "en",
+    "topic": "torah"
+  },
+  {
+    "text": "إِنْ أَحْسَنْتَ أَفَلَا رَفْعُ؟ وَإِنْ لَمْ تُحْسِنْ فَعِنْدَ الْبَابِ خَطِيَّةٌ رَابِضَةٌ، وَإِلَيْكَ اشْتِيَاقُهَا وَأَنْتَ تَسُودُ عَلَيْهَا.",
+    "source": "سفر التكوين 4:7 (فان دايك)",
+    "language": "ar",
+    "topic": "torah"
+  },
+  {
+    "text": "اَلْبَطِيءُ الْغَضَبِ خَيْرٌ مِنَ الْجَبَّارِ، وَمَالِكُ رُوحِهِ خَيْرٌ مِمَّنْ يَأْخُذُ مَدِينَةً.",
+    "source": "سفر الأمثال 16:32 (فان دايك)",
+    "language": "ar",
+    "topic": "torah"
+  },
+  {
+    "text": "Si bien hicieres, ¿no serás ensalzado? y si no hicieres bien, el pecado está á la puerta: con todo esto, á ti será su deseo, y tú te enseñorearás de él.",
+    "source": "Génesis 4:7 (Reina-Valera 1909)",
+    "language": "es",
+    "topic": "torah"
+  },
+  {
+    "text": "Porque muy cerca de ti está la palabra, en tu boca y en tu corazón, para que la cumplas.",
+    "source": "Deuteronomio 30:14 (Reina-Valera 1909)",
+    "language": "es",
+    "topic": "torah"
+  },
+  {
+    "text": "Crea en mí, oh Dios, un corazón limpio; Y renueva un espíritu recto dentro de mí.",
+    "source": "Salmos 51:10 (Reina-Valera 1909)",
+    "language": "es",
+    "topic": "torah"
+  },
+  {
+    "text": "Если делаешь доброе, то не поднимаешь ли лица? а если не делаешь доброго, то у дверей грех лежит; он влечет тебя к себе, но ты господствуй над ним.",
+    "source": "Бытие 4:7 (Синодальный перевод)",
+    "language": "ru",
+    "topic": "torah"
+  },
+  {
+    "text": "Но весьма близко к тебе слово сие: оно в устах твоих и в сердце твоем, чтобы исполнять его.",
+    "source": "Второзаконие 30:14 (Синодальный перевод)",
+    "language": "ru",
+    "topic": "torah"
+  },
+  {
+    "text": "Сердце чистое сотвори во мне, Боже, и дух правый обнови внутри меня.",
+    "source": "Псалом 50:12 (Синодальный перевод)",
+    "language": "ru",
+    "topic": "torah"
+  },
+  {
+    "text": "Apakah mukamu tidak akan berseri, jika engkau berbuat baik? Tetapi jika engkau tidak berbuat baik, dosa sudah mengintip di depan pintu; ia sangat menggoda engkau, tetapi engkau harus berkuasa atasnya.",
+    "source": "Kejadian 4:7 (Terjemahan Baru)",
+    "language": "id",
+    "topic": "torah"
+  },
+  {
+    "text": "Orang yang sabar melebihi seorang pahlawan, orang yang menguasai dirinya, melebihi orang yang merebut kota.",
+    "source": "Amsal 16:32 (Terjemahan Baru)",
+    "language": "id",
+    "topic": "torah"
+  },
+  {
+    "text": "Kung ikaw ay gumawa ng mabuti, di ba ikaw mamarapatin? at kung hindi ka gumawa ng mabuti, ay nahahandusay ang kasalanan sa pintuan: at sa iyo'y pahihinuhod ang kaniyang nasa, at ikaw ang papanginoonin niya.",
+    "source": "Genesis 4:7 (Ang Dating Biblia 1905)",
+    "language": "tl",
+    "topic": "torah"
+  },
+  {
+    "text": "Siyang makupad sa pagkagalit ay maigi kay sa makapangyarihan; at siyang nagpupuno sa kaniyang diwa ay maigi kay sa sumasakop ng isang bayan.",
+    "source": "Mga Kawikaan 16:32 (Ang Dating Biblia 1905)",
+    "language": "tl",
+    "topic": "torah"
+  },
+  {
+    "text": "There hath no temptation taken you but such as is common to man: but God is faithful, who will not suffer you to be tempted above that ye are able; but will with the temptation also make a way to escape, that ye may be able to bear it.",
+    "source": "1 Corinthians 10:13 (KJV)",
+    "language": "en",
+    "topic": "bible"
+  },
+  {
     "text": "Keep thy heart with all diligence; for out of it are the issues of life.",
     "source": "Proverbs 4:23 (KJV)",
     "language": "en",
@@ -36,15 +212,207 @@
     "topic": "bible"
   },
   {
+    "text": "Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.",
+    "source": "Isaiah 41:10 (KJV)",
+    "language": "en",
+    "topic": "bible"
+  },
+  {
+    "text": "فوق كل تحفظ احفظ قلبك، لأن منه مخارج الحياة.",
+    "source": "أمثال 4:23 (فان دايك)",
+    "language": "ar",
+    "topic": "bible"
+  },
+  {
+    "text": "أخيرًا أيها الإخوة، كل ما هو حق، كل ما هو جليل، كل ما هو عادل، كل ما هو طاهر، كل ما هو مسرور، كل ما صيته حسن، إن كانت فضيلة وإن كان مدح، ففي هذه افتكروا.",
+    "source": "فيلبي 4:8 (فان دايك)",
+    "language": "ar",
+    "topic": "bible"
+  },
+  {
+    "text": "لم تصبكم تجربة إلا بشرية. ولكن الله أمين، الذي لا يدعكم تجربون فوق ما تستطيعون، بل سيجعل مع التجربة أيضًا المنفذ، لتستطيعوا أن تحتملوا.",
+    "source": "1 كورنثوس 10:13 (فان دايك)",
+    "language": "ar",
+    "topic": "bible"
+  },
+  {
+    "text": "Вас постигло искушение не иное, как человеческое; и верен Бог, Который не попустит вам быть искушаемыми сверх сил, но при искушении даст и облегчение, так чтобы вы могли перенести.",
+    "source": "1 Коринфянам 10:13 (Синодальный перевод)",
+    "language": "ru",
+    "topic": "bible"
+  },
+  {
+    "text": "Больше всего хранимого храни сердце твое, потому что из него источники жизни.",
+    "source": "Притчи 4:23 (Синодальный перевод)",
+    "language": "ru",
+    "topic": "bible"
+  },
+  {
+    "text": "Наконец, братия мои, что только истинно, что честно, что справедливо, что чисто, что любезно, что достославно, что только добродетель и похвала, о том помышляйте.",
+    "source": "Филиппийцам 4:8 (Синодальный перевод)",
+    "language": "ru",
+    "topic": "bible"
+  },
+  {
+    "text": "No os ha tomado tentación, sino humana: mas fiel es Dios, que no os dejará ser tentados más de lo que podéis llevar; antes dará también juntamente con la tentación la salida, para que podáis soportar.",
+    "source": "1 Corintios 10:13 (Reina-Valera 1909)",
+    "language": "es",
+    "topic": "bible"
+  },
+  {
+    "text": "Sobre toda cosa guardada guarda tu corazón; Porque de él mana la vida.",
+    "source": "Proverbios 4:23 (Reina-Valera 1909)",
+    "language": "es",
+    "topic": "bible"
+  },
+  {
+    "text": "Por lo demás, hermanos, todo lo que es verdadero, todo lo honesto, todo lo justo, todo lo puro, todo lo amable, todo lo que es de buen nombre; si hay virtud alguna, si alguna alabanza, en esto pensad.",
+    "source": "Filipenses 4:8 (Reina-Valera 1909)",
+    "language": "es",
+    "topic": "bible"
+  },
+  {
+    "text": "تمام چیزوں سے پہلے اپنے دل کی حفاظت کر، کیونکہ یہی زندگی کا سرچشمہ ہے۔",
+    "source": "امثال 4:23 (UGV)",
+    "language": "ur",
+    "topic": "bible"
+  },
+  {
+    "text": "تمہیں کوئی ایسی آزمائش پیش نہیں آئی جو انسان کی برداشت سے باہر ہو۔ اور خدا سچا ہے، وہ تمہیں اتنی آزمائش میں پڑنے نہیں دے گا جتنی تم برداشت کر سکتے ہو بلکہ آزمائش کے ساتھ ہی نکلنے کی راہ بھی پیدا کرے گا تاکہ تم اسے برداشت کر سکو۔",
+    "source": "1 کرنتھیوں 10:13 (UGV)",
+    "language": "ur",
+    "topic": "bible"
+  },
+  {
+    "text": "Pencobaan-pencobaan yang kamu alami ialah pencobaan-pencobaan biasa, yang tidak melebihi kekuatan manusia. Sebab Allah setia dan karena itu Ia tidak akan membiarkan kamu dicobai melampaui kekuatanmu. Pada waktu kamu dicobai Ia akan memberikan kepadamu jalan keluar, sehingga kamu dapat menanggungnya.",
+    "source": "1 Korintus 10:13 (Terjemahan Baru)",
+    "language": "id",
+    "topic": "bible"
+  },
+  {
+    "text": "Jagalah hatimu dengan segala kewaspadaan, karena dari situlah terpancar kehidupan.",
+    "source": "Amsal 4:23 (Terjemahan Baru)",
+    "language": "id",
+    "topic": "bible"
+  },
+  {
+    "text": "Jadi akhirnya, saudara-saudara, semua yang benar, semua yang mulia, semua yang adil, semua yang suci, semua yang manis, semua yang sedap didengar, semua yang disebut kebajikan dan patut dipuji, pikirkanlah semuanya itu.",
+    "source": "Filipi 4:8 (Terjemahan Baru)",
+    "language": "id",
+    "topic": "bible"
+  },
+  {
+    "text": "Tiap-tiap cubaan yang kamu alami itu cubaan yang biasa dialami orang. Tetapi Allah setia kepada janji-Nya. Dia tidak akan membiarkan kamu dicubai lebih daripada yang dapat kamu tanggung. Pada waktu kamu ditimpa cubaan, Dia akan memberikan jalan keluar supaya kamu mendapat kekuatan untuk menanggungnya.",
+    "source": "1 Korintus 10:13 (Alkitab Berita Baik)",
+    "language": "ms",
+    "topic": "bible"
+  },
+  {
+    "text": "Jagalah hatimu dengan segala kewaspadaan, kerana dari situlah terpancar kehidupan.",
+    "source": "Amsal 4:23 (Alkitab Versi Borneo)",
+    "language": "ms",
+    "topic": "bible"
+  },
+  {
+    "text": "Akhirnya, saudara-saudara, semua yang benar, semua yang mulia, semua yang adil, semua yang suci, semua yang manis, semua yang sedap didengar, apa sahaja yang baik dan patut dipuji, renungkanlah semuanya itu.",
+    "source": "Filipi 4:8 (Alkitab Versi Borneo)",
+    "language": "ms",
+    "topic": "bible"
+  },
+  {
+    "text": "Hindi dumating sa inyo ang anomang tukso kundi yaong matitiis ng tao: datapuwa't tapat ang Dios, na hindi niya itutulot na kayo'y tuksuhin ng higit sa inyong makakaya; kundi kalakip din ng tukso ay gagawin naman ang paraan ng pagilag, upang ito'y inyong matiis.",
+    "source": "1 Corinto 10:13 (Ang Dating Biblia 1905)",
+    "language": "tl",
+    "topic": "bible"
+  },
+  {
+    "text": "Ingatan mo ang iyong puso ng buong sikap; Sapagka't dinadaluyan ng buhay.",
+    "source": "Kawikaan 4:23 (Ang Dating Biblia 1905)",
+    "language": "tl",
+    "topic": "bible"
+  },
+  {
+    "text": "Katapustapusan, mga kapatid, anomang bagay na katotohanan, anomang bagay na kagalanggalang, anomang bagay na matuwid, anomang bagay na malinis, anomang bagay na kaibigibig, anomang bagay na mabuting ulat; kung may anomang kagalingan, at kung may anomang kapurihan, ay isipin ninyo ang mga bagay na ito.",
+    "source": "Filipos 4:8 (Ang Dating Biblia 1905)",
+    "language": "tl",
+    "topic": "bible"
+  },
+  {
     "text": "That which is a hindrance is made a furtherance to an act; and that which is an obstacle on the road helps us on this road.",
     "source": "Marcus Aurelius, Meditations V.20 (George Long)",
     "language": "en",
     "topic": "quotes"
   },
   {
-    "text": "If you are distressed by anything external, the pain is not due to the thing itself, but to your estimate of it; and this you have the power to revoke at any moment.",
-    "source": "Marcus Aurelius, Meditations VIII.47",
+    "text": "If thou art pained by any external thing, it is not this thing that disturbs thee, but thy own judgment about it. And it is in thy power to wipe out this judgment now.",
+    "source": "Marcus Aurelius, Meditations VIII.47 (George Long)",
     "language": "en",
+    "topic": "quotes"
+  },
+  {
+    "text": "We mortals have been endowed with sufficient strength by nature, if only we use this strength, if only we concentrate our powers and rouse them all to help us or at least not to hinder us. The reason is unwillingness, the excuse, inability.",
+    "source": "Seneca, Letter CXVI (Richard Mott Gummere)",
+    "language": "en",
+    "topic": "quotes"
+  },
+  {
+    "text": "لا غِنى كالرِّضا.",
+    "source": "كليلة ودمنة (ابن المقفع)",
+    "language": "ar",
+    "topic": "quotes"
+  },
+  {
+    "text": "Истинная сила человека не в порывах, а в нерушимом спокойствии.",
+    "source": "Лев Толстой",
+    "language": "ru",
+    "topic": "quotes"
+  },
+  {
+    "text": "Свобода не в том, чтоб не сдерживать себя, а в том, чтоб владеть собой.",
+    "source": "Фёдор Достоевский",
+    "language": "ru",
+    "topic": "quotes"
+  },
+  {
+    "text": "Единственное условие, от которого зависит успех, есть терпение.",
+    "source": "Лев Толстой",
+    "language": "ru",
+    "topic": "quotes"
+  },
+  {
+    "text": "Donde aprendió a tener paciencia en las adversidades.",
+    "source": "Miguel de Cervantes (Novelas ejemplares)",
+    "language": "es",
+    "topic": "quotes"
+  },
+  {
+    "text": "خودی کو کر بلند اتنا کہ ہر تقدیر سے پہلے\nخدا بندے سے خود پوچھے، بتا تیری رضا کیا ہے",
+    "source": "علامہ محمد اقبال",
+    "language": "ur",
+    "topic": "quotes"
+  },
+  {
+    "text": "Cinta itu perang, yakni perang yang hebat dalam rohani manusia. Jika ia menang, akan didapati orang yang tulus ikhlas, luas pikiran, sabar dan tenang hati.",
+    "source": "Buya Hamka",
+    "language": "id",
+    "topic": "quotes"
+  },
+  {
+    "text": "Sabar penghilang penat, tekun pembawa dekat.",
+    "source": "Peribahasa Melayu (DBP)",
+    "language": "ms",
+    "topic": "quotes"
+  },
+  {
+    "text": "Genggam bara api biar sampai jadi arang.",
+    "source": "Peribahasa Melayu (DBP)",
+    "language": "ms",
+    "topic": "quotes"
+  },
+  {
+    "text": "Ang hindi marunong lumingon sa pinanggalingan ay hindi makakarating sa paroroonan.",
+    "source": "Salawikain (Filipino Proverb)",
+    "language": "tl",
     "topic": "quotes"
   },
   {
@@ -63,6 +431,48 @@
     "text": "An apprentice carpenter kept losing his temper whenever a chisel slipped and scarred his plank. His master walked over, handed him a block of fine sandpaper, and said nothing. By the time the boy smoothed out the gouge, his hands were steady again—and he noticed the grain of the wood was brighter where he had taken the time to repair it.",
     "source": "The Sandpaper Block (Short Story)",
     "language": "en",
+    "topic": "stories"
+  },
+  {
+    "text": "دخل متعلّم إلى دكّان ساعاتيٍّ قديم فرأى ساعتين معطّلتين؛ كان يظنّ أنّ إصلاح الساعة يعني تفكيكها كلّها، فأشار له المعلم إلى ترسٍ صغيرٍ غطّاه الغبار وقال: نظّف قطعةً واحدةً فقط الآن. وبعد دقائق عادت العقارب تتحرّك بهدوء. كثيراً ما يهدأ اليوم كلّه حين نصلح الخطوة القريبة وحدها.",
+    "source": "دكّان الساعاتي (قصة قصيرة)",
+    "language": "ar",
+    "topic": "stories"
+  },
+  {
+    "text": "Два путника вышли на гребень горы перед самым закатом, когда склон накрыл густой туман. Первый поспешил вниз наугад и оступился на сыпучем камне; второй присел на плоский валун и спокойно подождал пять минут, пока ветер не приподнял дымку и не открыл настоящую тропу.",
+    "source": "Пять минут на гребне (Рассказ)",
+    "language": "ru",
+    "topic": "stories"
+  },
+  {
+    "text": "Un aprendiz de carpintero perdía la calma cada vez que el formón resbalaba y marcaba la madera. Su maestro le acercó un pequeño taco con lija fina sin decir una palabra. Al terminar de alisar la marca, las manos del joven volvían a estar firmes y la veta brillaba más que antes.",
+    "source": "El taco de lija (Relato breve)",
+    "language": "es",
+    "topic": "stories"
+  },
+  {
+    "text": "ایک گھڑی ساز کے پاس دو چھوٹے مرتبان تھے: ایک میں گرد اور دوسرے میں پیتل کے پرزے۔ جب کوئی خراب گھڑی آتی تو وہ پورا ڈھانچہ نہیں پھینکتا تھا، بس ایک چھوٹا سا پرزہ صاف کرتا اور سوئیاں پھر چل پڑتیں۔ اکثر دن بھی اسی طرح سنور جاتے ہیں—بس اگلے چھوٹے قدم کو درست کرنے سے۔",
+    "source": "گھڑی ساز کی میز (مختصر کہانی)",
+    "language": "ur",
+    "topic": "stories"
+  },
+  {
+    "text": "Dua pendaki tiba di punggung bukit berkabut menjelang senja. Yang pertama tergesa-gesa menuruni lereng ke arah cahaya samar lalu terpeleset di batu lepas; yang kedua duduk tenang selama lima menit sampai kabut menipis dan jalan setapak yang aman terlihat jelas.",
+    "source": "Lima Menit di Punggung Bukit (Cerita Pendek)",
+    "language": "id",
+    "topic": "stories"
+  },
+  {
+    "text": "Seorang tukang kayu muda cepat hilang sabar setiap kali pahatnya tergelincir dan mencalarkan papan. Gurunya menghulurkan seketul kertas pasir halus tanpa berkata apa-apa. Setelah papan itu digosok hingga licin semula, tangannya kembali tenang dan urat kayu tampak lebih berseri.",
+    "source": "Kertas Pasir Halus (Cerita Pendek)",
+    "language": "ms",
+    "topic": "stories"
+  },
+  {
+    "text": "Dalawang manlalakbay ang umabot sa makapal na hamog bago lumubog ang araw. Ang isa ay nagmadaling bumaba sa madulas na bato at nadapa; ang ikalawa ay naupo nang tahimik sa isang bato sa loob ng limang minuto hanggang humupa ang hamog at lumitaw ang totoong daan.",
+    "source": "Limang Minuto sa Tuktok (Maikling Kuwento)",
+    "language": "tl",
     "topic": "stories"
   }
 ]

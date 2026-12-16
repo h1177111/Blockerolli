@@ -16,8 +16,8 @@
 - `AppRules.kt`: `SharedPreferences` (`blocker_prefs`) persistence for per-app modes, 10-minute temporary passes, and `protection_enabled`, delegating matching to `ProtectionPolicy`.
 - `Allowlist.kt`: On-device domain allowlist with a 5-minute cooling-off delay (`matchesDomainOrSuffix`).
 - `NoPasteEditText.kt` & `ChallengeDialog.kt`: 50-character challenge UI that rejects paste/drag/multi-character insertions and gates both turning protection off and loosening any app rule (`Block > Delay > Allow`).
-- `SetupPrefs.kt`, `SetupActivity.kt`, `MainActivity.kt`, `BlockActivity.kt`, `SimpleGameView.kt`, `UiStyle.kt`: Material 3 dynamic/expressive UI (`system_accent*` on API 31+), first-run reading/game/permission setup, instant redirect block screen with `Passages` / `Stories` / `Games` (4x4 Memory Match + Tic-Tac-Toe) tabs.
-- `Passages.kt` & `app/src/main/assets/passages.json`: Curated verbatim passages (Quran, Torah, Bible, stoic quotes) and original short stories.
+- `SetupPrefs.kt`, `SetupActivity.kt`, `SettingsActivity.kt`, `MainActivity.kt`, `BlockActivity.kt`, `SimpleGameView.kt`, `UiStyle.kt`: Material 3 dynamic/expressive UI (`system_accent*` on API 31+), Settings menu for 8 languages (`en`, `ar`, `ru`, `es`, `ur`, `id`, `ms`, `tl`), RTL/LTR rendering, Arabic Quran with smaller darker translation below by default, reading sources, and instant-redirect block screen with `Passages` / `Stories` / `Games` tabs.
+- `Passages.kt` & `app/src/main/assets/passages.json`: 70 curated multi-language entries across 8 languages (Tanzil Arabic Quran + Pickthall/Kuliev/Cortés/Junagarhi/Kemenag/Basmeih/Filipino translations, JPS 1917/KJV/Reina-Valera 1909/Synodal/Smith & Van Dyke/UGV/TB/BM/ADB scriptures, verified public-domain quotes, and calm original short stories).
 - `app/src/test/java/com/example/blocker/ProtectionPolicyTest.kt`: JVM JUnit 4 unit tests (`testImplementation("junit:junit:4.13.2")`).
 
 ## Hard Rules
