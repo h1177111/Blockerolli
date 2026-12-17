@@ -232,7 +232,7 @@ class BlockActivity : Activity() {
         if (delayedPackage.isEmpty()) return
         AppRules.grantTempAllow(this, delayedPackage)
         if (BlockVpnService.isRunning) {
-            startService(Intent(this, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_RELOAD))
+            BlockVpnService.reload(this)
         }
         val launch = packageManager.getLaunchIntentForPackage(delayedPackage)
         if (launch != null) {

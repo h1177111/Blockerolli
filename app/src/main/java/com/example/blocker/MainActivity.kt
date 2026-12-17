@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var batteryWarning: LinearLayout
     private lateinit var overlayWarning: LinearLayout
     private lateinit var usageWarning: LinearLayout
+    private lateinit var appGuardWarning: LinearLayout
     private lateinit var allowlistContainer: LinearLayout
     private lateinit var allowInput: EditText
     private lateinit var appRulesContainer: LinearLayout
@@ -173,6 +174,34 @@ class MainActivity : Activity() {
             addView(usageButton)
         }
 
+        val appGuardText = TextView(this).apply {
+            text = "App Block/Delay is paused because the VPN and App Guard service are both off."
+            textSize = 14f
+            setTextColor(p.onTertiaryContainer)
+            setPadding(0, 0, 0, dp12)
+        }
+        val appGuardButton = UiStyle.button(
+            this,
+            "Start App Guard",
+            p.surface,
+            p.onSurface,
+            radiusDp = 20f,
+            heightDp = 44f
+        ).apply {
+            setOnClickListener {
+                AppBlockerEngine.syncServices(this@MainActivity)
+                ticker.postDelayed({
+                    updateWarnings()
+                    renderProtectionState()
+                }, 250L)
+            }
+        }
+        appGuardWarning = UiStyle.card(this, p.tertiaryContainer, radiusDp = 24f, paddingDp = 18f).apply {
+            visibility = View.GONE
+            addView(appGuardText)
+            addView(appGuardButton)
+        }
+
         // Allowlist Card
         val allowTitle = TextView(this).apply {
             text = "Allowlist"
@@ -273,6 +302,7 @@ class MainActivity : Activity() {
             addView(batteryWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(overlayWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(usageWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
+            addView(appGuardWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(allowCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(previewBlock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(openSettings, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
@@ -287,6 +317,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (!::passage.isInitialized) return
+        AppBlockerEngine.syncServices(this)
         val item = Passages.random(this)
         UiStyle.renderPassage(p, passage, passageTranslation, passageSource, item)
         updateWarnings()
@@ -321,8 +352,17 @@ class MainActivity : Activity() {
             }
         } else {
             val dnsStatus = DnsDetector.detectUnderlyingFamilyDns(this)
+            val appGuardOn = AppBlockerEngine.isMonitoringActive(this) && AppRules.hasRestrictedApps(this)
             if (dnsStatus.isFamilyDnsActive) {
-                statusBadge.text = "Family DNS · ${dnsStatus.matchedValue}"
+                statusBadge.text = if (appGuardOn) {
+                    "Family DNS · App Guard on"
+                } else {
+                    "Family DNS · ${dnsStatus.matchedValue}"
+                }
+                statusBadge.setTextColor(p.onPrimaryContainer)
+                statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
+            } else if (appGuardOn) {
+                statusBadge.text = "App Guard active"
                 statusBadge.setTextColor(p.onPrimaryContainer)
                 statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
             } else {
@@ -345,20 +385,43 @@ class MainActivity : Activity() {
     }
 
     private fun requestAllowDomain() {
-        val raw = allowInput.text.toString()
-        val entry = Allowlist.requestAllow(this, raw)
-        if (entry == null) {
+        val domain = Allowlist.normalizeDomain(allowInput.text.toString())
+        if (domain.isEmpty()) {
             Toast.makeText(this, "Enter a valid domain like example.com", Toast.LENGTH_SHORT).show()
             return
         }
-        allowInput.setText("")
-        val message = if (entry.isActive()) {
-            "${entry.domain} is already allowed."
-        } else {
-            "${entry.domain} will unlock in 5 minutes."
+        if (ProtectionPolicy.isProtectedDomain(domain)) {
+            allowInput.setText("")
+            Toast.makeText(this, "$domain is always allowed.", Toast.LENGTH_SHORT).show()
+            return
         }
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-        renderAllowlist()
+        val existing = Allowlist.list(this).firstOrNull { it.domain == domain }
+        if (existing != null) {
+            val msg = if (existing.isActive()) "$domain is already allowed." else "$domain is already unlocking."
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        ChallengeDialog.confirm50CharCode(
+            activity = this,
+            p = p,
+            title = "Allow $domain?",
+            subtitle = "Type this 50-character code (no paste) to start the 5-minute unlock timer for $domain:",
+            confirmLabel = "Request allow",
+            cancelLabel = "Keep blocked"
+        ) {
+            val entry = Allowlist.requestAllow(this, domain)
+            if (entry != null) {
+                allowInput.setText("")
+                val message = if (entry.isActive()) {
+                    "${entry.domain} is already allowed."
+                } else {
+                    "${entry.domain} will unlock in 5 minutes."
+                }
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                renderAllowlist()
+            }
+        }
     }
 
     private fun renderAllowlist() {
@@ -438,13 +501,12 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     ChallengeDialog.chooseAppMode(this@MainActivity, p, app) {
                         if (BlockVpnService.isRunning) {
-                            startService(
-                                Intent(this@MainActivity, BlockVpnService::class.java)
-                                    .setAction(BlockVpnService.ACTION_RELOAD)
-                            )
+                            BlockVpnService.reload(this@MainActivity)
                         }
+                        AppBlockerEngine.syncServices(this@MainActivity)
                         updateWarnings()
                         renderAppRules()
+                        renderProtectionState()
                     }
                 }
             }
@@ -461,8 +523,13 @@ class MainActivity : Activity() {
 
         overlayWarning.visibility = if (Settings.canDrawOverlays(this)) View.GONE else View.VISIBLE
 
-        val needsUsage = AppRules.hasRestrictedApps(this) && !AppRules.hasUsageAccess(this)
+        val restricted = AppRules.hasRestrictedApps(this)
+        val hasUsage = AppRules.hasUsageAccess(this)
+        val needsUsage = restricted && !hasUsage && !SetupPrefs.isAccessibilityServiceEnabled(this)
         usageWarning.visibility = if (needsUsage) View.VISIBLE else View.GONE
+
+        val appGuardPaused = restricted && !AppBlockerEngine.isMonitoringActive(this) && !needsUsage
+        appGuardWarning.visibility = if (appGuardPaused) View.VISIBLE else View.GONE
     }
 
     private fun openOverlaySettings() {
@@ -518,8 +585,11 @@ class MainActivity : Activity() {
         }
         val ask = VpnService.prepare(this)
         if (ask != null) startActivityForResult(ask, 1) else {
-            startService(Intent(this, BlockVpnService::class.java))
-            ticker.postDelayed({ renderProtectionState() }, 250L)
+            BlockVpnService.start(this)
+            ticker.postDelayed({
+                updateWarnings()
+                renderProtectionState()
+            }, 250L)
         }
     }
 
@@ -594,8 +664,11 @@ class MainActivity : Activity() {
             confirmLabel = "Turn off",
             cancelLabel = "Keep it on"
         ) {
-            startService(Intent(this@MainActivity, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_STOP))
-            ticker.postDelayed({ renderProtectionState() }, 250L)
+            BlockVpnService.stop(this@MainActivity)
+            ticker.postDelayed({
+                updateWarnings()
+                renderProtectionState()
+            }, 250L)
         }
     }
 }

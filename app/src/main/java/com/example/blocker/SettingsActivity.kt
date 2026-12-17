@@ -70,11 +70,29 @@ class SettingsActivity : Activity() {
         }
         safeSearchBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 46f).apply {
             setOnClickListener {
-                val next = !SetupPrefs.isSafeSearchEnabled(this@SettingsActivity)
-                SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, next)
-                renderSafeSearchToggle()
-                if (BlockVpnService.isRunning) {
-                    startService(Intent(this@SettingsActivity, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_RELOAD))
+                val current = SetupPrefs.isSafeSearchEnabled(this@SettingsActivity)
+                val next = !current
+                if (ProtectionPolicy.isToggleLoosening(current, next)) {
+                    ChallengeDialog.confirm50CharCode(
+                        activity = this@SettingsActivity,
+                        p = p,
+                        title = "Turn off SafeSearch?",
+                        subtitle = "Type this 50-character code (no paste) to turn off SafeSearch:",
+                        confirmLabel = "Turn off",
+                        cancelLabel = "Keep on"
+                    ) {
+                        SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, false)
+                        renderSafeSearchToggle()
+                        if (BlockVpnService.isRunning) {
+                            BlockVpnService.reload(this@SettingsActivity)
+                        }
+                    }
+                } else {
+                    SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, true)
+                    renderSafeSearchToggle()
+                    if (BlockVpnService.isRunning) {
+                        BlockVpnService.reload(this@SettingsActivity)
+                    }
                 }
             }
         }
@@ -103,9 +121,24 @@ class SettingsActivity : Activity() {
         }
         screenShieldBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 46f).apply {
             setOnClickListener {
-                val next = !SetupPrefs.isScreenShieldEnabled(this@SettingsActivity)
-                SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, next)
-                renderScreenShieldControls()
+                val current = SetupPrefs.isScreenShieldEnabled(this@SettingsActivity)
+                val next = !current
+                if (ProtectionPolicy.isToggleLoosening(current, next)) {
+                    ChallengeDialog.confirm50CharCode(
+                        activity = this@SettingsActivity,
+                        p = p,
+                        title = "Turn off Screen shield?",
+                        subtitle = "Type this 50-character code (no paste) to turn off Screen shield:",
+                        confirmLabel = "Turn off",
+                        cancelLabel = "Keep on"
+                    ) {
+                        SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, false)
+                        renderScreenShieldControls()
+                    }
+                } else {
+                    SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, true)
+                    renderScreenShieldControls()
+                }
             }
         }
         val xNote = TextView(this).apply {

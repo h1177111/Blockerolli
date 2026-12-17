@@ -38,8 +38,7 @@ object ContentGuardPolicy {
     private val xSettingsToggles: List<String> = listOf(
         "display media that may contain sensitive content",
         "mark media you post as having material that may be sensitive",
-        "hide sensitive content",
-        "sensitive content"
+        "hide sensitive content"
     )
 
     private val xSensitiveWarnings: List<String> = listOf(
@@ -48,7 +47,8 @@ object ContentGuardPolicy {
         "content warning: adult content",
         "content warning: nudity",
         "potentially sensitive content",
-        "age-restricted adult content"
+        "age-restricted adult content",
+        "sensitive content"
     )
 
     private val redditSettingsToggles: List<String> = listOf(
@@ -106,10 +106,11 @@ object ContentGuardPolicy {
     fun evaluateNodeText(
         packageName: String,
         rawText: String,
-        personalKeywords: Set<String>
+        personalKeywords: Set<String>,
+        extraProtectedPackages: Collection<String> = emptySet()
     ): GuardDecision {
         val pkg = packageName.trim().lowercase()
-        if (ProtectionPolicy.isProtectedPackage(pkg)) {
+        if (ProtectionPolicy.isProtectedPackage(pkg, extraProtectedPackages = extraProtectedPackages)) {
             return GuardDecision(GuardActionType.NONE)
         }
         val text = rawText.trim().lowercase()

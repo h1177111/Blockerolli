@@ -109,11 +109,19 @@ object ProtectionPolicy {
 
     fun isTightening(from: AppMode, to: AppMode): Boolean = to.strictness > from.strictness
 
-    fun isProtectedPackage(packageName: String, ownPackageName: String = "com.example.blocker"): Boolean {
+    fun isToggleLoosening(currentlyEnabled: Boolean, nextEnabled: Boolean): Boolean =
+        currentlyEnabled && !nextEnabled
+
+    fun isProtectedPackage(
+        packageName: String,
+        ownPackageName: String = "com.example.blocker",
+        extraProtectedPackages: Collection<String> = emptySet()
+    ): Boolean {
         val pkg = packageName.trim().lowercase()
         if (pkg.isEmpty()) return false
         val own = ownPackageName.trim().lowercase()
-        return pkg == own || pkg in protectedPackages
+        if (pkg == own || pkg in protectedPackages) return true
+        return extraProtectedPackages.any { it.trim().lowercase() == pkg }
     }
 
     fun normalizeHost(raw: String): String {
@@ -334,5 +342,86 @@ object ProtectionPolicy {
         reply[out++] = 4 // RDLENGTH = 4
         ipv4.copyInto(reply, out)
         return reply
+    }
+
+    data class Ipv6UdpDnsPacket(
+        val udpOffset: Int,
+        val query: ByteArray
+    )
+
+    fun parseIpv6UdpDnsPacket(packet: ByteArray): Ipv6UdpDnsPacket? {
+        if (packet.size < 48 || ((packet[0].toInt() ushr 4) and 0x0F) != 6) return null
+        var nextHeader = packet[6].toInt() and 0xFF
+        var offset = 40
+        var hops = 0
+        while (nextHeader != 17 && hops < 4) {
+            when (nextHeader) {
+                0, 43, 60 -> {
+                    if (offset + 8 > packet.size) return null
+                    nextHeader = packet[offset].toInt() and 0xFF
+                    val extLen = ((packet[offset + 1].toInt() and 0xFF) + 1) * 8
+                    offset += extLen
+                    hops++
+                }
+                else -> return null
+            }
+        }
+        if (nextHeader != 17 || offset + 12 > packet.size) return null
+        val dstPort = ((packet[offset + 2].toInt() and 0xFF) shl 8) or (packet[offset + 3].toInt() and 0xFF)
+        if (dstPort != 53) return null
+        val query = packet.copyOfRange(offset + 8, packet.size)
+        return Ipv6UdpDnsPacket(udpOffset = offset, query = query)
+    }
+
+    fun buildIpv6UdpReply(reqPacket: ByteArray, udpOffset: Int, dnsPayload: ByteArray): ByteArray? {
+        if (reqPacket.size < udpOffset + 8 || udpOffset < 40) return null
+        val udpLen = 8 + dnsPayload.size
+        val reply = ByteArray(40 + udpLen)
+        reply[0] = 0x60.toByte()
+        reply[4] = (udpLen shr 8).toByte()
+        reply[5] = udpLen.toByte()
+        reply[6] = 17 // UDP
+        reply[7] = 64 // Hop limit
+        reqPacket.copyInto(reply, 8, 24, 40)  // swap dst -> src IPv6
+        reqPacket.copyInto(reply, 24, 8, 24)  // swap src -> dst IPv6
+        reqPacket.copyInto(reply, 40, udpOffset + 2, udpOffset + 4) // swap dst -> src port
+        reqPacket.copyInto(reply, 42, udpOffset, udpOffset + 2)     // swap src -> dst port
+        reply[44] = (udpLen shr 8).toByte()
+        reply[45] = udpLen.toByte()
+        dnsPayload.copyInto(reply, 48)
+        val csum = computeIpv6UdpChecksum(reply, udpOffset = 40)
+        reply[46] = (csum shr 8).toByte()
+        reply[47] = csum.toByte()
+        return reply
+    }
+
+    fun computeIpv6UdpChecksum(packet: ByteArray, udpOffset: Int = 40): Int {
+        if (packet.size < udpOffset + 8 || udpOffset < 40) return 0
+        val udpLen = packet.size - udpOffset
+        var sum = 0
+        for (i in 8 until 40 step 2) {
+            sum += ((packet[i].toInt() and 0xFF) shl 8) or (packet[i + 1].toInt() and 0xFF)
+        }
+        sum += (udpLen ushr 16) and 0xFFFF
+        sum += udpLen and 0xFFFF
+        sum += 17
+        var i = udpOffset
+        while (i + 1 < packet.size) {
+            val word = if (i == udpOffset + 6) {
+                0
+            } else {
+                ((packet[i].toInt() and 0xFF) shl 8) or (packet[i + 1].toInt() and 0xFF)
+            }
+            sum += word
+            i += 2
+        }
+        if (i < packet.size) {
+            sum += (packet[i].toInt() and 0xFF) shl 8
+        }
+        while ((sum ushr 16) != 0) {
+            sum = (sum and 0xFFFF) + (sum ushr 16)
+        }
+        val inverted = sum.inv() and 0xFFFF
+        return if (inverted == 0) 0xFFFF else inverted
     }
 }

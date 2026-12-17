@@ -4,6 +4,8 @@ import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Telephony
+import android.telecom.TelecomManager
 import org.json.JSONObject
 
 data class ManagedApp(
@@ -58,8 +60,35 @@ object AppRules {
         )
     )
 
+    fun systemProtectedPackages(context: Context): Set<String> {
+        val pkgs = mutableSetOf<String>()
+        pkgs.add(context.packageName.trim().lowercase())
+        try {
+            context.getSystemService(TelecomManager::class.java)
+                ?.defaultDialerPackage
+                ?.trim()
+                ?.lowercase()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { pkgs.add(it) }
+        } catch (_: Exception) {
+        }
+        try {
+            Telephony.Sms.getDefaultSmsPackage(context)
+                ?.trim()
+                ?.lowercase()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { pkgs.add(it) }
+        } catch (_: Exception) {
+        }
+        return pkgs
+    }
+
     fun isProtectedApp(context: Context, packageName: String): Boolean =
-        ProtectionPolicy.isProtectedPackage(packageName, context.packageName)
+        ProtectionPolicy.isProtectedPackage(
+            packageName = packageName,
+            ownPackageName = context.packageName,
+            extraProtectedPackages = systemProtectedPackages(context)
+        )
 
     fun isProtectedDomain(host: String): Boolean =
         ProtectionPolicy.isProtectedDomain(host)
@@ -126,12 +155,23 @@ object AppRules {
 
     fun hasRestrictedApps(context: Context): Boolean {
         synchronized(lock) {
-            return loadJson(context, KEY_MODES).length() > 0
+            val map = loadJson(context, KEY_MODES)
+            val keys = map.keys()
+            while (keys.hasNext()) {
+                val pkg = keys.next()
+                if (!isProtectedApp(context, pkg)) {
+                    val mode = map.optString(pkg, AppMode.ALLOW.name)
+                    if (mode == AppMode.BLOCK.name || mode == AppMode.DELAY.name) {
+                        return true
+                    }
+                }
+            }
+            return false
         }
     }
 
     fun disallowedPackages(context: Context): Set<String> =
-        ProtectionPolicy.protectedPackages + context.packageName
+        ProtectionPolicy.protectedPackages + systemProtectedPackages(context)
 
     fun blockedDomains(context: Context): Set<String> {
         val domains = mutableSetOf<String>()

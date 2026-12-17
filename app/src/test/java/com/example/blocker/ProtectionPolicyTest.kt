@@ -290,5 +290,95 @@ class ProtectionPolicyTest {
             setOf("nsfw")
         )
         assertEquals(GuardActionType.NONE, dialerHit.action)
+
+        // X warning badge and post warnings stay COVER_NODE, while actual settings toggles stay COVER_SETTINGS_TOGGLE
+        assertEquals(
+            GuardActionType.COVER_NODE,
+            ContentGuardPolicy.evaluateNodeText("com.twitter.android", "Sensitive content", emptySet()).action
+        )
+        assertEquals(
+            GuardActionType.COVER_NODE,
+            ContentGuardPolicy.evaluateNodeText("com.twitter.android", "This post may contain sensitive content", emptySet()).action
+        )
+        assertEquals(
+            GuardActionType.COVER_SETTINGS_TOGGLE,
+            ContentGuardPolicy.evaluateNodeText("com.twitter.android", "Mark media you post as having material that may be sensitive", emptySet()).action
+        )
+        assertEquals(
+            GuardActionType.COVER_SETTINGS_TOGGLE,
+            ContentGuardPolicy.evaluateNodeText("com.twitter.android", "Hide sensitive content", emptySet()).action
+        )
+    }
+
+    @Test
+    fun toggleLooseningAndDynamicDefaultDialerSmsExemptions() {
+        assertTrue(ProtectionPolicy.isToggleLoosening(currentlyEnabled = true, nextEnabled = false))
+        assertFalse(ProtectionPolicy.isToggleLoosening(currentlyEnabled = false, nextEnabled = true))
+        assertFalse(ProtectionPolicy.isToggleLoosening(currentlyEnabled = true, nextEnabled = true))
+        assertFalse(ProtectionPolicy.isToggleLoosening(currentlyEnabled = false, nextEnabled = false))
+
+        val dynamicDefaults = setOf("org.fossify.phone", "dev.octoshrimpy.quik")
+        assertTrue(ProtectionPolicy.isProtectedPackage("org.fossify.phone", extraProtectedPackages = dynamicDefaults))
+        assertTrue(ProtectionPolicy.isProtectedPackage("DEV.OCTOSHRIMPY.QUIK", extraProtectedPackages = dynamicDefaults))
+        assertFalse(ProtectionPolicy.isProtectedPackage("com.discord", extraProtectedPackages = dynamicDefaults))
+
+        val smsDecision = ContentGuardPolicy.evaluateNodeText(
+            packageName = "dev.octoshrimpy.quik",
+            rawText = "nsfw alert message",
+            personalKeywords = setOf("nsfw"),
+            extraProtectedPackages = dynamicDefaults
+        )
+        assertEquals(GuardActionType.NONE, smsDecision.action)
+    }
+
+    @Test
+    fun ipv6UdpDnsParsingAndReplyChecksumAreValid() {
+        val dnsQuery = byteArrayOf(
+            0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x07, 'e'.code.toByte(), 'x'.code.toByte(), 'a'.code.toByte(), 'm'.code.toByte(),
+            'p'.code.toByte(), 'l'.code.toByte(), 'e'.code.toByte(),
+            0x03, 'c'.code.toByte(), 'o'.code.toByte(), 'm'.code.toByte(), 0x00,
+            0x00, 0x1C, 0x00, 0x01
+        )
+        val udpLen = 8 + dnsQuery.size
+        val req = ByteArray(40 + udpLen)
+        req[0] = 0x60.toByte() // IPv6
+        req[4] = (udpLen shr 8).toByte()
+        req[5] = udpLen.toByte()
+        req[6] = 17 // UDP
+        req[7] = 64
+        // src = fd00:b10c::2
+        req[8] = 0xFD.toByte(); req[9] = 0x00; req[10] = 0xB1.toByte(); req[11] = 0x0C; req[23] = 0x02
+        // dst = fd00:b10c::1
+        req[24] = 0xFD.toByte(); req[25] = 0x00; req[26] = 0xB1.toByte(); req[27] = 0x0C; req[39] = 0x01
+        // src port 54321 -> dst port 53
+        req[40] = 0xD4.toByte(); req[41] = 0x31
+        req[42] = 0x00; req[43] = 53
+        req[44] = (udpLen shr 8).toByte(); req[45] = udpLen.toByte()
+        dnsQuery.copyInto(req, 48)
+
+        val parsed = ProtectionPolicy.parseIpv6UdpDnsPacket(req)!!
+        assertEquals(40, parsed.udpOffset)
+        assertEquals(dnsQuery.toList(), parsed.query.toList())
+
+        val dnsAnswer = dnsQuery.copyOf().also { it[2] = 0x81.toByte(); it[3] = 0x83.toByte() }
+        val reply = ProtectionPolicy.buildIpv6UdpReply(req, parsed.udpOffset, dnsAnswer)!!
+
+        // Addresses & ports swapped cleanly
+        assertEquals(req.slice(24..39), reply.slice(8..23))
+        assertEquals(req.slice(8..23), reply.slice(24..39))
+        assertEquals(0, reply[40].toInt() and 0xFF)
+        assertEquals(53, reply[41].toInt() and 0xFF)
+        assertEquals(0xD4, reply[42].toInt() and 0xFF)
+        assertEquals(0x31, reply[43].toInt() and 0xFF)
+
+        // RFC 8200 checksum non-zero and folds with stored checksum to 0xFFFF
+        val storedChecksum = ((reply[46].toInt() and 0xFF) shl 8) or (reply[47].toInt() and 0xFF)
+        assertTrue(storedChecksum != 0)
+        assertEquals(storedChecksum, ProtectionPolicy.computeIpv6UdpChecksum(reply, 40))
+
+        // Non-UDP or non-DNS IPv6 packets are ignored
+        val nonDns = req.copyOf().also { it[43] = 80 }
+        assertNull(ProtectionPolicy.parseIpv6UdpDnsPacket(nonDns))
     }
 }

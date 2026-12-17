@@ -30,22 +30,23 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (!SetupPrefs.isScreenShieldEnabled(this)) {
+        val root = rootInActiveWindow
+        val pkg = (event?.packageName ?: root?.packageName)?.toString().orEmpty()
+        if (pkg.isEmpty() || AppRules.isProtectedApp(this, pkg)) {
             removeOverlay()
             return
         }
-        val root = rootInActiveWindow ?: run {
-            removeOverlay()
-            return
-        }
-        val pkg = (event?.packageName ?: root.packageName)?.toString().orEmpty()
-        if (pkg.isEmpty() || ProtectionPolicy.isProtectedPackage(pkg, packageName)) {
+
+        AppBlockerEngine.onAccessibilityPackage(this, pkg)
+
+        if (!SetupPrefs.isScreenShieldEnabled(this) || root == null) {
             removeOverlay()
             return
         }
 
         val personalKeywords = SetupPrefs.getPersonalKeywords(this)
-        val match = scanWindowForMatch(root, pkg, personalKeywords)
+        val extraProtected = AppRules.systemProtectedPackages(this)
+        val match = scanWindowForMatch(root, pkg, personalKeywords, extraProtected)
         if (match == null) {
             removeOverlay()
             return
@@ -94,7 +95,8 @@ class BlockerAccessibilityService : AccessibilityService() {
     private fun scanWindowForMatch(
         root: AccessibilityNodeInfo,
         pkg: String,
-        personalKeywords: Set<String>
+        personalKeywords: Set<String>,
+        extraProtectedPackages: Set<String>
     ): NodeMatch? {
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
@@ -111,7 +113,7 @@ class BlockerAccessibilityService : AccessibilityService() {
             }.trim()
 
             if (text.isNotEmpty() && bestMatch == null) {
-                val decision = ContentGuardPolicy.evaluateNodeText(pkg, text, personalKeywords)
+                val decision = ContentGuardPolicy.evaluateNodeText(pkg, text, personalKeywords, extraProtectedPackages)
                 if (decision.action != GuardActionType.NONE) {
                     val rect = findContainerBounds(node)
                     bestMatch = NodeMatch(decision, rect)

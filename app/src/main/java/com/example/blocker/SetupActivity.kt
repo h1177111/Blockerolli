@@ -180,9 +180,11 @@ class SetupActivity : Activity() {
                 SetupPrefs.setSetupComplete(this@SetupActivity, true)
                 val dnsAlreadyActive = DnsDetector.detectUnderlyingFamilyDns(this@SetupActivity).isFamilyDnsActive
                 if (BlockVpnService.isRunning) {
-                    startService(Intent(this@SetupActivity, BlockVpnService::class.java).setAction(BlockVpnService.ACTION_RELOAD))
+                    BlockVpnService.reload(this@SetupActivity)
                 } else if (!dnsAlreadyActive && VpnService.prepare(this@SetupActivity) == null) {
-                    startService(Intent(this@SetupActivity, BlockVpnService::class.java))
+                    BlockVpnService.start(this@SetupActivity)
+                } else {
+                    AppBlockerEngine.syncServices(this@SetupActivity)
                 }
                 startActivity(
                     Intent(this@SetupActivity, MainActivity::class.java)
@@ -379,11 +381,9 @@ class SetupActivity : Activity() {
                 setOnClickListener {
                     ChallengeDialog.chooseAppMode(this@SetupActivity, p, app) {
                         if (BlockVpnService.isRunning) {
-                            startService(
-                                Intent(this@SetupActivity, BlockVpnService::class.java)
-                                    .setAction(BlockVpnService.ACTION_RELOAD)
-                            )
+                            BlockVpnService.reload(this@SetupActivity)
                         }
+                        AppBlockerEngine.syncServices(this@SetupActivity)
                         renderTargetApps()
                     }
                 }
@@ -444,7 +444,7 @@ class SetupActivity : Activity() {
         if (ask != null) {
             startActivityForResult(ask, 11)
         } else {
-            startService(Intent(this, BlockVpnService::class.java))
+            BlockVpnService.start(this)
             Toast.makeText(this, "VPN protection is ready.", Toast.LENGTH_SHORT).show()
             renderDeviceChecks()
         }
@@ -454,7 +454,7 @@ class SetupActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 11) {
             if (resultCode == RESULT_OK && !DnsDetector.detectUnderlyingFamilyDns(this).isFamilyDnsActive) {
-                startService(Intent(this, BlockVpnService::class.java))
+                BlockVpnService.start(this)
             }
             renderDeviceChecks()
         }

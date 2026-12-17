@@ -1,10 +1,8 @@
 package com.example.blocker
 
-import android.app.usage.UsageEvents
-import android.app.usage.UsageStatsManager
+import android.content.Context
 import android.content.Intent
 import android.net.VpnService
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.io.FileInputStream
@@ -26,40 +24,109 @@ class BlockVpnService : VpnService() {
         private const val SAFESEARCH_CACHE_TTL_MS = 15 * 60_000L
         @Volatile
         var isRunning: Boolean = false
+
+        fun start(context: Context) {
+            BlockerNotifications.startForegroundServiceCompat(
+                context,
+                Intent(context, BlockVpnService::class.java)
+            )
+        }
+
+        fun reload(context: Context) {
+            BlockerNotifications.startForegroundServiceCompat(
+                context,
+                Intent(context, BlockVpnService::class.java).setAction(ACTION_RELOAD)
+            )
+        }
+
+        fun stop(context: Context) {
+            BlockerNotifications.startForegroundServiceCompat(
+                context,
+                Intent(context, BlockVpnService::class.java).setAction(ACTION_STOP)
+            )
+        }
     }
 
     private val blocked = setOf("example.com") // harmless test site
-    private val upstreams = listOf("1.1.1.3", "1.0.0.3") // Cloudflare 1.1.1.1 for Families (malware & adult)
+    private val upstreams = listOf(
+        "1.1.1.3",
+        "1.0.0.3",
+        "2606:4700:4700::1113",
+        "2606:4700:4700::1003"
+    ) // Cloudflare 1.1.1.1 for Families (malware & adult)
     private val safeSearchCache = ConcurrentHashMap<String, Pair<ByteArray, Long>>()
     private var tun: ParcelFileDescriptor? = null
     private var watcher: ScheduledExecutorService? = null
-    private var activeForegroundPackage: String? = null
-    private var lastEventQueryAt: Long = 0L
-    private var tempAllowActiveFor: String? = null
-    private var lastHandledPackage: String = ""
-    private var lastHandledAt: Long = 0L
     private var lastRedirectHost: String = ""
     private var lastRedirectAt: Long = 0L
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForeground(
+            BlockerNotifications.VPN_NOTIFICATION_ID,
+            BlockerNotifications.buildServiceNotification(
+                this,
+                "Blocker protection active",
+                "Local DNS filtering & app rules running."
+            )
+        )
+
         when (intent?.action) {
             ACTION_STOP -> {
                 AppRules.setProtectionEnabled(this, false)
-                close()
+                close(removeForeground = true)
                 stopSelf()
+                AppBlockerEngine.syncServices(this)
                 return START_NOT_STICKY
             }
             ACTION_RELOAD -> {
-                close()
+                close(removeForeground = false)
             }
         }
         if (tun != null) return START_STICKY
+
+        val fd = establishTun() ?: run {
+            Log.w(TAG, "Builder.establish() returned null")
+            close(removeForeground = true)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        tun = fd
+        isRunning = true
+        AppRules.setProtectionEnabled(this, true)
+        AppBlockerEngine.syncServices(this)
+        Thread { run(fd) }.start()
+        startAppWatcher()
+        return START_STICKY
+    }
+
+    private fun establishTun(): ParcelFileDescriptor? {
+        return try {
+            configureBuilder(includeIpv6 = true).establish()
+        } catch (e: Exception) {
+            Log.w(TAG, "IPv6 VPN setup unavailable, falling back to IPv4 DNS", e)
+            null
+        } ?: try {
+            configureBuilder(includeIpv6 = false).establish()
+        } catch (e: Exception) {
+            Log.w(TAG, "VPN establish failed", e)
+            null
+        }
+    }
+
+    private fun configureBuilder(includeIpv6: Boolean): Builder {
         val builder = Builder()
             .setSession("Blocker")
             .addAddress("10.0.0.2", 32)
             .addDnsServer("10.0.0.1")
             .addRoute("10.0.0.1", 32) // only DNS goes through us
             .setBlocking(true)
+
+        if (includeIpv6) {
+            builder
+                .addAddress("fd00:b10c::2", 128)
+                .addDnsServer("fd00:b10c::1")
+                .addRoute("fd00:b10c::1", 128)
+        }
 
         for (pkg in AppRules.disallowedPackages(this)) {
             try {
@@ -68,17 +135,7 @@ class BlockVpnService : VpnService() {
                 // Skip uninstalled package names.
             }
         }
-
-        val fd = builder.establish() ?: run {
-            Log.w(TAG, "Builder.establish() returned null")
-            return START_NOT_STICKY
-        }
-        tun = fd
-        isRunning = true
-        AppRules.setProtectionEnabled(this, true)
-        Thread { run(fd) }.start()
-        startAppWatcher()
-        return START_STICKY
+        return builder
     }
 
     private fun startAppWatcher() {
@@ -87,75 +144,10 @@ class BlockVpnService : VpnService() {
         watcher = sched
         sched.scheduleWithFixedDelay({
             try {
-                checkForegroundApp()
+                AppBlockerEngine.checkUsageStats(this)
             } catch (_: Exception) {
             }
         }, 1000L, 1000L, TimeUnit.MILLISECONDS)
-    }
-
-    private fun checkForegroundApp() {
-        if (!AppRules.hasRestrictedApps(this) || !AppRules.hasUsageAccess(this)) return
-        val usm = getSystemService(UsageStatsManager::class.java) ?: return
-        val now = System.currentTimeMillis()
-        val queryStart = if (lastEventQueryAt == 0L) now - 15 * 60_000L else lastEventQueryAt
-        val events = usm.queryEvents(queryStart, now)
-        val event = UsageEvents.Event()
-        val resumedType = if (Build.VERSION.SDK_INT >= 29) {
-            UsageEvents.Event.ACTIVITY_RESUMED
-        } else {
-            @Suppress("DEPRECATION")
-            UsageEvents.Event.MOVE_TO_FOREGROUND
-        }
-        val pausedType = if (Build.VERSION.SDK_INT >= 29) {
-            UsageEvents.Event.ACTIVITY_PAUSED
-        } else {
-            @Suppress("DEPRECATION")
-            UsageEvents.Event.MOVE_TO_BACKGROUND
-        }
-        var newestEventTs = 0L
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            if (event.timeStamp > newestEventTs) {
-                newestEventTs = event.timeStamp
-            }
-            when (event.eventType) {
-                resumedType -> activeForegroundPackage = event.packageName
-                pausedType -> {
-                    if (activeForegroundPackage == event.packageName) {
-                        activeForegroundPackage = null
-                    }
-                }
-            }
-        }
-        if (newestEventTs > 0L) {
-            lastEventQueryAt = newestEventTs + 1L
-        }
-
-        val pkg = activeForegroundPackage ?: return
-        if (pkg == packageName || AppRules.isProtectedApp(this, pkg)) return
-
-        val mode = AppRules.getMode(this, pkg)
-        if (mode == AppMode.ALLOW) return
-        if (mode == AppMode.DELAY && AppRules.hasTempAllow(this, pkg, now)) {
-            tempAllowActiveFor = pkg
-            if (lastHandledPackage == pkg) {
-                lastHandledPackage = ""
-                lastHandledAt = 0L
-            }
-            return
-        }
-        val justExpired = (tempAllowActiveFor == pkg)
-        tempAllowActiveFor = null
-        if (!justExpired && pkg == lastHandledPackage && now - lastHandledAt < 3500L) return
-
-        lastHandledPackage = pkg
-        lastHandledAt = now
-        val intent = Intent(this, BlockActivity::class.java).apply {
-            putExtra(BlockActivity.EXTRA_PACKAGE, pkg)
-            putExtra(BlockActivity.EXTRA_DELAY_MODE, mode == AppMode.DELAY)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        launchBlockScreen(intent)
     }
 
     private fun run(fd: ParcelFileDescriptor) {
@@ -174,12 +166,30 @@ class BlockVpnService : VpnService() {
     }
 
     private fun handle(p: ByteArray, out: FileOutputStream) {
-        if (p.size < 28 || (p[0].toInt() shr 4) != 4 || (p[9].toInt() and 0xFF) != 17) return // IPv4 UDP only
-        val ip = (p[0].toInt() and 15) * 4
-        if (p.size < ip + 12) return
-        val port = ((p[ip + 2].toInt() and 255) shl 8) or (p[ip + 3].toInt() and 255)
-        if (port != 53) return
-        val query = p.copyOfRange(ip + 8, p.size)
+        if (p.isEmpty()) return
+        val version = (p[0].toInt() ushr 4) and 0x0F
+        when (version) {
+            4 -> {
+                if (p.size < 28 || (p[9].toInt() and 0xFF) != 17) return // IPv4 UDP only
+                val ip = (p[0].toInt() and 15) * 4
+                if (p.size < ip + 12) return
+                val port = ((p[ip + 2].toInt() and 255) shl 8) or (p[ip + 3].toInt() and 255)
+                if (port != 53) return
+                val query = p.copyOfRange(ip + 8, p.size)
+                val answer = resolveDnsQuery(query)
+                val reply = wrap(p, ip, answer)
+                synchronized(out) { out.write(reply) }
+            }
+            6 -> {
+                val parsed = ProtectionPolicy.parseIpv6UdpDnsPacket(p) ?: return
+                val answer = resolveDnsQuery(parsed.query)
+                val reply = ProtectionPolicy.buildIpv6UdpReply(p, parsed.udpOffset, answer) ?: return
+                synchronized(out) { out.write(reply) }
+            }
+        }
+    }
+
+    private fun resolveDnsQuery(query: ByteArray): ByteArray {
         val host = hostOf(query)
 
         val allowlisted = Allowlist.isAllowed(this, host)
@@ -196,7 +206,7 @@ class BlockVpnService : VpnService() {
             null
         }
 
-        val answer = if (isLocalBlocked) {
+        return if (isLocalBlocked) {
             Log.d(TAG, "Blocked DNS query locally: $host")
             redirectBlocked(host)
             query.copyOf().also { it[2] = 0x81.toByte(); it[3] = 0x83.toByte() } // "no such domain"
@@ -217,8 +227,6 @@ class BlockVpnService : VpnService() {
             }
             forwarded
         }
-        val reply = wrap(p, ip, answer)
-        synchronized(out) { out.write(reply) }
     }
 
     private fun resolveSafeSearchIpv4(target: String): ByteArray? {
@@ -296,6 +304,7 @@ class BlockVpnService : VpnService() {
         for (dnsIp in upstreams) {
             try {
                 return DatagramSocket().use { s ->
+                    protect(s)
                     s.soTimeout = 2500
                     s.send(DatagramPacket(q, q.size, InetAddress.getByName(dnsIp), 53))
                     val r = DatagramPacket(ByteArray(4096), 4096)
@@ -347,21 +356,26 @@ class BlockVpnService : VpnService() {
         }
     }
 
-    private fun close() {
+    private fun close(removeForeground: Boolean = false) {
         isRunning = false
-        activeForegroundPackage = null
-        lastEventQueryAt = 0L
-        tempAllowActiveFor = null
         watcher?.shutdownNow()
         watcher = null
         tun?.close()
         tun = null
+        if (removeForeground) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
     }
 
     override fun onRevoke() {
         AppRules.setProtectionEnabled(this, false)
-        close()
+        close(removeForeground = true)
         stopSelf()
+        AppBlockerEngine.syncServices(this)
     }
-    override fun onDestroy() { close(); super.onDestroy() }
+
+    override fun onDestroy() {
+        close(removeForeground = true)
+        super.onDestroy()
+    }
 }
