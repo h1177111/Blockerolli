@@ -10,3 +10,4 @@ dist/
 .env.local
 *.local
 .DS_Store
+public/assets/aistudio/
