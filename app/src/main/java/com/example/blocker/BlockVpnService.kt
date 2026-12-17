@@ -65,8 +65,8 @@ class BlockVpnService : VpnService() {
             BlockerNotifications.VPN_NOTIFICATION_ID,
             BlockerNotifications.buildServiceNotification(
                 this,
-                "Blocker protection active",
-                "Local DNS filtering & app rules running."
+                getString(R.string.vpn_notification_title),
+                getString(R.string.vpn_notification_text)
             )
         )
 

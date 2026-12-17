@@ -1,0 +1,2 @@
+-keep class com.example.blocker.** { *; }
+-dontwarn android.app.usage.**

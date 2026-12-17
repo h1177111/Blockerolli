@@ -11,6 +11,7 @@ import android.os.Build
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -90,6 +91,42 @@ object UiStyle {
         activity.window.statusBarColor = p.surface
         activity.window.navigationBarColor = p.surface
         activity.window.decorView.setBackgroundColor(p.surface)
+    }
+
+    fun applyEdgeToEdgeInsets(
+        target: View,
+        leftDp: Float = 20f,
+        topDp: Float = 20f,
+        rightDp: Float = 20f,
+        bottomDp: Float = 28f
+    ) {
+        val baseLeft = dp(target.context, leftDp)
+        val baseTop = dp(target.context, topDp)
+        val baseRight = dp(target.context, rightDp)
+        val baseBottom = dp(target.context, bottomDp)
+        target.setPaddingRelative(baseLeft, baseTop, baseRight, baseBottom)
+        target.setOnApplyWindowInsetsListener { view, insets ->
+            val (leftInset, topInset, rightInset, bottomInset) = if (Build.VERSION.SDK_INT >= 30) {
+                val sys = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                intArrayOf(sys.left, sys.top, sys.right, sys.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                intArrayOf(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+            }
+            view.setPadding(
+                baseLeft + leftInset,
+                baseTop + topInset,
+                baseRight + rightInset,
+                baseBottom + bottomInset
+            )
+            insets
+        }
+        target.requestApplyInsets()
     }
 
     fun roundedBg(
@@ -237,6 +274,8 @@ object UiStyle {
         }
 
         sourceView.text = "${item.source} · ${SetupPrefs.labelForTopic(item.topic)}"
+        sourceView.textDirection = View.TEXT_DIRECTION_ANY_RTL
+        sourceView.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
     }
 
     fun blend(c1: Int, c2: Int, ratio: Float): Int {

@@ -24,6 +24,7 @@ class SetupActivity : Activity() {
     private lateinit var overlayBtn: Button
     private lateinit var batteryBtn: Button
     private lateinit var vpnBtn: Button
+    private lateinit var screenShieldBtn: Button
     private lateinit var appsContainer: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,16 +37,16 @@ class SetupActivity : Activity() {
         val dp16 = UiStyle.dp(this, 16f)
         val dp20 = UiStyle.dp(this, 20f)
 
-        val headerBadge = UiStyle.statusBadge(this, "Setup", p.primaryContainer, p.onPrimaryContainer)
+        val headerBadge = UiStyle.statusBadge(this, getString(R.string.setup_badge), p.primaryContainer, p.onPrimaryContainer)
         val titleView = TextView(this).apply {
-            text = "Make Blocker yours"
+            text = getString(R.string.setup_title)
             textSize = 28f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setPadding(0, dp12, 0, dp8 / 2)
         }
         val subtitleView = TextView(this).apply {
-            text = "Choose what appears when something is blocked and prepare background protection."
+            text = getString(R.string.setup_sub)
             textSize = 14f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.3f)
@@ -53,13 +54,13 @@ class SetupActivity : Activity() {
 
         // Languages card
         val langTitle = TextView(this).apply {
-            text = "Languages"
+            text = getString(R.string.settings_languages_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val langSub = TextView(this).apply {
-            text = "Pick languages you read. Quran stays in Arabic with translation below by default."
+            text = getString(R.string.setup_lang_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
@@ -76,13 +77,13 @@ class SetupActivity : Activity() {
 
         // 1. Reading preferences card
         val readingTitle = TextView(this).apply {
-            text = "1. What do you want to read?"
+            text = getString(R.string.setup_reading_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val readingSub = TextView(this).apply {
-            text = "Pick one or more sources shown on block screens"
+            text = getString(R.string.setup_reading_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
@@ -98,13 +99,13 @@ class SetupActivity : Activity() {
 
         // 2. Block screen activity card
         val blockScreenTitle = TextView(this).apply {
-            text = "2. Block screen distraction"
+            text = getString(R.string.setup_game_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val blockScreenSub = TextView(this).apply {
-            text = "Include a calm 4x4 memory game on block pages to help redirect an urge"
+            text = getString(R.string.setup_game_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
@@ -124,26 +125,31 @@ class SetupActivity : Activity() {
 
         // 3. Device permissions & DNS checklist
         val systemTitle = TextView(this).apply {
-            text = "3. Device essentials"
+            text = getString(R.string.setup_system_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val systemSub = TextView(this).apply {
-            text = "Set Private DNS to Off/Automatic in Android Settings and turn off Secure DNS in Chrome"
+            text = getString(R.string.setup_system_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
             setPadding(0, dp8 / 2, 0, dp12)
         }
-        overlayBtn = UiStyle.button(this, "Display over other apps", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+        overlayBtn = UiStyle.button(this, getString(R.string.setup_overlay_allow), p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
             setOnClickListener { openOverlaySettings() }
         }
-        batteryBtn = UiStyle.button(this, "Battery unrestricted", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+        batteryBtn = UiStyle.button(this, getString(R.string.setup_battery_allow), p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
             setOnClickListener { openBatterySettings() }
         }
-        vpnBtn = UiStyle.button(this, "VPN permission", p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+        vpnBtn = UiStyle.button(this, getString(R.string.setup_vpn_grant), p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
             setOnClickListener { prepareVpn() }
+        }
+        screenShieldBtn = UiStyle.button(this, getString(R.string.settings_accessibility_enable), p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+            setOnClickListener {
+                startActivity(Intent(this@SetupActivity, AccessibilityDisclosureActivity::class.java))
+            }
         }
         val systemCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
             addView(systemTitle)
@@ -151,17 +157,18 @@ class SetupActivity : Activity() {
             addView(overlayBtn)
             addView(batteryBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
             addView(vpnBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
+            addView(screenShieldBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
         }
 
         // 4. Optional app targets quick-pick
         val appsTitle = TextView(this).apply {
-            text = "4. Apps to pause or block (optional)"
+            text = getString(R.string.setup_apps_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val appsSub = TextView(this).apply {
-            text = "Tap any app to switch between Allow, Delay (15s), or Block"
+            text = getString(R.string.setup_apps_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
@@ -175,7 +182,7 @@ class SetupActivity : Activity() {
             addView(appsContainer)
         }
 
-        val finishBtn = UiStyle.button(this, "Finish setup", p.primary, p.onPrimary).apply {
+        val finishBtn = UiStyle.button(this, getString(R.string.setup_finish), p.primary, p.onPrimary).apply {
             setOnClickListener {
                 SetupPrefs.setSetupComplete(this@SetupActivity, true)
                 val dnsAlreadyActive = DnsDetector.detectUnderlyingFamilyDns(this@SetupActivity).isFamilyDnsActive
@@ -196,7 +203,6 @@ class SetupActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp20, UiStyle.dp(this@SetupActivity, 44f), dp20, UiStyle.dp(this@SetupActivity, 32f))
             addView(headerBadge, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(titleView)
             addView(subtitleView)
@@ -207,6 +213,7 @@ class SetupActivity : Activity() {
             addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(finishBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
         }
+        UiStyle.applyEdgeToEdgeInsets(root)
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(p.surface)
@@ -234,7 +241,7 @@ class SetupActivity : Activity() {
             val stroke = if (active) null else p.outline
             val btn = UiStyle.button(
                 context = this,
-                label = if (active) "Selected · $label" else label,
+                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
                 fillColor = fill,
                 textColor = fg,
                 radiusDp = 18f,
@@ -246,7 +253,7 @@ class SetupActivity : Activity() {
                     val next = SetupPrefs.getSelectedLanguages(this@SetupActivity).toMutableSet()
                     if (code in next) {
                         if (next.size == 1) {
-                            Toast.makeText(this@SetupActivity, "Keep at least one language selected.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@SetupActivity, getString(R.string.settings_languages_min), Toast.LENGTH_SHORT).show()
                             return@setOnClickListener
                         }
                         next.remove(code)
@@ -274,7 +281,7 @@ class SetupActivity : Activity() {
             val stroke = if (active) null else p.outline
             val btn = UiStyle.button(
                 context = this,
-                label = if (active) "Selected · $label" else label,
+                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
                 fillColor = fill,
                 textColor = fg,
                 radiusDp = 18f,
@@ -286,7 +293,7 @@ class SetupActivity : Activity() {
                     val next = SetupPrefs.getSelectedCategories(this@SetupActivity).toMutableSet()
                     if (key in next) {
                         if (next.size == 1) {
-                            Toast.makeText(this@SetupActivity, "Keep at least one reading source selected.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@SetupActivity, getString(R.string.settings_reading_min), Toast.LENGTH_SHORT).show()
                             return@setOnClickListener
                         }
                         next.remove(key)
@@ -306,11 +313,11 @@ class SetupActivity : Activity() {
     private fun renderGameToggle() {
         val enabled = SetupPrefs.isGameEnabled(this)
         if (enabled) {
-            gameToggleBtn.text = "Quick game on block screen · On"
+            gameToggleBtn.text = getString(R.string.settings_game_on)
             gameToggleBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
             gameToggleBtn.setTextColor(p.onPrimaryContainer)
         } else {
-            gameToggleBtn.text = "Quick game on block screen · Off (Reading only)"
+            gameToggleBtn.text = getString(R.string.setup_game_off_reading)
             gameToggleBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
             gameToggleBtn.setTextColor(p.onSurfaceVariant)
         }
@@ -320,7 +327,7 @@ class SetupActivity : Activity() {
         val overlayOk = Settings.canDrawOverlays(this)
         applyCheckStyle(
             overlayBtn,
-            if (overlayOk) "Instant redirect · Allowed" else "Allow display over other apps",
+            getString(if (overlayOk) R.string.setup_overlay_allowed else R.string.setup_overlay_allow),
             overlayOk
         )
 
@@ -328,7 +335,7 @@ class SetupActivity : Activity() {
         val batteryOk = pm?.isIgnoringBatteryOptimizations(packageName) == true
         applyCheckStyle(
             batteryBtn,
-            if (batteryOk) "Battery · Unrestricted" else "Allow unrestricted battery",
+            getString(if (batteryOk) R.string.setup_battery_ok else R.string.setup_battery_allow),
             batteryOk
         )
 
@@ -337,11 +344,18 @@ class SetupActivity : Activity() {
         applyCheckStyle(
             vpnBtn,
             when {
-                dnsStatus.isFamilyDnsActive -> "Family DNS active · ${dnsStatus.matchedValue}"
-                vpnReady -> "VPN permission · Ready"
-                else -> "Grant VPN permission"
+                dnsStatus.isFamilyDnsActive -> getString(R.string.setup_vpn_family, dnsStatus.matchedValue)
+                vpnReady -> getString(R.string.setup_vpn_ready)
+                else -> getString(R.string.setup_vpn_grant)
             },
             dnsStatus.isFamilyDnsActive || vpnReady
+        )
+
+        val shieldGranted = SetupPrefs.isAccessibilityServiceEnabled(this)
+        applyCheckStyle(
+            screenShieldBtn,
+            getString(if (shieldGranted) R.string.settings_accessibility_active else R.string.settings_accessibility_enable),
+            shieldGranted
         )
     }
 
@@ -373,9 +387,9 @@ class SetupActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val (labelText, fill, fg) = when (app.mode) {
-                AppMode.ALLOW -> Triple("Allow", p.surfaceContainerHigh, p.onSurfaceVariant)
-                AppMode.DELAY -> Triple("Delay · 15s", p.tertiaryContainer, p.onTertiaryContainer)
-                AppMode.BLOCK -> Triple("Block", p.errorContainer, p.onErrorContainer)
+                AppMode.ALLOW -> Triple(getString(R.string.mode_allow), p.surfaceContainerHigh, p.onSurfaceVariant)
+                AppMode.DELAY -> Triple(getString(R.string.mode_delay), p.tertiaryContainer, p.onTertiaryContainer)
+                AppMode.BLOCK -> Triple(getString(R.string.mode_block), p.errorContainer, p.onErrorContainer)
             }
             val modeBtn = UiStyle.chipButton(this, labelText, fill, fg).apply {
                 setOnClickListener {
@@ -434,7 +448,7 @@ class SetupActivity : Activity() {
         if (dnsStatus.isFamilyDnsActive) {
             Toast.makeText(
                 this,
-                "Cloudflare Family DNS (${dnsStatus.matchedValue}) is already active on this network.",
+                getString(R.string.setup_vpn_already_family, dnsStatus.matchedValue),
                 Toast.LENGTH_SHORT
             ).show()
             renderDeviceChecks()
@@ -445,7 +459,7 @@ class SetupActivity : Activity() {
             startActivityForResult(ask, 11)
         } else {
             BlockVpnService.start(this)
-            Toast.makeText(this, "VPN protection is ready.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.setup_vpn_ready_toast), Toast.LENGTH_SHORT).show()
             renderDeviceChecks()
         }
     }

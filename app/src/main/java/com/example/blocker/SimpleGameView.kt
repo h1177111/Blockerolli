@@ -26,7 +26,7 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
     private val grid = GridLayout(context)
     private val resetButton = UiStyle.button(
         context = context,
-        label = "New game",
+        label = context.getString(R.string.game_new),
         fillColor = p.secondaryContainer,
         textColor = p.onSecondaryContainer,
         radiusDp = 22f,
@@ -49,7 +49,7 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
     private var board = IntArray(9) // 0 = empty, 1 = X (player), 2 = O (CPU)
     private var ticButtons = mutableListOf<Button>()
     private var ticOver = false
-    private var ticStatusText = "Your turn (X)"
+    private var ticStatusText = context.getString(R.string.game_tic_turn)
 
     init {
         orientation = VERTICAL
@@ -57,19 +57,19 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
         val pad = UiStyle.dp(context, 16f)
         setPadding(pad, pad, pad, pad)
 
-        tabMemory = UiStyle.chipButton(context, "Memory match", p.primaryContainer, p.onPrimaryContainer).apply {
+        tabMemory = UiStyle.chipButton(context, context.getString(R.string.game_memory), p.primaryContainer, p.onPrimaryContainer).apply {
             setOnClickListener { switchGame(0) }
         }
-        tabTic = UiStyle.chipButton(context, "Tic-Tac-Toe", p.surfaceContainerHigh, p.onSurfaceVariant, p.outline).apply {
+        tabTic = UiStyle.chipButton(context, context.getString(R.string.game_tic), p.surfaceContainerHigh, p.onSurfaceVariant, p.outline).apply {
             setOnClickListener { switchGame(1) }
         }
         val tabs = LinearLayout(context).apply {
             orientation = HORIZONTAL
             addView(tabMemory, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
-                rightMargin = UiStyle.dp(context, 6f)
+                marginEnd = UiStyle.dp(context, 6f)
             })
             addView(tabTic, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
-                leftMargin = UiStyle.dp(context, 6f)
+                marginStart = UiStyle.dp(context, 6f)
             })
         }
 
@@ -177,9 +177,9 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
     private fun renderMemory() {
         val pairsFound = matched.count { it } / 2
         status.text = if (pairsFound == 8) {
-            "Solved in $moves moves"
+            context.getString(R.string.game_memory_solved, moves)
         } else {
-            "Memory match · $pairsFound / 8 pairs · $moves moves"
+            context.getString(R.string.game_memory_status, pairsFound, moves)
         }
         for (i in 0 until 16) {
             val isMatched = matched[i]
@@ -206,7 +206,7 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
     private fun startTicTacToe() {
         board = IntArray(9)
         ticOver = false
-        ticStatusText = "Your turn (X)"
+        ticStatusText = context.getString(R.string.game_tic_turn)
         grid.removeAllViews()
         grid.columnCount = 3
         grid.rowCount = 3
@@ -244,13 +244,13 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
         val winner = checkWinner()
         if (winner == 1) {
             ticOver = true
-            ticStatusText = "You won!"
+            ticStatusText = context.getString(R.string.game_tic_won)
             renderTic()
             return
         }
         if (board.none { it == 0 }) {
             ticOver = true
-            ticStatusText = "Draw game"
+            ticStatusText = context.getString(R.string.game_tic_draw)
             renderTic()
             return
         }
@@ -261,13 +261,13 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
         when {
             checkWinner() == 2 -> {
                 ticOver = true
-                ticStatusText = "O won — try again"
+                ticStatusText = context.getString(R.string.game_tic_cpu_won)
             }
             board.none { it == 0 } -> {
                 ticOver = true
-                ticStatusText = "Draw game"
+                ticStatusText = context.getString(R.string.game_tic_draw)
             }
-            else -> ticStatusText = "Your turn (X)"
+            else -> ticStatusText = context.getString(R.string.game_tic_turn)
         }
         renderTic()
     }

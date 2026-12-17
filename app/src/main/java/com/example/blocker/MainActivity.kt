@@ -60,13 +60,13 @@ class MainActivity : Activity() {
 
         // Header
         val titleView = TextView(this).apply {
-            text = "Blocker"
+            text = getString(R.string.app_name)
             textSize = 28f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        statusBadge = UiStyle.statusBadge(this, "Protection off", p.surfaceContainerHigh, p.onSurfaceVariant)
+        statusBadge = UiStyle.statusBadge(this, getString(R.string.status_protection_off), p.surfaceContainerHigh, p.onSurfaceVariant)
         val headerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -101,7 +101,7 @@ class MainActivity : Activity() {
         }
 
         // Primary Protection Toggle
-        protectionButton = UiStyle.button(this, "Turn protection on", p.primary, p.onPrimary).apply {
+        protectionButton = UiStyle.button(this, getString(R.string.btn_turn_protection_on), p.primary, p.onPrimary).apply {
             setOnClickListener {
                 if (BlockVpnService.isRunning) confirmStop() else start()
             }
@@ -109,14 +109,14 @@ class MainActivity : Activity() {
 
         // Warnings
         val batteryText = TextView(this).apply {
-            text = "Battery optimisation is on. Android may pause background protection."
+            text = getString(R.string.warning_battery_text)
             textSize = 14f
             setTextColor(p.onTertiaryContainer)
             setPadding(0, 0, 0, dp12)
         }
         val batteryButton = UiStyle.button(
             this,
-            "Allow unrestricted battery",
+            getString(R.string.warning_battery_btn),
             p.surface,
             p.onSurface,
             radiusDp = 20f,
@@ -131,14 +131,14 @@ class MainActivity : Activity() {
         }
 
         val overlayText = TextView(this).apply {
-            text = "Allow 'Display over other apps' so blocked sites redirect straight to Blocker."
+            text = getString(R.string.warning_overlay_text)
             textSize = 14f
             setTextColor(p.onTertiaryContainer)
             setPadding(0, 0, 0, dp12)
         }
         val overlayButton = UiStyle.button(
             this,
-            "Allow instant redirect",
+            getString(R.string.warning_overlay_btn),
             p.surface,
             p.onSurface,
             radiusDp = 20f,
@@ -153,14 +153,14 @@ class MainActivity : Activity() {
         }
 
         val usageText = TextView(this).apply {
-            text = "Usage access is required to enforce Delay or Block when opening apps."
+            text = getString(R.string.warning_usage_text)
             textSize = 14f
             setTextColor(p.onTertiaryContainer)
             setPadding(0, 0, 0, dp12)
         }
         val usageButton = UiStyle.button(
             this,
-            "Allow usage access",
+            getString(R.string.warning_usage_btn),
             p.surface,
             p.onSurface,
             radiusDp = 20f,
@@ -175,14 +175,14 @@ class MainActivity : Activity() {
         }
 
         val appGuardText = TextView(this).apply {
-            text = "App Block/Delay is paused because the VPN and App Guard service are both off."
+            text = getString(R.string.warning_app_guard_text)
             textSize = 14f
             setTextColor(p.onTertiaryContainer)
             setPadding(0, 0, 0, dp12)
         }
         val appGuardButton = UiStyle.button(
             this,
-            "Start App Guard",
+            getString(R.string.warning_app_guard_btn),
             p.surface,
             p.onSurface,
             radiusDp = 20f,
@@ -204,24 +204,25 @@ class MainActivity : Activity() {
 
         // Allowlist Card
         val allowTitle = TextView(this).apply {
-            text = "Allowlist"
+            text = getString(R.string.allowlist_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val allowSubtitle = TextView(this).apply {
-            text = "New domains wait 5 minutes before unlocking"
+            text = getString(R.string.allowlist_subtitle)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
         }
-        allowInput = UiStyle.textField(this, "example.com", p).apply {
+        allowInput = UiStyle.textField(this, getString(R.string.allowlist_hint), p).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            textDirection = View.TEXT_DIRECTION_LTR
             setSingleLine(true)
         }
         val allowAdd = UiStyle.button(
             this,
-            "Request allow",
+            getString(R.string.allowlist_btn),
             p.secondaryContainer,
             p.onSecondaryContainer,
             radiusDp = 20f,
@@ -245,13 +246,13 @@ class MainActivity : Activity() {
 
         // Per-App Rules Card
         val appsTitle = TextView(this).apply {
-            text = "App rules"
+            text = getString(R.string.app_rules_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val appsSubtitle = TextView(this).apply {
-            text = "Calls, contacts, and health apps always stay allowed"
+            text = getString(R.string.app_rules_subtitle)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
@@ -268,7 +269,7 @@ class MainActivity : Activity() {
         // Block Page Preview & Setup
         val previewBlock = UiStyle.button(
             this,
-            "Preview block page & game",
+            getString(R.string.btn_preview_block),
             p.surfaceContainerHigh,
             p.onSurface,
             radiusDp = 24f,
@@ -283,7 +284,7 @@ class MainActivity : Activity() {
         }
         val openSettings = UiStyle.button(
             this,
-            "Settings · Languages & Reading",
+            getString(R.string.btn_open_settings),
             p.secondaryContainer,
             p.onSecondaryContainer,
             radiusDp = 24f
@@ -295,7 +296,6 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp20, UiStyle.dp(this@MainActivity, 44f), dp20, UiStyle.dp(this@MainActivity, 32f))
             addView(headerRow)
             addView(passageCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(protectionButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
@@ -308,6 +308,7 @@ class MainActivity : Activity() {
             addView(openSettings, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
         }
+        UiStyle.applyEdgeToEdgeInsets(root)
         setContentView(ScrollView(this).apply {
             setBackgroundColor(p.surface)
             addView(root)
@@ -335,12 +336,12 @@ class MainActivity : Activity() {
     private fun renderProtectionState() {
         val active = BlockVpnService.isRunning
         if (active) {
-            statusBadge.text = "Protection active"
+            statusBadge.text = getString(R.string.status_protection_active)
             statusBadge.setTextColor(p.onPrimaryContainer)
             statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
             if (lastRenderedActive != true) {
                 lastRenderedActive = true
-                protectionButton.text = "Turn protection off"
+                protectionButton.text = getString(R.string.btn_turn_protection_off)
                 protectionButton.setTextColor(p.onSurface)
                 protectionButton.background = UiStyle.rippleBg(
                     p.surfaceContainerHigh,
@@ -355,24 +356,24 @@ class MainActivity : Activity() {
             val appGuardOn = AppBlockerEngine.isMonitoringActive(this) && AppRules.hasRestrictedApps(this)
             if (dnsStatus.isFamilyDnsActive) {
                 statusBadge.text = if (appGuardOn) {
-                    "Family DNS · App Guard on"
+                    getString(R.string.status_family_dns_app_guard)
                 } else {
-                    "Family DNS · ${dnsStatus.matchedValue}"
+                    getString(R.string.status_family_dns, dnsStatus.matchedValue)
                 }
                 statusBadge.setTextColor(p.onPrimaryContainer)
                 statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
             } else if (appGuardOn) {
-                statusBadge.text = "App Guard active"
+                statusBadge.text = getString(R.string.status_app_guard_active)
                 statusBadge.setTextColor(p.onPrimaryContainer)
                 statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
             } else {
-                statusBadge.text = "Protection off"
+                statusBadge.text = getString(R.string.status_protection_off)
                 statusBadge.setTextColor(p.onSurfaceVariant)
                 statusBadge.background = UiStyle.roundedBg(p.surfaceContainerHigh, 16f, this)
             }
             if (lastRenderedActive != false) {
                 lastRenderedActive = false
-                protectionButton.text = "Turn protection on"
+                protectionButton.text = getString(R.string.btn_turn_protection_on)
                 protectionButton.setTextColor(p.onPrimary)
                 protectionButton.background = UiStyle.rippleBg(
                     p.primary,
@@ -387,17 +388,21 @@ class MainActivity : Activity() {
     private fun requestAllowDomain() {
         val domain = Allowlist.normalizeDomain(allowInput.text.toString())
         if (domain.isEmpty()) {
-            Toast.makeText(this, "Enter a valid domain like example.com", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.allowlist_invalid), Toast.LENGTH_SHORT).show()
             return
         }
         if (ProtectionPolicy.isProtectedDomain(domain)) {
             allowInput.setText("")
-            Toast.makeText(this, "$domain is always allowed.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.allowlist_always_allowed, domain), Toast.LENGTH_SHORT).show()
             return
         }
         val existing = Allowlist.list(this).firstOrNull { it.domain == domain }
         if (existing != null) {
-            val msg = if (existing.isActive()) "$domain is already allowed." else "$domain is already unlocking."
+            val msg = if (existing.isActive()) {
+                getString(R.string.allowlist_already_allowed, domain)
+            } else {
+                getString(R.string.allowlist_already_unlocking, domain)
+            }
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             return
         }
@@ -405,18 +410,18 @@ class MainActivity : Activity() {
         ChallengeDialog.confirm50CharCode(
             activity = this,
             p = p,
-            title = "Allow $domain?",
-            subtitle = "Type this 50-character code (no paste) to start the 5-minute unlock timer for $domain:",
-            confirmLabel = "Request allow",
-            cancelLabel = "Keep blocked"
+            title = getString(R.string.allowlist_confirm_title, domain),
+            subtitle = getString(R.string.allowlist_confirm_subtitle, domain),
+            confirmLabel = getString(R.string.allowlist_confirm_yes),
+            cancelLabel = getString(R.string.allowlist_confirm_no)
         ) {
             val entry = Allowlist.requestAllow(this, domain)
             if (entry != null) {
                 allowInput.setText("")
                 val message = if (entry.isActive()) {
-                    "${entry.domain} is already allowed."
+                    getString(R.string.allowlist_already_allowed, entry.domain)
                 } else {
-                    "${entry.domain} will unlock in 5 minutes."
+                    getString(R.string.allowlist_unlocked_in, entry.domain)
                 }
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 renderAllowlist()
@@ -430,7 +435,7 @@ class MainActivity : Activity() {
         val entries = Allowlist.list(this)
         if (entries.isEmpty()) {
             allowlistContainer.addView(TextView(this).apply {
-                text = "No allowlisted domains."
+                text = getString(R.string.allowlist_empty)
                 textSize = 13f
                 setTextColor(p.onSurfaceVariant)
             })
@@ -445,12 +450,12 @@ class MainActivity : Activity() {
             }
             val remaining = entry.remainingMillis(now)
             val status = if (remaining <= 0L) {
-                "${entry.domain} · allowed"
+                getString(R.string.allowlist_allowed, entry.domain)
             } else {
                 val secs = (remaining + 999L) / 1000L
                 val mins = secs / 60L
                 val remSecs = secs % 60L
-                "${entry.domain} · ${mins}m ${remSecs}s"
+                getString(R.string.allowlist_countdown, entry.domain, mins, remSecs)
             }
             val label = TextView(this).apply {
                 text = status
@@ -460,7 +465,7 @@ class MainActivity : Activity() {
             }
             val removeBtn = UiStyle.chipButton(
                 this,
-                if (remaining <= 0L) "Remove" else "Cancel",
+                getString(if (remaining <= 0L) R.string.allowlist_remove else R.string.allowlist_cancel),
                 p.surfaceContainerHigh,
                 p.onSurfaceVariant,
                 p.outline
@@ -487,15 +492,15 @@ class MainActivity : Activity() {
                 setPadding(0, rowPad, 0, rowPad)
             }
             val title = TextView(this).apply {
-                text = if (app.installed) app.label else "${app.label} · not installed"
+                text = if (app.installed) app.label else getString(R.string.app_not_installed, app.label)
                 textSize = 14f
                 setTextColor(if (app.installed) p.onSurface else p.onSurfaceVariant)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val (labelText, fill, fg) = when (app.mode) {
-                AppMode.ALLOW -> Triple("Allow", p.surfaceContainerHigh, p.onSurfaceVariant)
-                AppMode.DELAY -> Triple("Delay · 15s", p.tertiaryContainer, p.onTertiaryContainer)
-                AppMode.BLOCK -> Triple("Block", p.errorContainer, p.onErrorContainer)
+                AppMode.ALLOW -> Triple(getString(R.string.mode_allow), p.surfaceContainerHigh, p.onSurfaceVariant)
+                AppMode.DELAY -> Triple(getString(R.string.mode_delay), p.tertiaryContainer, p.onTertiaryContainer)
+                AppMode.BLOCK -> Triple(getString(R.string.mode_block), p.errorContainer, p.onErrorContainer)
             }
             val modeBtn = UiStyle.chipButton(this, labelText, fill, fg).apply {
                 setOnClickListener {
@@ -597,15 +602,15 @@ class MainActivity : Activity() {
         val dp12 = UiStyle.dp(this, 12f)
         val dp16 = UiStyle.dp(this, 16f)
         val titleView = TextView(this).apply {
-            text = "Family DNS is already active"
+            text = getString(R.string.family_dns_title)
             textSize = 20f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val reason = if (dnsStatus.isPrivateDns) {
-            "This device already has Private DNS set to ${dnsStatus.matchedValue}. Keeping the VPN off avoids routing DNS twice."
+            getString(R.string.family_dns_private_body, dnsStatus.matchedValue)
         } else {
-            "This network already uses Cloudflare Family DNS (${dnsStatus.matchedValue}). Keeping the VPN off avoids double-routing DNS."
+            getString(R.string.family_dns_network_body, dnsStatus.matchedValue)
         }
         val bodyView = TextView(this).apply {
             text = reason
@@ -615,12 +620,12 @@ class MainActivity : Activity() {
             setPadding(0, dp12 / 2, 0, dp16)
         }
         val holder = arrayOfNulls<AlertDialog>(1)
-        val keepOffBtn = UiStyle.button(this, "Keep VPN off", p.primary, p.onPrimary, radiusDp = 22f, heightDp = 46f).apply {
+        val keepOffBtn = UiStyle.button(this, getString(R.string.family_dns_keep_off), p.primary, p.onPrimary, radiusDp = 22f, heightDp = 46f).apply {
             setOnClickListener { holder[0]?.dismiss() }
         }
         val runAnywayBtn = UiStyle.button(
             this,
-            "Run local blocker anyway",
+            getString(R.string.family_dns_run_anyway),
             p.surfaceContainerHigh,
             p.onSurface,
             radiusDp = 22f,
@@ -659,10 +664,10 @@ class MainActivity : Activity() {
         ChallengeDialog.confirm50CharCode(
             activity = this,
             p = p,
-            title = "Is this just an impulse?",
-            subtitle = "Type this 50-character code (no paste) to turn protection off:",
-            confirmLabel = "Turn off",
-            cancelLabel = "Keep it on"
+            title = getString(R.string.stop_confirm_title),
+            subtitle = getString(R.string.stop_confirm_subtitle),
+            confirmLabel = getString(R.string.stop_confirm_yes),
+            cancelLabel = getString(R.string.stop_confirm_no)
         ) {
             BlockVpnService.stop(this@MainActivity)
             ticker.postDelayed({

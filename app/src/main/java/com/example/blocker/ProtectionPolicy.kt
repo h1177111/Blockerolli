@@ -114,7 +114,7 @@ object ProtectionPolicy {
 
     fun isProtectedPackage(
         packageName: String,
-        ownPackageName: String = "com.example.blocker",
+        ownPackageName: String = "io.github.h1177111.blockerolli",
         extraProtectedPackages: Collection<String> = emptySet()
     ): Boolean {
         val pkg = packageName.trim().lowercase()

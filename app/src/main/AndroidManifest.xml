@@ -12,7 +12,13 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <application android:label="Blocker" android:theme="@android:style/Theme.Material.NoActionBar">
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -22,6 +28,7 @@
         <activity android:name=".SetupActivity" android:exported="false" android:launchMode="singleTop" />
         <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTop" />
         <activity android:name=".BlockActivity" android:exported="false" android:launchMode="singleTop" />
+        <activity android:name=".AccessibilityDisclosureActivity" android:exported="false" android:launchMode="singleTop" />
         <service android:name=".BlockVpnService" android:exported="false"
             android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_VPN_SERVICE">
@@ -39,7 +46,7 @@
         <service
             android:name=".BlockerAccessibilityService"
             android:exported="false"
-            android:label="Blocker Screen Shield"
+            android:label="@string/screen_shield_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

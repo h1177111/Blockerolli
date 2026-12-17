@@ -1,6 +1,7 @@
 package com.example.blocker
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -107,16 +108,25 @@ class BlockerAccessibilityService : AccessibilityService() {
             val node = queue.removeFirst()
             visited++
 
-            val text = buildString {
-                node.text?.let { append(it).append(' ') }
-                node.contentDescription?.let { append(it) }
-            }.trim()
-
-            if (text.isNotEmpty() && bestMatch == null) {
-                val decision = ContentGuardPolicy.evaluateNodeText(pkg, text, personalKeywords, extraProtectedPackages)
-                if (decision.action != GuardActionType.NONE) {
-                    val rect = findContainerBounds(node)
-                    bestMatch = NodeMatch(decision, rect)
+            val isPwd = node.isPassword || ContentGuardPolicy.isPasswordInputType(node.inputType)
+            if (!isPwd && bestMatch == null) {
+                val text = buildString {
+                    node.text?.let { append(it).append(' ') }
+                    node.contentDescription?.let { append(it) }
+                }.trim()
+                if (text.isNotEmpty()) {
+                    val decision = ContentGuardPolicy.evaluateNode(
+                        packageName = pkg,
+                        rawText = text,
+                        isPassword = false,
+                        inputType = node.inputType,
+                        personalKeywords = personalKeywords,
+                        extraProtectedPackages = extraProtectedPackages
+                    )
+                    if (decision.action != GuardActionType.NONE) {
+                        val rect = findContainerBounds(node)
+                        bestMatch = NodeMatch(decision, rect)
+                    }
                 }
             }
 
@@ -208,7 +218,7 @@ class BlockerAccessibilityService : AccessibilityService() {
 
             val badge = UiStyle.statusBadge(this, reason, p.tertiaryContainer, p.onTertiaryContainer)
             val title = TextView(this).apply {
-                text = "Covered by Blocker"
+                text = getString(R.string.shield_covered_title)
                 textSize = 18f
                 setTextColor(p.onSurface)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -216,16 +226,16 @@ class BlockerAccessibilityService : AccessibilityService() {
             }
             val sub = TextView(this).apply {
                 text = if (fullScreen) {
-                    "Sensitive content setting is locked to help protect your choice."
+                    getString(R.string.shield_locked_sub)
                 } else {
-                    "Scroll past to keep browsing, or open Blocker for a passage or game."
+                    getString(R.string.shield_scroll_sub)
                 }
                 textSize = 13f
                 setTextColor(p.onSurfaceVariant)
                 setLineSpacing(0f, 1.3f)
                 setPadding(0, 0, 0, dp12)
             }
-            val openBtn = UiStyle.chipButton(this, "Open Blocker", p.primary, p.onPrimary).apply {
+            val openBtn = UiStyle.chipButton(this, getString(R.string.block_open_app), p.primary, p.onPrimary).apply {
                 setOnClickListener {
                     removeOverlayImmediate()
                     startActivity(
@@ -237,7 +247,7 @@ class BlockerAccessibilityService : AccessibilityService() {
             }
             val dismissBtn = UiStyle.chipButton(
                 this,
-                if (fullScreen) "Go back" else "Dismiss",
+                getString(if (fullScreen) R.string.shield_go_back else R.string.shield_dismiss),
                 p.surfaceContainerHigh,
                 p.onSurfaceVariant,
                 p.outline
@@ -255,7 +265,7 @@ class BlockerAccessibilityService : AccessibilityService() {
                     LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { leftMargin = dp12 }
+                    ).apply { marginStart = dp12 }
                 )
             }
 
@@ -267,11 +277,13 @@ class BlockerAccessibilityService : AccessibilityService() {
                 addView(btnRow)
             }
 
+            @SuppressLint("RtlHardcoded")
+            val topLeftGravity = Gravity.TOP or Gravity.LEFT
             val lp = WindowManager.LayoutParams().apply {
                 type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
                 format = PixelFormat.TRANSLUCENT
                 flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                gravity = Gravity.TOP or Gravity.START
+                gravity = topLeftGravity
                 if (validCard) {
                     x = bounds.left.coerceAtLeast(0)
                     y = bounds.top.coerceAtLeast(0)

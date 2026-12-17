@@ -103,6 +103,31 @@ object ContentGuardPolicy {
         return safeHealthContexts.any { lower.contains(it) }
     }
 
+    fun isPasswordInputType(inputType: Int): Boolean {
+        if (inputType <= 0) return false
+        val inputClass = inputType and 0x0F
+        val variation = inputType and 0xFF0
+        return when (inputClass) {
+            1 -> variation == 0x80 || variation == 0x90 || variation == 0xE0 // textPassword, textVisiblePassword, textWebPassword
+            2 -> variation == 0x10 // numberPassword
+            else -> false
+        }
+    }
+
+    fun evaluateNode(
+        packageName: String,
+        rawText: String,
+        isPassword: Boolean,
+        inputType: Int,
+        personalKeywords: Set<String>,
+        extraProtectedPackages: Collection<String> = emptySet()
+    ): GuardDecision {
+        if (isPassword || isPasswordInputType(inputType)) {
+            return GuardDecision(GuardActionType.NONE)
+        }
+        return evaluateNodeText(packageName, rawText, personalKeywords, extraProtectedPackages)
+    }
+
     fun evaluateNodeText(
         packageName: String,
         rawText: String,

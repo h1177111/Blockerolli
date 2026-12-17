@@ -1,3 +1,218 @@
 <resources>
-    <string name="accessibility_service_description">Scans supported social and browser screens locally on your device to cover NSFW/sensitive cards and 18+ toggles without closing the whole app. Calls, contacts, messages, and health apps are skipped, and nothing is saved or sent.</string>
+    <string name="app_name">Blockerolli</string>
+    <string name="screen_shield_service_label">Blockerolli Screen Shield</string>
+    <string name="accessibility_service_description">Scans supported social and browser screens locally on your device to cover NSFW/sensitive cards and 18+ toggles without closing the whole app. Password fields, calls, contacts, messages, and health apps are skipped, and nothing is saved or sent.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Blockerolli protection</string>
+    <string name="notification_channel_description">Keeps local DNS filtering and app block/delay rules running reliably.</string>
+    <string name="vpn_notification_title">Blockerolli protection active</string>
+    <string name="vpn_notification_text">Local DNS filtering and app rules running.</string>
+    <string name="app_guard_notification_title">App Guard active</string>
+    <string name="app_guard_notification_text">Delay and block app rules are running while VPN is off.</string>
+
+    <!-- Accessibility Prominent Disclosure -->
+    <string name="disclosure_badge">Accessibility disclosure</string>
+    <string name="disclosure_title">How Screen Shield works</string>
+    <string name="disclosure_intro">Screen Shield uses Android Accessibility only when you turn it on. Everything stays on your device—no screen text is logged, stored, or sent off your phone.</string>
+    <string name="disclosure_reads_heading">What it reads on screen</string>
+    <string name="disclosure_reads_body">Visible labels, captions, and links inside X, Reddit, and supported browsers so it can cover sensitive posts, hide NSFW cards, block 18+ toggles, or redirect adult browser pages.</string>
+    <string name="disclosure_skips_heading">What it always skips</string>
+    <string name="disclosure_skips_body">Password and PIN fields, dialer and emergency apps, contacts, SMS apps, health and crisis apps, and health/medical terms are never scanned or blocked.</string>
+    <string name="disclosure_local_heading">Optional Screen Shield toggle</string>
+    <string name="disclosure_local_body">You can also pause or enable Screen Shield inside Settings at any time. Opening Android Accessibility settings lets you grant or revoke this permission.</string>
+    <string name="disclosure_continue_btn">Continue to Accessibility</string>
+    <string name="disclosure_later_btn">Not now</string>
+    <string name="disclosure_toast_hint">Select Blockerolli Screen Shield. On Android 13+, open App Info and Allow restricted settings first if greyed out.</string>
+    <string name="disclosure_fallback_toast">Open Android Settings &gt; Accessibility.</string>
+
+    <!-- Main Screen -->
+    <string name="status_protection_off">Protection off</string>
+    <string name="status_protection_active">Protection active</string>
+    <string name="status_app_guard_active">App Guard active</string>
+    <string name="status_family_dns_app_guard">Family DNS · App Guard on</string>
+    <string name="status_family_dns">Family DNS · %1$s</string>
+    <string name="btn_turn_protection_on">Turn protection on</string>
+    <string name="btn_turn_protection_off">Turn protection off</string>
+
+    <string name="warning_battery_text">Battery optimisation is on. Android may pause background protection.</string>
+    <string name="warning_battery_btn">Allow unrestricted battery</string>
+    <string name="warning_overlay_text">Allow Display over other apps so blocked sites redirect straight to Blockerolli.</string>
+    <string name="warning_overlay_btn">Allow instant redirect</string>
+    <string name="warning_usage_text">Usage access is required to enforce Delay or Block when opening apps.</string>
+    <string name="warning_usage_btn">Allow usage access</string>
+    <string name="warning_app_guard_text">App Block/Delay is paused because the VPN and App Guard service are both off.</string>
+    <string name="warning_app_guard_btn">Start App Guard</string>
+
+    <string name="allowlist_title">Allowlist</string>
+    <string name="allowlist_subtitle">New domains wait 5 minutes before unlocking</string>
+    <string name="allowlist_hint">example.com</string>
+    <string name="allowlist_btn">Request allow</string>
+    <string name="allowlist_empty">No allowlisted domains.</string>
+    <string name="allowlist_allowed">%1$s · allowed</string>
+    <string name="allowlist_countdown">%1$s · %2$dm %3$ds</string>
+    <string name="allowlist_remove">Remove</string>
+    <string name="allowlist_cancel">Cancel</string>
+    <string name="allowlist_invalid">Enter a valid domain like example.com</string>
+    <string name="allowlist_always_allowed">%1$s is always allowed.</string>
+    <string name="allowlist_already_allowed">%1$s is already allowed.</string>
+    <string name="allowlist_already_unlocking">%1$s is already unlocking.</string>
+    <string name="allowlist_confirm_title">Allow %1$s?</string>
+    <string name="allowlist_confirm_subtitle">Type this 50-character code (no paste) to start the 5-minute unlock timer for %1$s:</string>
+    <string name="allowlist_confirm_yes">Request allow</string>
+    <string name="allowlist_confirm_no">Keep blocked</string>
+    <string name="allowlist_unlocked_in">%1$s will unlock in 5 minutes.</string>
+
+    <string name="app_rules_title">App rules</string>
+    <string name="app_rules_subtitle">Calls, contacts, and health apps always stay allowed</string>
+    <string name="app_not_installed">%1$s · not installed</string>
+
+    <string name="btn_preview_block">Preview block page &amp; game</string>
+    <string name="btn_open_settings">Settings · Languages &amp; Reading</string>
+
+    <string name="family_dns_title">Family DNS is already active</string>
+    <string name="family_dns_private_body">This device already has Private DNS set to %1$s. Keeping the VPN off avoids routing DNS twice.</string>
+    <string name="family_dns_network_body">This network already uses Cloudflare Family DNS (%1$s). Keeping the VPN off avoids double-routing DNS.</string>
+    <string name="family_dns_keep_off">Keep VPN off</string>
+    <string name="family_dns_run_anyway">Run local blocker anyway</string>
+
+    <string name="stop_confirm_title">Is this just an impulse?</string>
+    <string name="stop_confirm_subtitle">Type this 50-character code (no paste) to turn protection off:</string>
+    <string name="stop_confirm_yes">Turn off</string>
+    <string name="stop_confirm_no">Keep it on</string>
+
+    <!-- Modes & Challenges -->
+    <string name="mode_allow">Allow</string>
+    <string name="mode_delay">Delay · 15s</string>
+    <string name="mode_block">Block</string>
+    <string name="mode_current_suffix"> · current</string>
+    <string name="mode_check_suffix"> · 50-char check</string>
+    <string name="mode_subtitle">Current rule: %1$s (Block &gt; Delay &gt; Allow)</string>
+    <string name="mode_loosen_title">Loosen rule for %1$s?</string>
+    <string name="mode_loosen_subtitle">Type this 50-character code (no paste) to change from %1$s to %2$s:</string>
+    <string name="mode_loosen_confirm">Change rule</string>
+    <string name="mode_loosen_cancel">Keep %1$s</string>
+    <string name="challenge_input_hint">Type 50-character code (paste disabled)</string>
+    <string name="challenge_mismatch">Does not match. No change made.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_done">Done</string>
+    <string name="settings_safesearch_title">SafeSearch</string>
+    <string name="settings_safesearch_sub">Enforce strict SafeSearch on Google, Bing, and DuckDuckGo via DNS. YouTube is left untouched.</string>
+    <string name="settings_safesearch_on">SafeSearch (Google, Bing, DuckDuckGo) · On</string>
+    <string name="settings_safesearch_off">SafeSearch (Google, Bing, DuckDuckGo) · Off</string>
+    <string name="settings_safesearch_loosen_title">Turn off SafeSearch?</string>
+    <string name="settings_safesearch_loosen_sub">Type this 50-character code (no paste) to turn off SafeSearch:</string>
+    <string name="settings_keep_on">Keep on</string>
+
+    <string name="settings_shield_title">Screen Shield (Accessibility)</string>
+    <string name="settings_shield_sub">Covers sensitive posts, NSFW cards, and 18+ toggles in X, Reddit, and browsers instead of closing the whole app.</string>
+    <string name="settings_accessibility_active">Accessibility service · Active</string>
+    <string name="settings_accessibility_enable">Review &amp; enable Screen Shield</string>
+    <string name="settings_shield_toggle_on">Cover NSFW cards &amp; 18+ toggles · On</string>
+    <string name="settings_shield_toggle_off">Cover NSFW cards &amp; 18+ toggles · Off</string>
+    <string name="settings_shield_loosen_title">Turn off Screen Shield?</string>
+    <string name="settings_shield_loosen_sub">Type this 50-character code (no paste) to turn off Screen Shield:</string>
+    <string name="settings_shield_note">Covers X sensitive-media toggles, warning screens, captions, and URLs. Accessibility skips password fields and reads on-screen text/labels only; it cannot inspect unlabelled images or video.</string>
+    <string name="settings_kw_title">Personal hidden words (masked on-device)</string>
+    <string name="settings_kw_hint">Type word (at least 3 chars)</string>
+    <string name="settings_kw_add">Add hidden word</string>
+    <string name="settings_kw_clear">Clear all</string>
+    <string name="settings_kw_saved">Saved hidden word on-device.</string>
+    <string name="settings_kw_too_short">Enter at least 3 characters.</string>
+    <string name="settings_kw_cleared">Hidden words cleared.</string>
+    <string name="settings_kw_clear_title">Clear hidden words?</string>
+    <string name="settings_kw_clear_sub">Type this 50-character code (no paste) to remove all %1$d saved hidden words:</string>
+    <string name="settings_kw_clear_yes">Clear</string>
+    <string name="settings_kw_clear_no">Keep them</string>
+    <string name="settings_kw_count_zero">0 hidden words saved</string>
+    <string name="settings_kw_count_one">1 hidden word saved (kept hidden)</string>
+    <string name="settings_kw_count_many">%1$d hidden words saved (kept hidden)</string>
+
+    <string name="settings_morphe_title">Extra protection · Reddit (Morphe)</string>
+    <string name="settings_morphe_sub">Optional external step: remove the Reddit 18+ toggle using Morphe patches so it cannot be switched back on.</string>
+    <string name="settings_morphe_btn">Patch Reddit with Morphe (guide)</string>
+    <string name="settings_morphe_dialog_title">Patch Reddit externally (Morphe)</string>
+    <string name="settings_morphe_dialog_body">Blockerolli never ships or modifies third-party APKs itself. For stronger Reddit protection:\n\n1. Install Morphe Manager and load a verified .mpp patch bundle targeting com.reddit.frontpage to remove the 18+ / NSFW settings toggle.\n\n2. Patch an official stock Reddit APK externally and replace Reddit with the patched build.\n\n3. Keep Screen Shield + Family DNS enabled in Blockerolli so browser links and unpatched toggles stay covered.</string>
+    <string name="settings_got_it">Got it</string>
+
+    <string name="settings_languages_title">Languages</string>
+    <string name="settings_languages_sub">Pick which languages appear on home and block screens</string>
+    <string name="settings_languages_min">Keep at least one language selected.</string>
+    <string name="settings_selected_prefix">Selected · %1$s</string>
+
+    <string name="settings_quran_title">Quran display</string>
+    <string name="settings_quran_sub">By default, Quran verses show in Arabic with an English (or chosen language) translation below in smaller muted text.</string>
+    <string name="settings_quran_on">Arabic Quran + translation below · On</string>
+    <string name="settings_quran_off">Arabic Quran + translation below · Off</string>
+
+    <string name="settings_reading_title">Reading sources</string>
+    <string name="settings_reading_sub">Choose what appears when sites or apps are blocked</string>
+    <string name="settings_reading_min">Keep at least one reading source selected.</string>
+
+    <string name="settings_game_title">Block screen distraction</string>
+    <string name="settings_game_sub">Keep quick calm games (Memory Match &amp; Tic-Tac-Toe) available on block pages</string>
+    <string name="settings_game_on">Quick game on block screen · On</string>
+    <string name="settings_game_off">Quick game on block screen · Off</string>
+
+    <string name="settings_privacy_title">On-device &amp; setup</string>
+    <string name="settings_privacy_sub">All rules, allowlists, hidden words, and passages stay on your phone. Nothing is sent off-device.</string>
+    <string name="settings_setup_btn">Open setup &amp; device permissions</string>
+
+    <!-- Setup Screen -->
+    <string name="setup_badge">Setup</string>
+    <string name="setup_title">Make Blockerolli yours</string>
+    <string name="setup_sub">Choose what appears when something is blocked and prepare background protection.</string>
+    <string name="setup_lang_sub">Pick languages you read. Quran stays in Arabic with translation below by default.</string>
+    <string name="setup_reading_title">1. What do you want to read?</string>
+    <string name="setup_reading_sub">Pick one or more sources shown on block screens</string>
+    <string name="setup_game_title">2. Block screen distraction</string>
+    <string name="setup_game_sub">Include quick calm games on block pages to help redirect an urge</string>
+    <string name="setup_game_off_reading">Quick game on block screen · Off (Reading only)</string>
+    <string name="setup_system_title">3. Device essentials</string>
+    <string name="setup_system_sub">Set Private DNS to Off/Automatic in Android Settings and turn off Secure DNS in Chrome</string>
+    <string name="setup_overlay_allowed">Instant redirect · Allowed</string>
+    <string name="setup_overlay_allow">Allow display over other apps</string>
+    <string name="setup_battery_ok">Battery · Unrestricted</string>
+    <string name="setup_battery_allow">Allow unrestricted battery</string>
+    <string name="setup_vpn_family">Family DNS active · %1$s</string>
+    <string name="setup_vpn_ready">VPN permission · Ready</string>
+    <string name="setup_vpn_grant">Grant VPN permission</string>
+    <string name="setup_vpn_already_family">Cloudflare Family DNS (%1$s) is already active on this network.</string>
+    <string name="setup_vpn_ready_toast">VPN protection is ready.</string>
+    <string name="setup_apps_title">4. Apps to pause or block (optional)</string>
+    <string name="setup_apps_sub">Tap any app to switch between Allow, Delay (15s), or Block</string>
+    <string name="setup_finish">Finish setup</string>
+
+    <!-- Block Screen & Games -->
+    <string name="block_take_moment">Take a moment</string>
+    <string name="block_pause_app">Pause · %1$s</string>
+    <string name="block_blocked_target">Blocked · %1$s</string>
+    <string name="block_tab_passages">Passages</string>
+    <string name="block_tab_stories">Stories</string>
+    <string name="block_tab_games">Games</string>
+    <string name="block_next_passage">Another passage</string>
+    <string name="block_next_story">Another story</string>
+    <string name="block_wait_seconds">Wait %1$ds to continue</string>
+    <string name="block_continue_10m">Continue for 10 minutes</string>
+    <string name="block_open_app">Open Blockerolli</string>
+    <string name="block_go_home">Go home</string>
+
+    <string name="game_new">New game</string>
+    <string name="game_memory">Memory match</string>
+    <string name="game_tic">Tic-Tac-Toe</string>
+    <string name="game_memory_solved">Solved in %1$d moves</string>
+    <string name="game_memory_status">Memory match · %1$d / 8 pairs · %2$d moves</string>
+    <string name="game_tic_turn">Your turn (X)</string>
+    <string name="game_tic_won">You won!</string>
+    <string name="game_tic_cpu_won">O won — try again</string>
+    <string name="game_tic_draw">Draw game</string>
+
+    <!-- Accessibility Overlay -->
+    <string name="shield_covered_title">Covered by Blockerolli</string>
+    <string name="shield_locked_sub">Sensitive content setting is locked to help protect your choice.</string>
+    <string name="shield_scroll_sub">Scroll past to keep browsing, or open Blockerolli for a passage or game.</string>
+    <string name="shield_go_back">Go back</string>
+    <string name="shield_dismiss">Dismiss</string>
 </resources>

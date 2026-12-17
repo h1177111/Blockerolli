@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
-import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.widget.Button
@@ -38,13 +37,13 @@ class SettingsActivity : Activity() {
         val dp20 = UiStyle.dp(this, 20f)
 
         val titleView = TextView(this).apply {
-            text = "Settings"
+            text = getString(R.string.settings_title)
             textSize = 28f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val doneBtn = UiStyle.chipButton(this, "Done", p.primary, p.onPrimary).apply {
+        val doneBtn = UiStyle.chipButton(this, getString(R.string.settings_done), p.primary, p.onPrimary).apply {
             setOnClickListener { finish() }
         }
         val headerRow = LinearLayout(this).apply {
@@ -56,13 +55,13 @@ class SettingsActivity : Activity() {
 
         // SafeSearch Card (Google, Bing, DuckDuckGo — YouTube untouched)
         val safeTitle = TextView(this).apply {
-            text = "SafeSearch"
+            text = getString(R.string.settings_safesearch_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val safeSub = TextView(this).apply {
-            text = "Enforce strict SafeSearch on Google, Bing, and DuckDuckGo via DNS. YouTube is left untouched."
+            text = getString(R.string.settings_safesearch_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
@@ -76,10 +75,10 @@ class SettingsActivity : Activity() {
                     ChallengeDialog.confirm50CharCode(
                         activity = this@SettingsActivity,
                         p = p,
-                        title = "Turn off SafeSearch?",
-                        subtitle = "Type this 50-character code (no paste) to turn off SafeSearch:",
-                        confirmLabel = "Turn off",
-                        cancelLabel = "Keep on"
+                        title = getString(R.string.settings_safesearch_loosen_title),
+                        subtitle = getString(R.string.settings_safesearch_loosen_sub),
+                        confirmLabel = getString(R.string.stop_confirm_yes),
+                        cancelLabel = getString(R.string.settings_keep_on)
                     ) {
                         SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, false)
                         renderSafeSearchToggle()
@@ -104,20 +103,20 @@ class SettingsActivity : Activity() {
 
         // Screen Shield (Accessibility) Card
         val shieldTitle = TextView(this).apply {
-            text = "Screen shield (Accessibility)"
+            text = getString(R.string.settings_shield_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val shieldSub = TextView(this).apply {
-            text = "Covers sensitive posts, NSFW cards, and 18+ toggles in X, Reddit, and browsers instead of closing the whole app."
+            text = getString(R.string.settings_shield_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
             setPadding(0, dp8 / 2, 0, dp12)
         }
         accessibilityStatusBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 46f).apply {
-            setOnClickListener { openAccessibilitySettings() }
+            setOnClickListener { openAccessibilityDisclosure() }
         }
         screenShieldBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 46f).apply {
             setOnClickListener {
@@ -127,10 +126,10 @@ class SettingsActivity : Activity() {
                     ChallengeDialog.confirm50CharCode(
                         activity = this@SettingsActivity,
                         p = p,
-                        title = "Turn off Screen shield?",
-                        subtitle = "Type this 50-character code (no paste) to turn off Screen shield:",
-                        confirmLabel = "Turn off",
-                        cancelLabel = "Keep on"
+                        title = getString(R.string.settings_shield_loosen_title),
+                        subtitle = getString(R.string.settings_shield_loosen_sub),
+                        confirmLabel = getString(R.string.stop_confirm_yes),
+                        cancelLabel = getString(R.string.settings_keep_on)
                     ) {
                         SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, false)
                         renderScreenShieldControls()
@@ -142,39 +141,39 @@ class SettingsActivity : Activity() {
             }
         }
         val xNote = TextView(this).apply {
-            text = "Covers X sensitive-media toggles, warning screens, captions, and URLs. Accessibility reads on-screen text/labels only and cannot inspect unlabelled photos or videos."
+            text = getString(R.string.settings_shield_note)
             textSize = 12f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
             setPadding(0, dp12, 0, dp12)
         }
         val kwTitle = TextView(this).apply {
-            text = "Personal hidden words (masked on-device)"
+            text = getString(R.string.settings_kw_title)
             textSize = 14f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setPadding(0, dp8 / 2, 0, dp8)
         }
-        keywordInput = UiStyle.textField(this, "Type word (at least 3 chars)", p).apply {
+        keywordInput = UiStyle.textField(this, getString(R.string.settings_kw_hint), p).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
         }
-        val kwAddBtn = UiStyle.chipButton(this, "Add hidden word", p.primary, p.onPrimary).apply {
+        val kwAddBtn = UiStyle.chipButton(this, getString(R.string.settings_kw_add), p.primary, p.onPrimary).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             setOnClickListener {
                 val added = SetupPrefs.addPersonalKeyword(this@SettingsActivity, keywordInput.text.toString())
                 if (added) {
                     keywordInput.setText("")
                     renderKeywordCount()
-                    Toast.makeText(this@SettingsActivity, "Saved hidden word on-device.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SettingsActivity, getString(R.string.settings_kw_saved), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this@SettingsActivity, "Enter at least 3 characters.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SettingsActivity, getString(R.string.settings_kw_too_short), Toast.LENGTH_SHORT).show()
                 }
             }
         }
         val kwClearBtn = UiStyle.chipButton(
             this,
-            "Clear all",
+            getString(R.string.settings_kw_clear),
             p.surfaceContainerHigh,
             p.onSurfaceVariant,
             p.outline
@@ -185,14 +184,14 @@ class SettingsActivity : Activity() {
                 ChallengeDialog.confirm50CharCode(
                     activity = this@SettingsActivity,
                     p = p,
-                    title = "Clear hidden words?",
-                    subtitle = "Type this 50-character code (no paste) to remove all $count saved hidden words:",
-                    confirmLabel = "Clear",
-                    cancelLabel = "Keep them"
+                    title = getString(R.string.settings_kw_clear_title),
+                    subtitle = getString(R.string.settings_kw_clear_sub, count),
+                    confirmLabel = getString(R.string.settings_kw_clear_yes),
+                    cancelLabel = getString(R.string.settings_kw_clear_no)
                 ) {
                     SetupPrefs.clearPersonalKeywords(this@SettingsActivity)
                     renderKeywordCount()
-                    Toast.makeText(this@SettingsActivity, "Hidden words cleared.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SettingsActivity, getString(R.string.settings_kw_cleared), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -203,7 +202,7 @@ class SettingsActivity : Activity() {
             addView(
                 kwClearBtn,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    leftMargin = dp8
+                    marginStart = dp8
                 }
             )
         }
@@ -236,13 +235,13 @@ class SettingsActivity : Activity() {
 
         // Extra Protection: Reddit Morphe Patch Guide
         val morpheTitle = TextView(this).apply {
-            text = "Extra protection · Reddit (Morphe)"
+            text = getString(R.string.settings_morphe_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val morpheSub = TextView(this).apply {
-            text = "Optional advanced step: remove Reddit's 18+ toggle externally using Morphe patches so it cannot be switched back on."
+            text = getString(R.string.settings_morphe_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
@@ -250,7 +249,7 @@ class SettingsActivity : Activity() {
         }
         val morpheGuideBtn = UiStyle.button(
             this,
-            "Patch Reddit with Morphe (guide)",
+            getString(R.string.settings_morphe_btn),
             p.surfaceContainerHigh,
             p.onSurface,
             radiusDp = 20f,
@@ -267,13 +266,13 @@ class SettingsActivity : Activity() {
 
         // Languages Card
         val langTitle = TextView(this).apply {
-            text = "Languages"
+            text = getString(R.string.settings_languages_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val langSub = TextView(this).apply {
-            text = "Pick which languages appear on home and block screens"
+            text = getString(R.string.settings_languages_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
@@ -289,13 +288,13 @@ class SettingsActivity : Activity() {
 
         // Quran Display Card
         val quranTitle = TextView(this).apply {
-            text = "Quran display"
+            text = getString(R.string.settings_quran_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val quranSub = TextView(this).apply {
-            text = "By default, Quran verses show in Arabic with an English (or chosen language) translation below in smaller muted text."
+            text = getString(R.string.settings_quran_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
@@ -316,13 +315,13 @@ class SettingsActivity : Activity() {
 
         // Reading Sources Card
         val readingTitle = TextView(this).apply {
-            text = "Reading sources"
+            text = getString(R.string.settings_reading_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val readingSub = TextView(this).apply {
-            text = "Choose what appears when sites or apps are blocked"
+            text = getString(R.string.settings_reading_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
@@ -338,13 +337,13 @@ class SettingsActivity : Activity() {
 
         // Block Screen Game Card
         val gameTitle = TextView(this).apply {
-            text = "Block screen distraction"
+            text = getString(R.string.settings_game_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val gameSub = TextView(this).apply {
-            text = "Keep quick calm games (Memory Match & Tic-Tac-Toe) available on block pages"
+            text = getString(R.string.settings_game_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
@@ -364,13 +363,13 @@ class SettingsActivity : Activity() {
 
         // Privacy & Device Setup Card
         val privacyTitle = TextView(this).apply {
-            text = "On-device & setup"
+            text = getString(R.string.settings_privacy_title)
             textSize = 18f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val privacySub = TextView(this).apply {
-            text = "All rules, allowlists, hidden words, and passages stay on your phone. Nothing is sent off-device."
+            text = getString(R.string.settings_privacy_sub)
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
@@ -378,7 +377,7 @@ class SettingsActivity : Activity() {
         }
         val setupBtn = UiStyle.button(
             this,
-            "Open setup & device permissions",
+            getString(R.string.settings_setup_btn),
             p.surfaceContainerHigh,
             p.onSurface,
             radiusDp = 20f,
@@ -397,7 +396,6 @@ class SettingsActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp20, UiStyle.dp(this@SettingsActivity, 44f), dp20, UiStyle.dp(this@SettingsActivity, 32f))
             addView(headerRow)
             addView(safeSearchCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(shieldCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
@@ -408,6 +406,7 @@ class SettingsActivity : Activity() {
             addView(gameCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(privacyCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
         }
+        UiStyle.applyEdgeToEdgeInsets(root)
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(p.surface)
@@ -429,11 +428,11 @@ class SettingsActivity : Activity() {
     private fun renderSafeSearchToggle() {
         val enabled = SetupPrefs.isSafeSearchEnabled(this)
         if (enabled) {
-            safeSearchBtn.text = "SafeSearch (Google, Bing, DuckDuckGo) · On"
+            safeSearchBtn.text = getString(R.string.settings_safesearch_on)
             safeSearchBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
             safeSearchBtn.setTextColor(p.onPrimaryContainer)
         } else {
-            safeSearchBtn.text = "SafeSearch (Google, Bing, DuckDuckGo) · Off"
+            safeSearchBtn.text = getString(R.string.settings_safesearch_off)
             safeSearchBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
             safeSearchBtn.setTextColor(p.onSurfaceVariant)
         }
@@ -442,22 +441,22 @@ class SettingsActivity : Activity() {
     private fun renderScreenShieldControls() {
         val permGranted = SetupPrefs.isAccessibilityServiceEnabled(this)
         if (permGranted) {
-            accessibilityStatusBtn.text = "Accessibility service · Active"
+            accessibilityStatusBtn.text = getString(R.string.settings_accessibility_active)
             accessibilityStatusBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
             accessibilityStatusBtn.setTextColor(p.onPrimaryContainer)
         } else {
-            accessibilityStatusBtn.text = "Enable Screen Shield in Accessibility"
+            accessibilityStatusBtn.text = getString(R.string.settings_accessibility_enable)
             accessibilityStatusBtn.background = UiStyle.rippleBg(p.tertiaryContainer, (p.onTertiaryContainer and 0x33FFFFFF), 20f, this)
             accessibilityStatusBtn.setTextColor(p.onTertiaryContainer)
         }
 
         val shieldOn = SetupPrefs.isScreenShieldEnabled(this)
         if (shieldOn) {
-            screenShieldBtn.text = "Cover NSFW cards & 18+ toggles · On"
+            screenShieldBtn.text = getString(R.string.settings_shield_toggle_on)
             screenShieldBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
             screenShieldBtn.setTextColor(p.onPrimaryContainer)
         } else {
-            screenShieldBtn.text = "Cover NSFW cards & 18+ toggles · Off"
+            screenShieldBtn.text = getString(R.string.settings_shield_toggle_off)
             screenShieldBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
             screenShieldBtn.setTextColor(p.onSurfaceVariant)
         }
@@ -466,46 +465,34 @@ class SettingsActivity : Activity() {
     private fun renderKeywordCount() {
         val count = SetupPrefs.getPersonalKeywords(this).size
         keywordCountView.text = when (count) {
-            0 -> "0 hidden words saved"
-            1 -> "1 hidden word saved (kept hidden)"
-            else -> "$count hidden words saved (kept hidden)"
+            0 -> getString(R.string.settings_kw_count_zero)
+            1 -> getString(R.string.settings_kw_count_one)
+            else -> getString(R.string.settings_kw_count_many, count)
         }
     }
 
-    private fun openAccessibilitySettings() {
-        Toast.makeText(
-            this,
-            "Select Blocker Screen Shield. On Android 13+, tap App Info ⋮ > Allow restricted settings first if greyed out.",
-            Toast.LENGTH_LONG
-        ).show()
-        try {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        } catch (_: Exception) {
-            Toast.makeText(this, "Open Android Settings > Accessibility.", Toast.LENGTH_SHORT).show()
-        }
+    private fun openAccessibilityDisclosure() {
+        startActivity(Intent(this, AccessibilityDisclosureActivity::class.java))
     }
 
     private fun showMorpheGuideDialog() {
         val dp12 = UiStyle.dp(this, 12f)
         val dp16 = UiStyle.dp(this, 16f)
         val titleView = TextView(this).apply {
-            text = "Patch Reddit externally (Morphe)"
+            text = getString(R.string.settings_morphe_dialog_title)
             textSize = 20f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val bodyView = TextView(this).apply {
-            text = "Blocker never ships or modifies third-party APKs itself. For stronger Reddit protection:\n\n" +
-                "1. Install Morphe Manager and load a verified .mpp patch bundle that targets com.reddit.frontpage to remove the 18+ / NSFW settings toggle.\n\n" +
-                "2. Patch an official stock Reddit APK externally and replace Reddit with the patched build.\n\n" +
-                "3. Keep Screen Shield + Family DNS enabled in Blocker so browser links and unpatched toggles stay covered."
+            text = getString(R.string.settings_morphe_dialog_body)
             textSize = 14f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.35f)
             setPadding(0, dp12 / 2, 0, dp16)
         }
         val holder = arrayOfNulls<AlertDialog>(1)
-        val closeBtn = UiStyle.button(this, "Got it", p.primary, p.onPrimary, radiusDp = 22f, heightDp = 46f).apply {
+        val closeBtn = UiStyle.button(this, getString(R.string.settings_got_it), p.primary, p.onPrimary, radiusDp = 22f, heightDp = 46f).apply {
             setOnClickListener { holder[0]?.dismiss() }
         }
         val card = UiStyle.card(this, p.surfaceContainerHigh, radiusDp = 28f, paddingDp = 24f).apply {
@@ -530,7 +517,7 @@ class SettingsActivity : Activity() {
             val stroke = if (active) null else p.outline
             val btn = UiStyle.button(
                 context = this,
-                label = if (active) "Selected · $label" else label,
+                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
                 fillColor = fill,
                 textColor = fg,
                 radiusDp = 18f,
@@ -542,7 +529,7 @@ class SettingsActivity : Activity() {
                     val next = SetupPrefs.getSelectedLanguages(this@SettingsActivity).toMutableSet()
                     if (code in next) {
                         if (next.size == 1) {
-                            Toast.makeText(this@SettingsActivity, "Keep at least one language selected.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@SettingsActivity, getString(R.string.settings_languages_min), Toast.LENGTH_SHORT).show()
                             return@setOnClickListener
                         }
                         next.remove(code)
@@ -566,11 +553,11 @@ class SettingsActivity : Activity() {
     private fun renderQuranToggle() {
         val enabled = SetupPrefs.isQuranArabicDefault(this)
         if (enabled) {
-            quranArabicBtn.text = "Arabic Quran + translation below · On"
+            quranArabicBtn.text = getString(R.string.settings_quran_on)
             quranArabicBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
             quranArabicBtn.setTextColor(p.onPrimaryContainer)
         } else {
-            quranArabicBtn.text = "Arabic Quran + translation below · Off"
+            quranArabicBtn.text = getString(R.string.settings_quran_off)
             quranArabicBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
             quranArabicBtn.setTextColor(p.onSurfaceVariant)
         }
@@ -587,7 +574,7 @@ class SettingsActivity : Activity() {
             val stroke = if (active) null else p.outline
             val btn = UiStyle.button(
                 context = this,
-                label = if (active) "Selected · $label" else label,
+                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
                 fillColor = fill,
                 textColor = fg,
                 radiusDp = 18f,
@@ -599,7 +586,7 @@ class SettingsActivity : Activity() {
                     val next = SetupPrefs.getSelectedCategories(this@SettingsActivity).toMutableSet()
                     if (key in next) {
                         if (next.size == 1) {
-                            Toast.makeText(this@SettingsActivity, "Keep at least one reading source selected.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@SettingsActivity, getString(R.string.settings_reading_min), Toast.LENGTH_SHORT).show()
                             return@setOnClickListener
                         }
                         next.remove(key)
@@ -623,11 +610,11 @@ class SettingsActivity : Activity() {
     private fun renderGameToggle() {
         val enabled = SetupPrefs.isGameEnabled(this)
         if (enabled) {
-            gameToggleBtn.text = "Quick game on block screen · On"
+            gameToggleBtn.text = getString(R.string.settings_game_on)
             gameToggleBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
             gameToggleBtn.setTextColor(p.onPrimaryContainer)
         } else {
-            gameToggleBtn.text = "Quick game on block screen · Off"
+            gameToggleBtn.text = getString(R.string.settings_game_off)
             gameToggleBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
             gameToggleBtn.setTextColor(p.onSurfaceVariant)
         }

@@ -41,7 +41,8 @@ class ProtectionPolicyTest {
         assertTrue(ProtectionPolicy.isProtectedPackage("com.google.android.apps.messaging"))
         assertTrue(ProtectionPolicy.isProtectedPackage("com.google.android.apps.healthdata"))
         assertTrue(ProtectionPolicy.isProtectedPackage("com.sec.android.app.shealth"))
-        assertTrue(ProtectionPolicy.isProtectedPackage("com.example.blocker"))
+        assertTrue(ProtectionPolicy.isProtectedPackage("io.github.h1177111.blockerolli"))
+        assertTrue(ProtectionPolicy.isProtectedPackage("com.example.blocker", ownPackageName = "com.example.blocker"))
 
         // Substring traps must NOT be marked protected
         assertFalse(ProtectionPolicy.isProtectedPackage("com.example.dialergame"))
@@ -380,5 +381,80 @@ class ProtectionPolicyTest {
         // Non-UDP or non-DNS IPv6 packets are ignored
         val nonDns = req.copyOf().also { it[43] = 80 }
         assertNull(ProtectionPolicy.parseIpv6UdpDnsPacket(nonDns))
+    }
+
+    @Test
+    fun accessibilityGuardSkipsPasswordAndPinFieldsBeforeEvaluatingText() {
+        // Password inputType constants from android.text.InputType:
+        // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_PASSWORD = 1 | 0x80 = 0x81
+        // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_VISIBLE_PASSWORD = 1 | 0x90 = 0x91
+        // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_WEB_PASSWORD = 1 | 0xE0 = 0xE1
+        // TYPE_CLASS_NUMBER | TYPE_NUMBER_VARIATION_PASSWORD = 2 | 0x10 = 0x12
+        assertTrue(ContentGuardPolicy.isPasswordInputType(0x81))
+        assertTrue(ContentGuardPolicy.isPasswordInputType(0x91))
+        assertTrue(ContentGuardPolicy.isPasswordInputType(0xE1))
+        assertTrue(ContentGuardPolicy.isPasswordInputType(0x12))
+
+        // Regular text / URI fields are NOT password fields
+        assertFalse(ContentGuardPolicy.isPasswordInputType(0))
+        assertFalse(ContentGuardPolicy.isPasswordInputType(0x01))
+        assertFalse(ContentGuardPolicy.isPasswordInputType(0x11)) // TYPE_TEXT_VARIATION_URI
+
+        // Even if text in a password field matches a personal keyword or adult word, evaluateNode returns NONE
+        assertEquals(
+            GuardActionType.NONE,
+            ContentGuardPolicy.evaluateNode(
+                packageName = "com.android.chrome",
+                rawText = "nsfw-secret-passphrase",
+                isPassword = true,
+                inputType = 0x01,
+                personalKeywords = setOf("nsfw")
+            ).action
+        )
+        assertEquals(
+            GuardActionType.NONE,
+            ContentGuardPolicy.evaluateNode(
+                packageName = "com.android.chrome",
+                rawText = "nsfw-secret-passphrase",
+                isPassword = false,
+                inputType = 0xE1,
+                personalKeywords = setOf("nsfw")
+            ).action
+        )
+
+        // Regular browser field still triggers REDIRECT_BLOCK
+        assertEquals(
+            GuardActionType.REDIRECT_BLOCK,
+            ContentGuardPolicy.evaluateNode(
+                packageName = "com.android.chrome",
+                rawText = "https://example.com/porn",
+                isPassword = false,
+                inputType = 0x11,
+                personalKeywords = emptySet()
+            ).action
+        )
+    }
+
+    @Test
+    fun bundledPassagesAreFreeAndGplCompatible() {
+        val candidates = listOf(
+            java.io.File("src/main/assets/passages.json"),
+            java.io.File("app/src/main/assets/passages.json")
+        )
+        val passagesFile = candidates.firstOrNull { it.isFile }
+            ?: error("Could not locate passages.json from working directory")
+        val content = passagesFile.readText()
+        val licenseMatches = Regex("\"license\"\\s*:\\s*\"([^\"]+)\"").findAll(content).toList()
+        val sourceMatches = Regex("\"source\"\\s*:\\s*\"([^\"]+)\"").findAll(content).toList()
+        assertTrue(licenseMatches.size >= 50)
+        assertEquals(sourceMatches.size, licenseMatches.size)
+        for (match in licenseMatches) {
+            val lic = match.groupValues[1]
+            assertFalse("Disallowed non-commercial/ND license: $lic", lic.contains("NC") || lic.contains("ND"))
+            assertTrue(
+                "License must be Public Domain, CC BY, CC BY-SA, or GPL-3.0: $lic",
+                lic.contains("Public Domain") || lic.contains("CC BY 3.0") || lic.contains("CC BY-SA 4.0") || lic.contains("GPL-3.0")
+            )
+        }
     }
 }

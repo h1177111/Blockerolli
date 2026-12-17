@@ -40,14 +40,14 @@ class BlockActivity : Activity() {
     private val delayTick = object : Runnable {
         override fun run() {
             if (secondsLeft > 0) {
-                delayButton.text = "Wait ${secondsLeft}s to continue"
+                delayButton.text = getString(R.string.block_wait_seconds, secondsLeft)
                 delayButton.isEnabled = false
                 delayButton.background = UiStyle.roundedBg(p.surfaceContainerHigh, 26f, this@BlockActivity, p.outline)
                 delayButton.setTextColor(p.onSurfaceVariant)
                 secondsLeft--
                 handler.postDelayed(this, 1000L)
             } else {
-                delayButton.text = "Continue for 10 minutes"
+                delayButton.text = getString(R.string.block_continue_10m)
                 delayButton.isEnabled = true
                 delayButton.background = UiStyle.rippleBg(p.primary, (p.onPrimary and 0x33FFFFFF), 26f, this@BlockActivity)
                 delayButton.setTextColor(p.onPrimary)
@@ -60,26 +60,26 @@ class BlockActivity : Activity() {
         p = UiStyle.palette(this)
         UiStyle.applyWindowChrome(this, p)
 
-        headingBadge = UiStyle.statusBadge(this, "Take a moment", p.tertiaryContainer, p.onTertiaryContainer)
+        headingBadge = UiStyle.statusBadge(this, getString(R.string.block_take_moment), p.tertiaryContainer, p.onTertiaryContainer)
 
         val dp6 = UiStyle.dp(this, 6f)
         val dp10 = UiStyle.dp(this, 10f)
         val dp16 = UiStyle.dp(this, 16f)
         val dp20 = UiStyle.dp(this, 20f)
 
-        tabPassages = UiStyle.chipButton(this, "Passages", p.primaryContainer, p.onPrimaryContainer).apply {
+        tabPassages = UiStyle.chipButton(this, getString(R.string.block_tab_passages), p.primaryContainer, p.onPrimaryContainer).apply {
             setOnClickListener { selectTab(0) }
         }
-        tabStories = UiStyle.chipButton(this, "Stories", p.surfaceContainerHigh, p.onSurfaceVariant, p.outline).apply {
+        tabStories = UiStyle.chipButton(this, getString(R.string.block_tab_stories), p.surfaceContainerHigh, p.onSurfaceVariant, p.outline).apply {
             setOnClickListener { selectTab(1) }
         }
-        tabGames = UiStyle.chipButton(this, "Games", p.surfaceContainerHigh, p.onSurfaceVariant, p.outline).apply {
+        tabGames = UiStyle.chipButton(this, getString(R.string.block_tab_games), p.surfaceContainerHigh, p.onSurfaceVariant, p.outline).apply {
             setOnClickListener { selectTab(2) }
         }
         val optionTabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(tabPassages, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp6 })
-            addView(tabStories, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp6 })
+            addView(tabPassages, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp6 })
+            addView(tabStories, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp6 })
             addView(tabGames, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
 
@@ -102,7 +102,7 @@ class BlockActivity : Activity() {
             setTextColor(p.onSurfaceVariant)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
-        nextContentBtn = UiStyle.button(this, "Another passage", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
+        nextContentBtn = UiStyle.button(this, getString(R.string.block_next_passage), p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
             setOnClickListener { refreshReading() }
         }
 
@@ -117,17 +117,17 @@ class BlockActivity : Activity() {
             visibility = View.GONE
         }
 
-        delayButton = UiStyle.button(this, "Wait", p.surfaceContainerHigh, p.onSurfaceVariant).apply {
+        delayButton = UiStyle.button(this, "", p.surfaceContainerHigh, p.onSurfaceVariant).apply {
             visibility = View.GONE
             setOnClickListener { continueToDelayedApp() }
         }
-        val openApp = UiStyle.button(this, "Open Blocker", p.surfaceContainerHigh, p.onSurface, strokeColor = p.outline).apply {
+        val openApp = UiStyle.button(this, getString(R.string.block_open_app), p.surfaceContainerHigh, p.onSurface, strokeColor = p.outline).apply {
             setOnClickListener {
                 startActivity(Intent(this@BlockActivity, MainActivity::class.java))
                 finish()
             }
         }
-        val close = UiStyle.button(this, "Go home", p.primary, p.onPrimary).apply {
+        val close = UiStyle.button(this, getString(R.string.block_go_home), p.primary, p.onPrimary).apply {
             setOnClickListener {
                 startActivity(
                     Intent(Intent.ACTION_MAIN)
@@ -140,7 +140,6 @@ class BlockActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp20, UiStyle.dp(this@BlockActivity, 44f), dp20, dp20)
             addView(headingBadge, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(optionTabs, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
@@ -149,6 +148,7 @@ class BlockActivity : Activity() {
             addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(openApp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp10 })
         }
+        UiStyle.applyEdgeToEdgeInsets(root)
         setContentView(ScrollView(this).apply {
             setBackgroundColor(p.surface)
             addView(root)
@@ -179,7 +179,7 @@ class BlockActivity : Activity() {
         } else {
             gameView.visibility = View.GONE
             heroCard.visibility = View.VISIBLE
-            nextContentBtn.text = if (tab == 1) "Another story" else "Another passage"
+            nextContentBtn.text = getString(if (tab == 1) R.string.block_next_story else R.string.block_next_passage)
             refreshReading()
         }
     }
@@ -209,10 +209,10 @@ class BlockActivity : Activity() {
         val isDelay = intent?.getBooleanExtra(EXTRA_DELAY_MODE, false) == true
 
         headingBadge.text = when {
-            isDelay && pkg.isNotEmpty() -> "Pause · ${AppRules.labelForPackage(this, pkg)}"
-            pkg.isNotEmpty() -> "Blocked · ${AppRules.labelForPackage(this, pkg)}"
-            host.isNotEmpty() -> "Blocked · $host"
-            else -> "Take a moment"
+            isDelay && pkg.isNotEmpty() -> getString(R.string.block_pause_app, AppRules.labelForPackage(this, pkg))
+            pkg.isNotEmpty() -> getString(R.string.block_blocked_target, AppRules.labelForPackage(this, pkg))
+            host.isNotEmpty() -> getString(R.string.block_blocked_target, host)
+            else -> getString(R.string.block_take_moment)
         }
 
         selectTab(0)

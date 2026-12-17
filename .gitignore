@@ -4,6 +4,9 @@ local.properties
 .idea/
 *.jks
 *.keystore
+*.p12
+*.pkcs12
+keystore.properties
 node_modules/
 dist/
 .env
@@ -11,3 +14,4 @@ dist/
 *.local
 .DS_Store
 public/assets/aistudio/
+

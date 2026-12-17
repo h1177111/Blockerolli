@@ -7,15 +7,16 @@ import android.view.ActionMode
 import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 
 object ChallengeDialog {
-    fun modeLabel(mode: AppMode): String = when (mode) {
-        AppMode.ALLOW -> "Allow"
-        AppMode.DELAY -> "Delay · 15s"
-        AppMode.BLOCK -> "Block"
+    fun modeLabel(context: Activity, mode: AppMode): String = when (mode) {
+        AppMode.ALLOW -> context.getString(R.string.mode_allow)
+        AppMode.DELAY -> context.getString(R.string.mode_delay)
+        AppMode.BLOCK -> context.getString(R.string.mode_block)
     }
 
     fun chooseAppMode(
@@ -33,7 +34,7 @@ object ChallengeDialog {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val subtitleView = TextView(activity).apply {
-            text = "Current rule: ${modeLabel(app.mode)} (Block > Delay > Allow)"
+            text = activity.getString(R.string.mode_subtitle, modeLabel(activity, app.mode))
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp16)
@@ -49,9 +50,9 @@ object ChallengeDialog {
             val isCurrent = candidate == app.mode
             val loosening = ProtectionPolicy.isLoosening(app.mode, candidate)
             val label = buildString {
-                append(modeLabel(candidate))
-                if (isCurrent) append(" · current")
-                else if (loosening) append(" · 50-char check")
+                append(modeLabel(activity, candidate))
+                if (isCurrent) append(activity.getString(R.string.mode_current_suffix))
+                else if (loosening) append(activity.getString(R.string.mode_check_suffix))
             }
             val (fill, fg, stroke) = when {
                 isCurrent && candidate == AppMode.BLOCK -> Triple(p.errorContainer, p.onErrorContainer, null)
@@ -73,13 +74,15 @@ object ChallengeDialog {
                     dialogHolder[0]?.dismiss()
                     if (candidate == app.mode) return@setOnClickListener
                     if (loosening) {
+                        val currentLabel = modeLabel(activity, app.mode)
+                        val nextLabel = modeLabel(activity, candidate)
                         confirm50CharCode(
                             activity = activity,
                             p = p,
-                            title = "Loosen rule for ${app.label}?",
-                            subtitle = "Type this 50-character code (no paste) to change from ${modeLabel(app.mode)} to ${modeLabel(candidate)}:",
-                            confirmLabel = "Change rule",
-                            cancelLabel = "Keep ${modeLabel(app.mode)}"
+                            title = activity.getString(R.string.mode_loosen_title, app.label),
+                            subtitle = activity.getString(R.string.mode_loosen_subtitle, currentLabel, nextLabel),
+                            confirmLabel = activity.getString(R.string.mode_loosen_confirm),
+                            cancelLabel = activity.getString(R.string.mode_loosen_cancel, currentLabel)
                         ) {
                             AppRules.setMode(activity, app.packageName, candidate)
                             onApplied(candidate)
@@ -144,6 +147,8 @@ object ChallengeDialog {
             textSize = 14f
             setTextColor(p.onSurface)
             typeface = Typeface.MONOSPACE
+            textDirection = View.TEXT_DIRECTION_LTR
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             setLineSpacing(0f, 1.35f)
             setPadding(dp16, dp12, dp16, dp12)
             background = UiStyle.roundedBg(p.surface, 16f, activity, p.outline)
@@ -151,10 +156,11 @@ object ChallengeDialog {
             customSelectionActionModeCallback = noMenu
         }
         val input = NoPasteEditText(activity).apply {
-            hint = "Type 50-character code (paste disabled)"
+            hint = activity.getString(R.string.challenge_input_hint)
             setHintTextColor(p.onSurfaceVariant and 0x99FFFFFF.toInt())
             setTextColor(p.onSurface)
             textSize = 15f
+            textDirection = View.TEXT_DIRECTION_LTR
             minHeight = UiStyle.dp(activity, 52f)
             setPadding(dp16, dp12, dp16, dp12)
             background = UiStyle.roundedBg(p.surfaceContainerHigh, 16f, activity, p.outline)
@@ -178,7 +184,7 @@ object ChallengeDialog {
                 if (input.text.toString() == code) {
                     onVerified()
                 } else {
-                    Toast.makeText(activity, "Doesn't match. No change made.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, activity.getString(R.string.challenge_mismatch), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -187,7 +193,7 @@ object ChallengeDialog {
             gravity = Gravity.END
             addView(confirmBtn)
             addView(cancelBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                leftMargin = dp12
+                marginStart = dp12
             })
         }
 

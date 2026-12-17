@@ -1,0 +1,91 @@
+<resources>
+    <string name="app_name">Blockerolli</string>
+    <string name="screen_shield_service_label">Blockerolli اسکرین شیلڈ</string>
+    <string name="accessibility_service_description">حساس یا 18+ پوسٹس اور ٹوگلز کو ڈھانپنے کے لیے آپ کے آلے پر مقامی طور پر معاون سوشل اور براؤزر اسکرینز کو اسکین کرتا ہے۔ پاس ورڈ فیلڈز، کالز، رابطے، پیغامات اور ہیلتھ ایپس نظرانداز کر دی جاتی ہیں، اور کوئی ڈیٹا محفوظ یا ارسال نہیں کیا جاتا۔</string>
+
+    <string name="notification_channel_name">Blockerolli تحفظ</string>
+    <string name="notification_channel_description">مقامی DNS فلٹرنگ اور ایپ بلاک/تاخیر کے اصولوں کو قابلِ اعتماد طریقے سے چلاتا ہے۔</string>
+    <string name="vpn_notification_title">Blockerolli تحفظ فعال ہے</string>
+    <string name="vpn_notification_text">مقامی DNS فلٹرنگ اور ایپ اصول چل رہے ہیں۔</string>
+    <string name="app_guard_notification_title">ایپ گارڈ فعال ہے</string>
+    <string name="app_guard_notification_text">VPN بند ہونے پر بھی ایپ بلاک اور تاخیر کے اصول چل رہے ہیں۔</string>
+
+    <string name="disclosure_badge">ایکسیسبیلٹی وضاحت</string>
+    <string name="disclosure_title">اسکرین شیلڈ کیسے کام کرتا ہے</string>
+    <string name="disclosure_intro">اسکرین شیلڈ صرف آپ کے آن کرنے پر اینڈرائیڈ ایکسیسبیلٹی استعمال کرتا ہے۔ سب کچھ آپ کے فون پر رہتا ہے—کوئی اسکرین متن محفوظ یا ارسال نہیں ہوتا۔</string>
+    <string name="disclosure_reads_heading">یہ اسکرین پر کیا پڑھتا ہے</string>
+    <string name="disclosure_reads_body">X، Reddit اور معاون براؤزرز میں نمایاں لیبلز، کیپشنز اور لنکس تاکہ حساس پوسٹس اور 18+ ٹوگلز کو ڈھانپا جا سکے یا غیر مناسب صفحات کو روکا جا سکے۔</string>
+    <string name="disclosure_skips_heading">یہ ہمیشہ کیا چھوڑ دیتا ہے</string>
+    <string name="disclosure_skips_body">پاس ورڈ اور پن فیلڈز، ڈائلر اور ایمرجنسی ایپس، رابطے، SMS ایپس، صحت اور ہیلپ لائن ایپس اور طبی الفاظ کبھی اسکین یا بلاک نہیں ہوتے۔</string>
+    <string name="disclosure_local_heading">اختیاری کنٹرول</string>
+    <string name="disclosure_local_body">آپ سیٹنگز سے اسکرین شیلڈ کو کسی بھی وقت آن یا آف کر سکتے ہیں۔ اینڈرائیڈ ایکسیسبیلٹی سیٹنگز کھول کر آپ اس اجازت کو فعال یا بند کر سکتے ہیں۔</string>
+    <string name="disclosure_continue_btn">ایکسیسبیلٹی پر جائیں</string>
+    <string name="disclosure_later_btn">ابھی نہیں</string>
+    <string name="disclosure_toast_hint">Blockerolli اسکرین شیلڈ منتخب کریں۔ اگر اینڈرائیڈ 13+ پر مدھم ہو تو پہلے App Info سے restricted settings کی اجازت دیں۔</string>
+    <string name="disclosure_fallback_toast">اینڈرائیڈ سیٹنگز &gt; ایکسیسبیلٹی کھولیں۔</string>
+
+    <string name="status_protection_off">تحفظ بند ہے</string>
+    <string name="status_protection_active">تحفظ فعال ہے</string>
+    <string name="status_app_guard_active">ایپ گارڈ فعال ہے</string>
+    <string name="status_family_dns_app_guard">فیملی DNS · ایپ گارڈ آن</string>
+    <string name="status_family_dns">فیملی DNS · %1$s</string>
+    <string name="btn_turn_protection_on">تحفظ آن کریں</string>
+    <string name="btn_turn_protection_off">تحفظ بند کریں</string>
+
+    <string name="warning_battery_text">بیٹری آپٹیمائزیشن آن ہے۔ اینڈرائیڈ پسِ پردہ تحفظ روک سکتا ہے۔</string>
+    <string name="warning_battery_btn">غیر محدود بیٹری کی اجازت دیں</string>
+    <string name="warning_overlay_text">دوسری ایپس کے اوپر دکھانے کی اجازت دیں تاکہ بلاک ویب سائٹس فوراً Blockerolli پر آئیں۔</string>
+    <string name="warning_overlay_btn">فوری ری ڈائریکٹ کی اجازت دیں</string>
+    <string name="warning_usage_text">ایپس کھولتے وقت تاخیر یا بلاک لاگو کرنے کے لیے Usage access ضروری ہے۔</string>
+    <string name="warning_usage_btn">Usage access کی اجازت دیں</string>
+    <string name="warning_app_guard_text">ایپ بلاک/تاخیر رکا ہوا ہے کیونکہ VPN اور ایپ گارڈ دونوں بند ہیں۔</string>
+    <string name="warning_app_guard_btn">ایپ گارڈ شروع کریں</string>
+
+    <string name="allowlist_title">اجازت کی فہرست</string>
+    <string name="allowlist_subtitle">نئے ڈومینز کھلنے سے پہلے 5 منٹ انتظار کرتے ہیں</string>
+    <string name="allowlist_btn">اجازت کی درخواست کریں</string>
+    <string name="allowlist_empty">کوئی اجازت یافتہ ڈومین نہیں ہے۔</string>
+    <string name="allowlist_allowed">%1$s · اجازت یافتہ</string>
+    <string name="allowlist_remove">ہٹائیں</string>
+    <string name="allowlist_cancel">منسوخ کریں</string>
+
+    <string name="app_rules_title">ایپ کے اصول</string>
+    <string name="app_rules_subtitle">کالز، رابطے اور ہیلتھ ایپس ہمیشہ کھلی رہتی ہیں</string>
+    <string name="app_not_installed">%1$s · انسٹال نہیں</string>
+
+    <string name="btn_preview_block">بلاک صفحہ اور گیم دیکھیں</string>
+    <string name="btn_open_settings">سیٹنگز · زبانیں اور مطالعہ</string>
+
+    <string name="mode_allow">اجازت</string>
+    <string name="mode_delay">تاخیر · 15 سیکنڈ</string>
+    <string name="mode_block">بلاک</string>
+    <string name="challenge_input_hint">50 حروف کا کوڈ لکھیں (پیسٹ بند ہے)</string>
+    <string name="challenge_mismatch">کوڈ درست نہیں۔ کوئی تبدیلی نہیں کی گئی۔</string>
+
+    <string name="settings_title">سیٹنگز</string>
+    <string name="settings_done">مکمل</string>
+    <string name="settings_languages_title">زبانیں</string>
+    <string name="settings_quran_title">قرآن کی نمائش</string>
+    <string name="settings_reading_title">مطالعے کے ذرائع</string>
+    <string name="settings_game_title">بلاک اسکرین سرگرمی</string>
+    <string name="settings_got_it">سمجھ گیا</string>
+
+    <string name="setup_badge">سیٹ اپ</string>
+    <string name="setup_title">Blockerolli کو اپنے مطابق بنائیں</string>
+    <string name="setup_finish">سیٹ اپ مکمل کریں</string>
+
+    <string name="block_take_moment">ایک لمحہ ٹھہریں</string>
+    <string name="block_pause_app">توقف · %1$s</string>
+    <string name="block_blocked_target">بلاک · %1$s</string>
+    <string name="block_tab_passages">اقتباسات</string>
+    <string name="block_tab_stories">کہانیاں</string>
+    <string name="block_tab_games">کھیل</string>
+    <string name="block_next_passage">اگلا اقتباس</string>
+    <string name="block_next_story">اگلی کہانی</string>
+    <string name="block_open_app">Blockerolli کھولیں</string>
+    <string name="block_go_home">ہوم پر جائیں</string>
+
+    <string name="shield_covered_title">Blockerolli سے ڈھانپا گیا</string>
+    <string name="shield_go_back">واپس جائیں</string>
+    <string name="shield_dismiss">ہٹائیں</string>
+</resources>

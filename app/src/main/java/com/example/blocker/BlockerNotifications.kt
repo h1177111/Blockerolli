@@ -19,10 +19,10 @@ object BlockerNotifications {
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Blocker protection",
+            context.getString(R.string.notification_channel_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Keeps local DNS filtering and app block/delay rules running reliably."
+            description = context.getString(R.string.notification_channel_description)
             setShowBadge(false)
         }
         nm.createNotificationChannel(channel)

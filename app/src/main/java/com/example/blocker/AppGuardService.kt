@@ -22,8 +22,8 @@ class AppGuardService : Service() {
             BlockerNotifications.APP_GUARD_NOTIFICATION_ID,
             BlockerNotifications.buildServiceNotification(
                 this,
-                "App Guard active",
-                "Delay & block app rules are running while VPN is off."
+                getString(R.string.app_guard_notification_title),
+                getString(R.string.app_guard_notification_text)
             )
         )
         if (BlockVpnService.isRunning || !AppRules.hasRestrictedApps(this) || !AppRules.hasUsageAccess(this)) {

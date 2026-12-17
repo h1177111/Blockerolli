@@ -1,0 +1,187 @@
+<resources>
+    <string name="app_name">Blockerolli</string>
+    <string name="screen_shield_service_label">درع الشاشة Blockerolli</string>
+    <string name="accessibility_service_description">يفحص تطبيقات التواصل والمتصفحات المدعومة محليًا على جهازك لتغطية البطاقات الحساسة وخيارات +18 دون إغلاق التطبيق بالكامل. يتم تخطي حقول كلمات المرور والمكالمات وجهات الاتصال والرسائل وتطبيقات الصحة، ولا يُحفظ أو يُرسل أي شيء.</string>
+
+    <string name="notification_channel_name">حماية Blockerolli</string>
+    <string name="notification_channel_description">يحافظ على استقرار التصفية المحلية لـ DNS وقواعد حظر التطبيقات وتأخيرها.</string>
+    <string name="vpn_notification_title">حماية Blockerolli نشطة</string>
+    <string name="vpn_notification_text">التصفية المحلية لـ DNS وقواعد التطبيقات قيد التشغيل.</string>
+    <string name="app_guard_notification_title">حارس التطبيقات نشط</string>
+    <string name="app_guard_notification_text">تعمل قواعد الحظر والتأخير للتطبيقات أثناء إيقاف الـ VPN.</string>
+
+    <string name="disclosure_badge">إفصاح إمكانية الوصول</string>
+    <string name="disclosure_title">كيف يعمل درع الشاشة</string>
+    <string name="disclosure_intro">يستخدم درع الشاشة خدمة إمكانية الوصول فقط عند تشغيلها. يبقى كل شيء على جهازك ولا يتم تسجيل أو تخزين أو إرسال أي نص من الشاشة.</string>
+    <string name="disclosure_reads_heading">ما يقرأه على الشاشة</string>
+    <string name="disclosure_reads_body">العناوين والنصوص والروابط الظاهرة داخل X وReddit والمتصفحات المدعومة لتغطية المنشورات الحساسة، إخفاء البطاقات غير اللائقة، قفل خيارات +18، أو إعادة توجيه الصفحات المخالفة.</string>
+    <string name="disclosure_skips_heading">ما يتخطاه دائمًا</string>
+    <string name="disclosure_skips_body">يتم تخطي حقول كلمات المرور وأرقام التعريف، وتطبيقات الاتصال والطوارئ، وجهات الاتصال، والرسائل النصية، وتطبيقات الصحة والدعم الطبي، ولا تُحظر أبدًا.</string>
+    <string name="disclosure_local_heading">مفتاح تحكم اختياري</string>
+    <string name="disclosure_local_body">يمكنك إيقاف درع الشاشة أو تشغيله من الإعدادات في أي وقت. فتح إعدادات إمكانية الوصول يتيح لك منح الإذن أو إلغاءه.</string>
+    <string name="disclosure_continue_btn">المتابعة إلى إمكانية الوصول</string>
+    <string name="disclosure_later_btn">ليس الآن</string>
+    <string name="disclosure_toast_hint">اختر درع الشاشة Blockerolli. في أندرويد 13 وما فوق، افتح معلومات التطبيق واختر السماح بالإعدادات المقيدة أولاً إذا كان الخيار باهتًا.</string>
+    <string name="disclosure_fallback_toast">افتح إعدادات أندرويد &gt; إمكانية الوصول.</string>
+
+    <string name="status_protection_off">الحماية متوقفة</string>
+    <string name="status_protection_active">الحماية نشطة</string>
+    <string name="status_app_guard_active">حارس التطبيقات نشط</string>
+    <string name="status_family_dns_app_guard">DNS العائلي · حارس التطبيقات نشط</string>
+    <string name="status_family_dns">DNS العائلي · %1$s</string>
+    <string name="btn_turn_protection_on">تشغيل الحماية</string>
+    <string name="btn_turn_protection_off">إيقاف الحماية</string>
+
+    <string name="warning_battery_text">تحسين البطارية مفعّل. قد يوقف أندرويد الحماية في الخلفية.</string>
+    <string name="warning_battery_btn">السماح باستخدام غير مقيد للبطارية</string>
+    <string name="warning_overlay_text">اسمح بالظهور فوق التطبيقات الأخرى لتحويل المواقع المحجوبة فورًا إلى Blockerolli.</string>
+    <string name="warning_overlay_btn">السماح بالتحويل الفوري</string>
+    <string name="warning_usage_text">مطلوب إذن الوصول إلى الاستخدام لتطبيق التأخير أو الحظر عند فتح التطبيقات.</string>
+    <string name="warning_usage_btn">السماح بالوصول إلى الاستخدام</string>
+    <string name="warning_app_guard_text">تم إيقاف حظر/تأخير التطبيقات مؤقتًا لأن VPN وحارس التطبيقات متوقفان.</string>
+    <string name="warning_app_guard_btn">تشغيل حارس التطبيقات</string>
+
+    <string name="allowlist_title">قائمة السماح</string>
+    <string name="allowlist_subtitle">تنتظر النطاقات الجديدة 5 دقائق قبل فتحها</string>
+    <string name="allowlist_btn">طلب السماح</string>
+    <string name="allowlist_empty">لا توجد نطاقات مسموح بها.</string>
+    <string name="allowlist_allowed">%1$s · مسموح</string>
+    <string name="allowlist_remove">إزالة</string>
+    <string name="allowlist_cancel">إلغاء</string>
+    <string name="allowlist_invalid">أدخل نطاقًا صحيحًا مثل example.com</string>
+    <string name="allowlist_always_allowed">%1$s مسموح به دائمًا.</string>
+    <string name="allowlist_already_allowed">%1$s مسموح به بالفعل.</string>
+    <string name="allowlist_already_unlocking">%1$s قيد الانتظار للفتح بالفعل.</string>
+    <string name="allowlist_confirm_title">السماح لـ %1$s؟</string>
+    <string name="allowlist_confirm_subtitle">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لبدء مؤقت 5 دقائق لـ %1$s:</string>
+    <string name="allowlist_confirm_yes">طلب السماح</string>
+    <string name="allowlist_confirm_no">إبقاء الحجب</string>
+    <string name="allowlist_unlocked_in">سيُفتح %1$s خلال 5 دقائق.</string>
+
+    <string name="app_rules_title">قواعد التطبيقات</string>
+    <string name="app_rules_subtitle">تبقى المكالمات وجهات الاتصال وتطبيقات الصحة مسموحة دائمًا</string>
+    <string name="app_not_installed">%1$s · غير مثبّت</string>
+
+    <string name="btn_preview_block">معاينة صفحة الحجب واللعبة</string>
+    <string name="btn_open_settings">الإعدادات · اللغات والقراءة</string>
+
+    <string name="family_dns_title">DNS العائلي نشط بالفعل</string>
+    <string name="family_dns_private_body">يستخدم هذا الجهاز حاليًا Private DNS: %1$s. إبقاء VPN متوقفًا يتجنب تمرير DNS مرتين.</string>
+    <string name="family_dns_network_body">تستخدم هذه الشبكة حاليًا Cloudflare Family DNS (%1$s). إبقاء VPN متوقفًا يتجنب التوجيه المزدوج.</string>
+    <string name="family_dns_keep_off">إبقاء VPN متوقفًا</string>
+    <string name="family_dns_run_anyway">تشغيل الحاجب المحلي على أي حال</string>
+
+    <string name="stop_confirm_title">هل هذا مجرد اندفاع مؤقت؟</string>
+    <string name="stop_confirm_subtitle">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف الحماية:</string>
+    <string name="stop_confirm_yes">إيقاف</string>
+    <string name="stop_confirm_no">إبقاء الحماية</string>
+
+    <string name="mode_allow">سماح</string>
+    <string name="mode_delay">تأخير · 15ث</string>
+    <string name="mode_block">حظر</string>
+    <string name="mode_current_suffix"> · الحالي</string>
+    <string name="mode_check_suffix"> · رمز 50 حرفًا</string>
+    <string name="mode_subtitle">القاعدة الحالية: %1$s (حظر &gt; تأخير &gt; سماح)</string>
+    <string name="mode_loosen_title">تخفيف القاعدة لـ %1$s؟</string>
+    <string name="mode_loosen_subtitle">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) للتغيير من %1$s إلى %2$s:</string>
+    <string name="mode_loosen_confirm">تغيير القاعدة</string>
+    <string name="mode_loosen_cancel">إبقاء %1$s</string>
+    <string name="challenge_input_hint">اكتب الرمز المكون من 50 حرفًا (اللصق معطل)</string>
+    <string name="challenge_mismatch">غير مطابق. لم يتم إجراء أي تغيير.</string>
+
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_done">تم</string>
+    <string name="settings_safesearch_title">البحث الآمن</string>
+    <string name="settings_safesearch_sub">فرض البحث الآمن الصارم على Google وBing وDuckDuckGo عبر DNS. يظل YouTube دون تعديل.</string>
+    <string name="settings_safesearch_on">البحث الآمن (Google, Bing, DuckDuckGo) · مفعّل</string>
+    <string name="settings_safesearch_off">البحث الآمن (Google, Bing, DuckDuckGo) · متوقف</string>
+    <string name="settings_safesearch_loosen_title">إيقاف البحث الآمن؟</string>
+    <string name="settings_safesearch_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف البحث الآمن:</string>
+    <string name="settings_keep_on">إبقاء التشغيل</string>
+
+    <string name="settings_shield_title">درع الشاشة (إمكانية الوصول)</string>
+    <string name="settings_shield_sub">يغطي المنشورات الحساسة والبطاقات غير اللائقة وخيارات +18 في X وReddit والمتصفحات دون إغلاق التطبيق.</string>
+    <string name="settings_accessibility_active">خدمة إمكانية الوصول · نشطة</string>
+    <string name="settings_accessibility_enable">مراجعة وتفعيل درع الشاشة</string>
+    <string name="settings_shield_toggle_on">تغطية البطاقات وخيارات +18 · مفعّل</string>
+    <string name="settings_shield_toggle_off">تغطية البطاقات وخيارات +18 · متوقف</string>
+    <string name="settings_shield_loosen_title">إيقاف درع الشاشة؟</string>
+    <string name="settings_shield_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف درع الشاشة:</string>
+    <string name="settings_shield_note">يتخطى حقول كلمات المرور ويقرأ النصوص الظاهرة فقط؛ لا يفحص الصور أو المقاطع غير المعنونة.</string>
+    <string name="settings_kw_title">كلمات مخفية شخصية (محفوظة محليًا)</string>
+    <string name="settings_kw_hint">اكتب كلمة (3 أحرف على الأقل)</string>
+    <string name="settings_kw_add">إضافة كلمة مخفية</string>
+    <string name="settings_kw_clear">مسح الكل</string>
+    <string name="settings_kw_saved">تم حفظ الكلمة على الجهاز.</string>
+    <string name="settings_kw_too_short">أدخل 3 أحرف على الأقل.</string>
+    <string name="settings_kw_cleared">تم مسح الكلمات المخفية.</string>
+    <string name="settings_kw_clear_title">مسح الكلمات المخفية؟</string>
+    <string name="settings_kw_clear_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لمسح %1$d كلمات محفوظة:</string>
+    <string name="settings_kw_clear_yes">مسح</string>
+    <string name="settings_kw_clear_no">الإبقاء عليها</string>
+    <string name="settings_kw_count_zero">0 كلمات مخفية محفوظة</string>
+    <string name="settings_kw_count_one">كلمة مخفية واحدة محفوظة (مخفية)</string>
+    <string name="settings_kw_count_many">%1$d كلمات مخفية محفوظة (مخفية)</string>
+
+    <string name="settings_morphe_title">حماية إضافية · Reddit (Morphe)</string>
+    <string name="settings_morphe_sub">خطوة اختيارية خارجية لإزالة خيار +18 في تطبيق Reddit باستخدام تصحيحات Morphe.</string>
+    <string name="settings_morphe_btn">دليل تصحيح Reddit عبر Morphe</string>
+    <string name="settings_got_it">حسنًا</string>
+
+    <string name="settings_languages_title">اللغات</string>
+    <string name="settings_languages_sub">اختر اللغات التي تظهر في الشاشة الرئيسية وشاشة الحجب</string>
+    <string name="settings_languages_min">أبقِ لغة واحدة محددة على الأقل.</string>
+    <string name="settings_selected_prefix">محدد · %1$s</string>
+
+    <string name="settings_quran_title">عرض القرآن</string>
+    <string name="settings_quran_sub">افتراضيًا تظهر الآيات بالعربية مع ترجمة أسفلها بخط أصغر وأهدأ.</string>
+    <string name="settings_quran_on">القرآن بالعربية + الترجمة أسفله · مفعّل</string>
+    <string name="settings_quran_off">القرآن بالعربية + الترجمة أسفله · متوقف</string>
+
+    <string name="settings_reading_title">مصادر القراءة</string>
+    <string name="settings_reading_sub">اختر ما يظهر عند حجب المواقع أو التطبيقات</string>
+    <string name="settings_reading_min">أبقِ مصدر قراءة واحدًا محددًا على الأقل.</string>
+
+    <string name="settings_game_title">نشاط شاشة الحجب</string>
+    <string name="settings_game_sub">إبقاء الألعاب الهادئة السريعة متاحة في صفحات الحجب</string>
+    <string name="settings_game_on">الألعاب السريعة في شاشة الحجب · مفعّل</string>
+    <string name="settings_game_off">الألعاب السريعة في شاشة الحجب · متوقف</string>
+
+    <string name="settings_privacy_title">الخصوصية والإعداد</string>
+    <string name="settings_privacy_sub">تبقى جميع القواعد والقوائم والكلمات والمقتطفات على هاتفك ولا يُرسل شيء خارجه.</string>
+    <string name="settings_setup_btn">فتح الإعداد والأذونات</string>
+
+    <string name="setup_badge">الإعداد</string>
+    <string name="setup_title">خصّص Blockerolli</string>
+    <string name="setup_sub">اختر ما يظهر عند الحجب وجهّز الحماية في الخلفية.</string>
+    <string name="setup_finish">إنهاء الإعداد</string>
+
+    <string name="block_take_moment">تمهّل لحظة</string>
+    <string name="block_pause_app">تأخير · %1$s</string>
+    <string name="block_blocked_target">محجوب · %1$s</string>
+    <string name="block_tab_passages">مقتطفات</string>
+    <string name="block_tab_stories">قصص</string>
+    <string name="block_tab_games">ألعاب</string>
+    <string name="block_next_passage">مقتطف آخر</string>
+    <string name="block_next_story">قصة أخرى</string>
+    <string name="block_wait_seconds">انتظر %1$dث للمتابعة</string>
+    <string name="block_continue_10m">المتابعة لمدة 10 دقائق</string>
+    <string name="block_open_app">فتح Blockerolli</string>
+    <string name="block_go_home">العودة للرئيسية</string>
+
+    <string name="game_new">لعبة جديدة</string>
+    <string name="game_memory">تطابق الذاكرة</string>
+    <string name="game_tic">إكس أو</string>
+    <string name="game_memory_solved">تم الحل في %1$d خطوة</string>
+    <string name="game_memory_status">تطابق الذاكرة · %1$d / 8 أزواج · %2$d خطوة</string>
+    <string name="game_tic_turn">دورك (X)</string>
+    <string name="game_tic_won">لقد فزت!</string>
+    <string name="game_tic_cpu_won">فاز O — حاول مجددًا</string>
+    <string name="game_tic_draw">تعادل</string>
+
+    <string name="shield_covered_title">تمت التغطية بواسطة Blockerolli</string>
+    <string name="shield_locked_sub">تم قفل إعداد المحتوى الحساس لحماية اختيارك.</string>
+    <string name="shield_scroll_sub">مرّر لتجاوز البطاقة أو افتح Blockerolli لقراءة مقتطف أو لعبة.</string>
+    <string name="shield_go_back">رجوع</string>
+    <string name="shield_dismiss">إخفاء</string>
+</resources>
