@@ -1,11 +1,139 @@
 package com.example.blocker
 
+import java.io.BufferedReader
+import java.io.InputStream
+import java.io.InputStreamReader
 import java.net.InetAddress
 
 enum class AppMode(val strictness: Int) {
     ALLOW(0),
     DELAY(1),
     BLOCK(2)
+}
+
+enum class SlowUnlockDuration(val hours: Int) {
+    OFF(0),
+    HOURS_24(24),
+    HOURS_48(48);
+
+    companion object {
+        fun fromHours(hours: Int): SlowUnlockDuration = when (hours) {
+            24 -> HOURS_24
+            48 -> HOURS_48
+            else -> OFF
+        }
+    }
+}
+
+enum class SlowUnlockStatus {
+    DISABLED,
+    LOCKED,
+    WAITING,
+    READY,
+    EXPIRED
+}
+
+data class SlowUnlockState(
+    val duration: SlowUnlockDuration,
+    val status: SlowUnlockStatus,
+    val remainingWaitMillis: Long,
+    val remainingWindowMillis: Long
+)
+
+object SlowUnlockPolicy {
+    const val UNLOCK_WINDOW_MILLIS: Long = 2L * 3600_000L
+
+    fun cooldownMillis(duration: SlowUnlockDuration): Long =
+        duration.hours.toLong() * 3600_000L
+
+    fun isWeakeningDuration(current: SlowUnlockDuration, next: SlowUnlockDuration): Boolean =
+        next.hours < current.hours
+
+    fun evaluate(
+        duration: SlowUnlockDuration,
+        requestedAtMillis: Long,
+        nowMillis: Long
+    ): SlowUnlockState {
+        if (duration == SlowUnlockDuration.OFF) {
+            return SlowUnlockState(duration, SlowUnlockStatus.DISABLED, 0L, 0L)
+        }
+        if (requestedAtMillis <= 0L) {
+            return SlowUnlockState(duration, SlowUnlockStatus.LOCKED, 0L, 0L)
+        }
+        val cooldown = cooldownMillis(duration)
+        val readyAt = requestedAtMillis + cooldown
+        if (nowMillis < readyAt) {
+            val remaining = (readyAt - nowMillis).coerceIn(1L, cooldown)
+            return SlowUnlockState(duration, SlowUnlockStatus.WAITING, remaining, 0L)
+        }
+        val expiresAt = readyAt + UNLOCK_WINDOW_MILLIS
+        if (nowMillis < expiresAt) {
+            return SlowUnlockState(duration, SlowUnlockStatus.READY, 0L, expiresAt - nowMillis)
+        }
+        return SlowUnlockState(duration, SlowUnlockStatus.EXPIRED, 0L, 0L)
+    }
+
+    fun formatDurationExact(millis: Long): String {
+        val totalSeconds = ((millis.coerceAtLeast(0L) + 999L) / 1000L)
+        val hours = totalSeconds / 3600L
+        val minutes = (totalSeconds % 3600L) / 60L
+        val seconds = totalSeconds % 60L
+        return when {
+            hours > 0L -> "${hours}h ${minutes}m ${seconds}s"
+            minutes > 0L -> "${minutes}m ${seconds}s"
+            else -> "${seconds}s"
+        }
+    }
+}
+
+class HostBlockIndex(private val hosts: HashSet<String>) {
+    val size: Int get() = hosts.size
+
+    fun containsHostOrParent(rawHost: String): Boolean {
+        if (hosts.isEmpty()) return false
+        val h = ProtectionPolicy.normalizeHost(rawHost)
+        if (h.isEmpty() || ProtectionPolicy.isProtectedDomain(h)) return false
+        if (h in hosts) return true
+        var dot = h.indexOf('.')
+        while (dot >= 0 && dot + 1 < h.length) {
+            val parent = h.substring(dot + 1)
+            if ('.' in parent && parent in hosts) return true
+            dot = h.indexOf('.', dot + 1)
+        }
+        return false
+    }
+
+    companion object {
+        val EMPTY = HostBlockIndex(HashSet(0))
+
+        fun fromStream(input: InputStream, initialCapacity: Int = 85_000): HostBlockIndex {
+            val set = HashSet<String>(initialCapacity)
+            BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    val trimmed = line.trim()
+                    if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+                    val token = trimmed.substringBefore('#').trim()
+                    if (token.isEmpty()) continue
+                    val candidate = if (token.any { it.isWhitespace() }) {
+                        val parts = token.split(Regex("\\s+"))
+                        if (parts.size >= 2 && (parts[0] == "0.0.0.0" || parts[0] == "127.0.0.1" || parts[0] == "::" || parts[0] == "::1")) {
+                            parts[1]
+                        } else {
+                            continue
+                        }
+                    } else {
+                        token
+                    }
+                    val normalized = ProtectionPolicy.normalizeHost(candidate)
+                    if (normalized.isEmpty() || '.' !in normalized) continue
+                    if (normalized == "localhost.localdomain" || ProtectionPolicy.isProtectedDomain(normalized)) continue
+                    set.add(normalized)
+                }
+            }
+            return HostBlockIndex(set)
+        }
+    }
 }
 
 data class Passage(
@@ -146,13 +274,15 @@ object ProtectionPolicy {
     fun isDomainBlocked(
         host: String,
         blockedDomains: Set<String>,
-        allowedDomains: Set<String>
+        allowedDomains: Set<String>,
+        extraIndex: HostBlockIndex? = null
     ): Boolean {
         val h = normalizeHost(host)
         if (h.isEmpty()) return false
         if (isProtectedDomain(h)) return false
         if (allowedDomains.any { matchesDomainOrSuffix(h, it) }) return false
-        return blockedDomains.any { matchesDomainOrSuffix(h, it) }
+        if (blockedDomains.any { matchesDomainOrSuffix(h, it) }) return true
+        return extraIndex?.containsHostOrParent(h) == true
     }
 
     fun normalizeIp(raw: String): String? {

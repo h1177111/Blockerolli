@@ -24,6 +24,9 @@ class MainActivity : Activity() {
     private lateinit var passageTranslation: TextView
     private lateinit var passageSource: TextView
     private lateinit var protectionButton: Button
+    private lateinit var slowUnlockCard: LinearLayout
+    private lateinit var slowUnlockStatusView: TextView
+    private lateinit var slowUnlockCancelBtn: Button
     private lateinit var batteryWarning: LinearLayout
     private lateinit var overlayWarning: LinearLayout
     private lateinit var usageWarning: LinearLayout
@@ -38,6 +41,7 @@ class MainActivity : Activity() {
         override fun run() {
             renderAllowlist()
             renderProtectionState()
+            renderSlowUnlockCard()
             ticker.postDelayed(this, 1000L)
         }
     }
@@ -105,6 +109,36 @@ class MainActivity : Activity() {
             setOnClickListener {
                 if (BlockVpnService.isRunning) confirmStop() else start()
             }
+        }
+
+        // Slow Unlock Banner (shown when waiting or open)
+        slowUnlockStatusView = TextView(this).apply {
+            textSize = 14f
+            setTextColor(p.onSecondaryContainer)
+            setPadding(0, 0, 0, dp12)
+        }
+        slowUnlockCancelBtn = UiStyle.button(
+            this,
+            getString(R.string.slow_unlock_cancel),
+            p.surface,
+            p.onSurface,
+            radiusDp = 20f,
+            heightDp = 44f
+        ).apply {
+            setOnClickListener {
+                SlowUnlockManager.cancelUnlock(this@MainActivity)
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.slow_unlock_cancelled_toast),
+                    Toast.LENGTH_SHORT
+                ).show()
+                renderSlowUnlockCard()
+            }
+        }
+        slowUnlockCard = UiStyle.card(this, p.secondaryContainer, radiusDp = 24f, paddingDp = 18f).apply {
+            visibility = View.GONE
+            addView(slowUnlockStatusView)
+            addView(slowUnlockCancelBtn)
         }
 
         // Warnings
@@ -282,6 +316,18 @@ class MainActivity : Activity() {
                 )
             }
         }
+        val testExampleBtn = UiStyle.button(
+            this,
+            getString(R.string.btn_test_example),
+            p.surfaceContainerHigh,
+            p.onSurface,
+            radiusDp = 24f,
+            strokeColor = p.outline
+        ).apply {
+            setOnClickListener {
+                ProtectionTester.showExampleComTestDialog(this@MainActivity, p)
+            }
+        }
         val openSettings = UiStyle.button(
             this,
             getString(R.string.btn_open_settings),
@@ -299,12 +345,14 @@ class MainActivity : Activity() {
             addView(headerRow)
             addView(passageCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(protectionButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(slowUnlockCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(batteryWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(overlayWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(usageWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(appGuardWarning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(allowCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(previewBlock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(testExampleBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(openSettings, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
             addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
         }
@@ -324,8 +372,34 @@ class MainActivity : Activity() {
         updateWarnings()
         renderAppRules()
         renderProtectionState()
+        renderSlowUnlockCard()
         ticker.removeCallbacks(tickRunnable)
         ticker.post(tickRunnable)
+    }
+
+    private fun renderSlowUnlockCard() {
+        val state = SlowUnlockManager.getState(this)
+        when (state.status) {
+            SlowUnlockStatus.WAITING -> {
+                slowUnlockCard.visibility = View.VISIBLE
+                slowUnlockStatusView.text = getString(
+                    R.string.slow_unlock_status_waiting,
+                    SlowUnlockPolicy.formatDurationExact(state.remainingWaitMillis)
+                )
+                slowUnlockCancelBtn.text = getString(R.string.slow_unlock_cancel)
+            }
+            SlowUnlockStatus.READY -> {
+                slowUnlockCard.visibility = View.VISIBLE
+                slowUnlockStatusView.text = getString(
+                    R.string.slow_unlock_status_ready,
+                    SlowUnlockPolicy.formatDurationExact(state.remainingWindowMillis)
+                )
+                slowUnlockCancelBtn.text = getString(R.string.slow_unlock_lock_now)
+            }
+            else -> {
+                slowUnlockCard.visibility = View.GONE
+            }
+        }
     }
 
     override fun onPause() {
@@ -661,19 +735,26 @@ class MainActivity : Activity() {
     }
 
     private fun confirmStop() {
-        ChallengeDialog.confirm50CharCode(
+        SlowUnlockManager.requireSlowUnlockOrProceed(
             activity = this,
             p = p,
-            title = getString(R.string.stop_confirm_title),
-            subtitle = getString(R.string.stop_confirm_subtitle),
-            confirmLabel = getString(R.string.stop_confirm_yes),
-            cancelLabel = getString(R.string.stop_confirm_no)
+            actionLabel = getString(R.string.slow_unlock_action_stop_vpn),
+            onStateChanged = { renderSlowUnlockCard() }
         ) {
-            BlockVpnService.stop(this@MainActivity)
-            ticker.postDelayed({
-                updateWarnings()
-                renderProtectionState()
-            }, 250L)
+            ChallengeDialog.confirm50CharCode(
+                activity = this,
+                p = p,
+                title = getString(R.string.stop_confirm_title),
+                subtitle = getString(R.string.stop_confirm_subtitle),
+                confirmLabel = getString(R.string.stop_confirm_yes),
+                cancelLabel = getString(R.string.stop_confirm_no)
+            ) {
+                BlockVpnService.stop(this@MainActivity)
+                ticker.postDelayed({
+                    updateWarnings()
+                    renderProtectionState()
+                }, 250L)
+            }
         }
     }
 }

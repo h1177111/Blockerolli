@@ -21,10 +21,13 @@ class SetupActivity : Activity() {
     private lateinit var languagesContainer: LinearLayout
     private lateinit var categoriesContainer: LinearLayout
     private lateinit var gameToggleBtn: Button
+    private lateinit var slowUnlockContainer: LinearLayout
     private lateinit var overlayBtn: Button
     private lateinit var batteryBtn: Button
     private lateinit var vpnBtn: Button
     private lateinit var screenShieldBtn: Button
+    private lateinit var uninstallGuardBtn: Button
+    private lateinit var testExampleBtn: Button
     private lateinit var appsContainer: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -123,7 +126,29 @@ class SetupActivity : Activity() {
             addView(gameToggleBtn)
         }
 
-        // 3. Device permissions & DNS checklist
+        // 3. Slow Unlock (24h–48h optional impulse delay)
+        val slowTitle = TextView(this).apply {
+            text = getString(R.string.setup_slow_unlock_title)
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val slowSub = TextView(this).apply {
+            text = getString(R.string.setup_slow_unlock_sub)
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        slowUnlockContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val slowUnlockCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(slowTitle)
+            addView(slowSub)
+            addView(slowUnlockContainer)
+        }
+
+        // 4. Device permissions & DNS checklist
         val systemTitle = TextView(this).apply {
             text = getString(R.string.setup_system_title)
             textSize = 18f
@@ -151,6 +176,26 @@ class SetupActivity : Activity() {
                 startActivity(Intent(this@SetupActivity, AccessibilityDisclosureActivity::class.java))
             }
         }
+        uninstallGuardBtn = UiStyle.button(this, getString(R.string.setup_uninstall_guard_allow), p.surfaceContainerHigh, p.onSurface, radiusDp = 20f, strokeColor = p.outline, heightDp = 46f).apply {
+            setOnClickListener {
+                if (!UninstallGuard.isActive(this@SetupActivity)) {
+                    UninstallGuard.showAndroidLimitsDialog(this@SetupActivity, p) {
+                        try {
+                            startActivity(UninstallGuard.buildActivateIntent(this@SetupActivity))
+                        } catch (_: Exception) {
+                            Toast.makeText(this@SetupActivity, getString(R.string.uninstall_guard_unavailable_toast), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else {
+                    startActivity(Intent(this@SetupActivity, SettingsActivity::class.java))
+                }
+            }
+        }
+        testExampleBtn = UiStyle.button(this, getString(R.string.btn_test_example), p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 46f).apply {
+            setOnClickListener {
+                ProtectionTester.showExampleComTestDialog(this@SetupActivity, p)
+            }
+        }
         val systemCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
             addView(systemTitle)
             addView(systemSub)
@@ -158,6 +203,8 @@ class SetupActivity : Activity() {
             addView(batteryBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
             addView(vpnBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
             addView(screenShieldBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
+            addView(uninstallGuardBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp8 })
+            addView(testExampleBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp12 })
         }
 
         // 4. Optional app targets quick-pick
@@ -209,6 +256,7 @@ class SetupActivity : Activity() {
             addView(readingCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
             addView(languagesCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(blockScreenCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(slowUnlockCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(systemCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(appsCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(finishBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
@@ -226,6 +274,7 @@ class SetupActivity : Activity() {
         renderLanguages()
         renderCategories()
         renderGameToggle()
+        renderSlowUnlockOptions()
         renderDeviceChecks()
         renderTargetApps()
     }
@@ -357,6 +406,73 @@ class SetupActivity : Activity() {
             getString(if (shieldGranted) R.string.settings_accessibility_active else R.string.settings_accessibility_enable),
             shieldGranted
         )
+
+        val adminActive = UninstallGuard.isActive(this)
+        applyCheckStyle(
+            uninstallGuardBtn,
+            getString(if (adminActive) R.string.setup_uninstall_guard_active else R.string.setup_uninstall_guard_allow),
+            adminActive
+        )
+    }
+
+    private fun renderSlowUnlockOptions() {
+        slowUnlockContainer.removeAllViews()
+        val current = SlowUnlockManager.getDuration(this)
+        val margin = UiStyle.dp(this, 8f)
+        val options = listOf(
+            SlowUnlockDuration.OFF to getString(R.string.slow_unlock_off),
+            SlowUnlockDuration.HOURS_24 to getString(R.string.slow_unlock_24h),
+            SlowUnlockDuration.HOURS_48 to getString(R.string.slow_unlock_48h)
+        )
+        for ((option, label) in options) {
+            val active = option == current
+            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
+            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
+            val stroke = if (active) null else p.outline
+            val btn = UiStyle.button(
+                context = this,
+                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
+                fillColor = fill,
+                textColor = fg,
+                radiusDp = 18f,
+                strokeColor = stroke,
+                heightDp = 44f
+            ).apply {
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setOnClickListener {
+                    if (option == current) return@setOnClickListener
+                    if (SlowUnlockPolicy.isWeakeningDuration(current, option)) {
+                        SlowUnlockManager.requireSlowUnlockOrProceed(
+                            activity = this@SetupActivity,
+                            p = p,
+                            actionLabel = getString(R.string.slow_unlock_loosen_action)
+                        ) {
+                            ChallengeDialog.confirm50CharCode(
+                                activity = this@SetupActivity,
+                                p = p,
+                                title = getString(R.string.slow_unlock_title),
+                                subtitle = getString(R.string.mode_loosen_subtitle, "${current.hours}h", label),
+                                confirmLabel = getString(R.string.mode_loosen_confirm),
+                                cancelLabel = getString(R.string.slow_unlock_keep_locked)
+                            ) {
+                                SlowUnlockManager.setDuration(this@SetupActivity, option)
+                                renderSlowUnlockOptions()
+                            }
+                        }
+                    } else {
+                        SlowUnlockManager.setDuration(this@SetupActivity, option)
+                        renderSlowUnlockOptions()
+                    }
+                }
+            }
+            slowUnlockContainer.addView(
+                btn,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = margin }
+            )
+        }
     }
 
     private fun applyCheckStyle(btn: Button, label: String, ok: Boolean) {

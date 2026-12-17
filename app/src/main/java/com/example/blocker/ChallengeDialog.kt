@@ -76,16 +76,22 @@ object ChallengeDialog {
                     if (loosening) {
                         val currentLabel = modeLabel(activity, app.mode)
                         val nextLabel = modeLabel(activity, candidate)
-                        confirm50CharCode(
+                        SlowUnlockManager.requireSlowUnlockOrProceed(
                             activity = activity,
                             p = p,
-                            title = activity.getString(R.string.mode_loosen_title, app.label),
-                            subtitle = activity.getString(R.string.mode_loosen_subtitle, currentLabel, nextLabel),
-                            confirmLabel = activity.getString(R.string.mode_loosen_confirm),
-                            cancelLabel = activity.getString(R.string.mode_loosen_cancel, currentLabel)
+                            actionLabel = activity.getString(R.string.slow_unlock_action_loosen_app, app.label)
                         ) {
-                            AppRules.setMode(activity, app.packageName, candidate)
-                            onApplied(candidate)
+                            confirm50CharCode(
+                                activity = activity,
+                                p = p,
+                                title = activity.getString(R.string.mode_loosen_title, app.label),
+                                subtitle = activity.getString(R.string.mode_loosen_subtitle, currentLabel, nextLabel),
+                                confirmLabel = activity.getString(R.string.mode_loosen_confirm),
+                                cancelLabel = activity.getString(R.string.mode_loosen_cancel, currentLabel)
+                            ) {
+                                AppRules.setMode(activity, app.packageName, candidate)
+                                onApplied(candidate)
+                            }
                         }
                     } else {
                         AppRules.setMode(activity, app.packageName, candidate)

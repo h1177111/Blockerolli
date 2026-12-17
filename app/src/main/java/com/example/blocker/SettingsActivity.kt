@@ -5,8 +5,11 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -21,10 +24,22 @@ class SettingsActivity : Activity() {
     private lateinit var categoriesContainer: LinearLayout
     private lateinit var gameToggleBtn: Button
     private lateinit var safeSearchBtn: Button
+    private lateinit var slowUnlockButtonsContainer: LinearLayout
+    private lateinit var slowUnlockStatusView: TextView
+    private lateinit var slowUnlockCancelBtn: Button
+    private lateinit var uninstallGuardBtn: Button
     private lateinit var accessibilityStatusBtn: Button
     private lateinit var screenShieldBtn: Button
     private lateinit var keywordInput: EditText
     private lateinit var keywordCountView: TextView
+
+    private val ticker = Handler(Looper.getMainLooper())
+    private val tickRunnable = object : Runnable {
+        override fun run() {
+            renderSlowUnlockSection()
+            ticker.postDelayed(this, 1000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,18 +87,25 @@ class SettingsActivity : Activity() {
                 val current = SetupPrefs.isSafeSearchEnabled(this@SettingsActivity)
                 val next = !current
                 if (ProtectionPolicy.isToggleLoosening(current, next)) {
-                    ChallengeDialog.confirm50CharCode(
+                    SlowUnlockManager.requireSlowUnlockOrProceed(
                         activity = this@SettingsActivity,
                         p = p,
-                        title = getString(R.string.settings_safesearch_loosen_title),
-                        subtitle = getString(R.string.settings_safesearch_loosen_sub),
-                        confirmLabel = getString(R.string.stop_confirm_yes),
-                        cancelLabel = getString(R.string.settings_keep_on)
+                        actionLabel = getString(R.string.slow_unlock_action_safesearch),
+                        onStateChanged = { renderSlowUnlockSection() }
                     ) {
-                        SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, false)
-                        renderSafeSearchToggle()
-                        if (BlockVpnService.isRunning) {
-                            BlockVpnService.reload(this@SettingsActivity)
+                        ChallengeDialog.confirm50CharCode(
+                            activity = this@SettingsActivity,
+                            p = p,
+                            title = getString(R.string.settings_safesearch_loosen_title),
+                            subtitle = getString(R.string.settings_safesearch_loosen_sub),
+                            confirmLabel = getString(R.string.stop_confirm_yes),
+                            cancelLabel = getString(R.string.settings_keep_on)
+                        ) {
+                            SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, false)
+                            renderSafeSearchToggle()
+                            if (BlockVpnService.isRunning) {
+                                BlockVpnService.reload(this@SettingsActivity)
+                            }
                         }
                     }
                 } else {
@@ -95,10 +117,92 @@ class SettingsActivity : Activity() {
                 }
             }
         }
+        val hostsNoteView = TextView(this).apply {
+            text = getString(R.string.settings_hosts_note)
+            textSize = 12f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp12, 0, 0)
+        }
         val safeSearchCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
             addView(safeTitle)
             addView(safeSub)
             addView(safeSearchBtn)
+            addView(hostsNoteView)
+        }
+
+        // Slow Unlock (24h–48h cooling-off timer) Card
+        val slowTitle = TextView(this).apply {
+            text = getString(R.string.slow_unlock_title)
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val slowSub = TextView(this).apply {
+            text = getString(R.string.slow_unlock_sub)
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        slowUnlockButtonsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        slowUnlockStatusView = TextView(this).apply {
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp8, 0, dp8)
+        }
+        slowUnlockCancelBtn = UiStyle.button(
+            this,
+            getString(R.string.slow_unlock_cancel),
+            p.surfaceContainerHigh,
+            p.onSurface,
+            radiusDp = 20f,
+            strokeColor = p.outline,
+            heightDp = 44f
+        ).apply {
+            visibility = View.GONE
+            setOnClickListener {
+                SlowUnlockManager.cancelUnlock(this@SettingsActivity)
+                Toast.makeText(
+                    this@SettingsActivity,
+                    getString(R.string.slow_unlock_cancelled_toast),
+                    Toast.LENGTH_SHORT
+                ).show()
+                renderSlowUnlockSection()
+            }
+        }
+        val slowUnlockCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(slowTitle)
+            addView(slowSub)
+            addView(slowUnlockButtonsContainer)
+            addView(slowUnlockStatusView)
+            addView(slowUnlockCancelBtn)
+        }
+
+        // Uninstall Guard (Device Admin) Card
+        val guardTitle = TextView(this).apply {
+            text = getString(R.string.uninstall_guard_title)
+            textSize = 18f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val guardSub = TextView(this).apply {
+            text = getString(R.string.uninstall_guard_sub)
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp8 / 2, 0, dp12)
+        }
+        uninstallGuardBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 46f).apply {
+            setOnClickListener { onUninstallGuardClicked() }
+        }
+        val uninstallGuardCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+            addView(guardTitle)
+            addView(guardSub)
+            addView(uninstallGuardBtn)
         }
 
         // Screen Shield (Accessibility) Card
@@ -123,16 +227,23 @@ class SettingsActivity : Activity() {
                 val current = SetupPrefs.isScreenShieldEnabled(this@SettingsActivity)
                 val next = !current
                 if (ProtectionPolicy.isToggleLoosening(current, next)) {
-                    ChallengeDialog.confirm50CharCode(
+                    SlowUnlockManager.requireSlowUnlockOrProceed(
                         activity = this@SettingsActivity,
                         p = p,
-                        title = getString(R.string.settings_shield_loosen_title),
-                        subtitle = getString(R.string.settings_shield_loosen_sub),
-                        confirmLabel = getString(R.string.stop_confirm_yes),
-                        cancelLabel = getString(R.string.settings_keep_on)
+                        actionLabel = getString(R.string.slow_unlock_action_shield),
+                        onStateChanged = { renderSlowUnlockSection() }
                     ) {
-                        SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, false)
-                        renderScreenShieldControls()
+                        ChallengeDialog.confirm50CharCode(
+                            activity = this@SettingsActivity,
+                            p = p,
+                            title = getString(R.string.settings_shield_loosen_title),
+                            subtitle = getString(R.string.settings_shield_loosen_sub),
+                            confirmLabel = getString(R.string.stop_confirm_yes),
+                            cancelLabel = getString(R.string.settings_keep_on)
+                        ) {
+                            SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, false)
+                            renderScreenShieldControls()
+                        }
                     }
                 } else {
                     SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, true)
@@ -181,17 +292,24 @@ class SettingsActivity : Activity() {
             setOnClickListener {
                 val count = SetupPrefs.getPersonalKeywords(this@SettingsActivity).size
                 if (count == 0) return@setOnClickListener
-                ChallengeDialog.confirm50CharCode(
+                SlowUnlockManager.requireSlowUnlockOrProceed(
                     activity = this@SettingsActivity,
                     p = p,
-                    title = getString(R.string.settings_kw_clear_title),
-                    subtitle = getString(R.string.settings_kw_clear_sub, count),
-                    confirmLabel = getString(R.string.settings_kw_clear_yes),
-                    cancelLabel = getString(R.string.settings_kw_clear_no)
+                    actionLabel = getString(R.string.slow_unlock_action_clear_kw),
+                    onStateChanged = { renderSlowUnlockSection() }
                 ) {
-                    SetupPrefs.clearPersonalKeywords(this@SettingsActivity)
-                    renderKeywordCount()
-                    Toast.makeText(this@SettingsActivity, getString(R.string.settings_kw_cleared), Toast.LENGTH_SHORT).show()
+                    ChallengeDialog.confirm50CharCode(
+                        activity = this@SettingsActivity,
+                        p = p,
+                        title = getString(R.string.settings_kw_clear_title),
+                        subtitle = getString(R.string.settings_kw_clear_sub, count),
+                        confirmLabel = getString(R.string.settings_kw_clear_yes),
+                        cancelLabel = getString(R.string.settings_kw_clear_no)
+                    ) {
+                        SetupPrefs.clearPersonalKeywords(this@SettingsActivity)
+                        renderKeywordCount()
+                        Toast.makeText(this@SettingsActivity, getString(R.string.settings_kw_cleared), Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -398,6 +516,8 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(headerRow)
             addView(safeSearchCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
+            addView(slowUnlockCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(uninstallGuardCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(shieldCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(morpheCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(languagesCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
@@ -417,12 +537,155 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         renderSafeSearchToggle()
+        renderSlowUnlockSection()
+        renderUninstallGuardButton()
         renderScreenShieldControls()
         renderKeywordCount()
         renderLanguages()
         renderQuranToggle()
         renderCategories()
         renderGameToggle()
+        ticker.removeCallbacks(tickRunnable)
+        ticker.post(tickRunnable)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        ticker.removeCallbacks(tickRunnable)
+    }
+
+    private fun renderSlowUnlockSection() {
+        val state = SlowUnlockManager.getState(this)
+        slowUnlockButtonsContainer.removeAllViews()
+        val margin = UiStyle.dp(this, 8f)
+        val options = listOf(
+            SlowUnlockDuration.OFF to getString(R.string.slow_unlock_off),
+            SlowUnlockDuration.HOURS_24 to getString(R.string.slow_unlock_24h),
+            SlowUnlockDuration.HOURS_48 to getString(R.string.slow_unlock_48h)
+        )
+        for ((option, label) in options) {
+            val active = option == state.duration
+            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
+            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
+            val stroke = if (active) null else p.outline
+            val btn = UiStyle.button(
+                context = this,
+                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
+                fillColor = fill,
+                textColor = fg,
+                radiusDp = 18f,
+                strokeColor = stroke,
+                heightDp = 44f
+            ).apply {
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setOnClickListener {
+                    if (option == state.duration) return@setOnClickListener
+                    if (SlowUnlockPolicy.isWeakeningDuration(state.duration, option)) {
+                        SlowUnlockManager.requireSlowUnlockOrProceed(
+                            activity = this@SettingsActivity,
+                            p = p,
+                            actionLabel = getString(R.string.slow_unlock_loosen_action),
+                            onStateChanged = { renderSlowUnlockSection() }
+                        ) {
+                            ChallengeDialog.confirm50CharCode(
+                                activity = this@SettingsActivity,
+                                p = p,
+                                title = getString(R.string.slow_unlock_title),
+                                subtitle = getString(R.string.mode_loosen_subtitle, "${state.duration.hours}h", label),
+                                confirmLabel = getString(R.string.mode_loosen_confirm),
+                                cancelLabel = getString(R.string.slow_unlock_keep_locked)
+                            ) {
+                                SlowUnlockManager.setDuration(this@SettingsActivity, option)
+                                renderSlowUnlockSection()
+                            }
+                        }
+                    } else {
+                        SlowUnlockManager.setDuration(this@SettingsActivity, option)
+                        renderSlowUnlockSection()
+                    }
+                }
+            }
+            slowUnlockButtonsContainer.addView(
+                btn,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = margin }
+            )
+        }
+
+        when (state.status) {
+            SlowUnlockStatus.DISABLED -> {
+                slowUnlockStatusView.text = getString(R.string.slow_unlock_status_off)
+                slowUnlockCancelBtn.visibility = View.GONE
+            }
+            SlowUnlockStatus.LOCKED,
+            SlowUnlockStatus.EXPIRED -> {
+                slowUnlockStatusView.text = getString(R.string.slow_unlock_status_locked, state.duration.hours)
+                slowUnlockCancelBtn.visibility = View.GONE
+            }
+            SlowUnlockStatus.WAITING -> {
+                slowUnlockStatusView.text = getString(
+                    R.string.slow_unlock_status_waiting,
+                    SlowUnlockPolicy.formatDurationExact(state.remainingWaitMillis)
+                )
+                slowUnlockCancelBtn.text = getString(R.string.slow_unlock_cancel)
+                slowUnlockCancelBtn.visibility = View.VISIBLE
+            }
+            SlowUnlockStatus.READY -> {
+                slowUnlockStatusView.text = getString(
+                    R.string.slow_unlock_status_ready,
+                    SlowUnlockPolicy.formatDurationExact(state.remainingWindowMillis)
+                )
+                slowUnlockCancelBtn.text = getString(R.string.slow_unlock_lock_now)
+                slowUnlockCancelBtn.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun renderUninstallGuardButton() {
+        val active = UninstallGuard.isActive(this)
+        if (active) {
+            uninstallGuardBtn.text = getString(R.string.uninstall_guard_on)
+            uninstallGuardBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
+            uninstallGuardBtn.setTextColor(p.onPrimaryContainer)
+        } else {
+            uninstallGuardBtn.text = getString(R.string.uninstall_guard_off)
+            uninstallGuardBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
+            uninstallGuardBtn.setTextColor(p.onSurfaceVariant)
+        }
+    }
+
+    private fun onUninstallGuardClicked() {
+        if (!UninstallGuard.isActive(this)) {
+            UninstallGuard.showAndroidLimitsDialog(this, p) {
+                try {
+                    startActivity(UninstallGuard.buildActivateIntent(this))
+                } catch (_: Exception) {
+                    Toast.makeText(this, getString(R.string.uninstall_guard_unavailable_toast), Toast.LENGTH_SHORT).show()
+                }
+            }
+        } else {
+            SlowUnlockManager.requireSlowUnlockOrProceed(
+                activity = this,
+                p = p,
+                actionLabel = getString(R.string.slow_unlock_action_admin_off),
+                onStateChanged = { renderSlowUnlockSection() }
+            ) {
+                ChallengeDialog.confirm50CharCode(
+                    activity = this,
+                    p = p,
+                    title = getString(R.string.uninstall_guard_disable_title),
+                    subtitle = getString(R.string.uninstall_guard_disable_sub),
+                    confirmLabel = getString(R.string.stop_confirm_yes),
+                    cancelLabel = getString(R.string.settings_keep_on)
+                ) {
+                    UninstallGuard.deactivate(this)
+                    renderUninstallGuardButton()
+                    Toast.makeText(this, getString(R.string.uninstall_guard_disabled_toast), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun renderSafeSearchToggle() {

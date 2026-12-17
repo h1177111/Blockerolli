@@ -457,4 +457,97 @@ class ProtectionPolicyTest {
             )
         }
     }
+
+    @Test
+    fun bundledAdultHostsIndexLoadsQuicklyAndRespectsExemptions() {
+        val candidates = listOf(
+            java.io.File("src/main/assets/adult_hosts.txt.gz"),
+            java.io.File("app/src/main/assets/adult_hosts.txt.gz")
+        )
+        val hostsFile = candidates.firstOrNull { it.isFile }
+            ?: error("Could not locate adult_hosts.txt.gz from working directory")
+
+        val index = java.util.zip.GZIPInputStream(hostsFile.inputStream()).use { gz ->
+            HostBlockIndex.fromStream(gz)
+        }
+        assertTrue("Expected >= 70,000 indexed domains, found ${index.size}", index.size >= 70_000)
+
+        // Exact + subdomain match from bundled index
+        assertTrue(index.containsHostOrParent("0310love.com"))
+        assertTrue(index.containsHostOrParent("cdn.0310love.com"))
+        assertTrue(
+            ProtectionPolicy.isDomainBlocked(
+                host = "cdn.0310love.com",
+                blockedDomains = emptySet(),
+                allowedDomains = emptySet(),
+                extraIndex = index
+            )
+        )
+
+        // Allowlist overrides adult index cleanly
+        assertFalse(
+            ProtectionPolicy.isDomainBlocked(
+                host = "cdn.0310love.com",
+                blockedDomains = emptySet(),
+                allowedDomains = setOf("0310love.com"),
+                extraIndex = index
+            )
+        )
+
+        // Safe / harmless / protected domains remain unblocked by the index
+        assertFalse(index.containsHostOrParent("example.com"))
+        assertFalse(index.containsHostOrParent("www.nhs.uk"))
+        assertFalse(index.containsHostOrParent("988lifeline.org"))
+        assertFalse(index.containsHostOrParent("not0310love.com"))
+    }
+
+    @Test
+    fun slowUnlock24hAnd48hTransitionsWorkAndPreventSilentWeakening() {
+        assertTrue(SlowUnlockPolicy.isWeakeningDuration(SlowUnlockDuration.HOURS_48, SlowUnlockDuration.HOURS_24))
+        assertTrue(SlowUnlockPolicy.isWeakeningDuration(SlowUnlockDuration.HOURS_24, SlowUnlockDuration.OFF))
+        assertFalse(SlowUnlockPolicy.isWeakeningDuration(SlowUnlockDuration.OFF, SlowUnlockDuration.HOURS_24))
+        assertFalse(SlowUnlockPolicy.isWeakeningDuration(SlowUnlockDuration.HOURS_24, SlowUnlockDuration.HOURS_48))
+        assertFalse(SlowUnlockPolicy.isWeakeningDuration(SlowUnlockDuration.HOURS_24, SlowUnlockDuration.HOURS_24))
+
+        val disabled = SlowUnlockPolicy.evaluate(SlowUnlockDuration.OFF, requestedAtMillis = 0L, nowMillis = 1_000_000L)
+        assertEquals(SlowUnlockStatus.DISABLED, disabled.status)
+
+        val t0 = 1_700_000_000_000L
+        assertEquals(
+            SlowUnlockStatus.LOCKED,
+            SlowUnlockPolicy.evaluate(SlowUnlockDuration.HOURS_24, 0L, t0).status
+        )
+
+        val wait12h = SlowUnlockPolicy.evaluate(
+            SlowUnlockDuration.HOURS_24,
+            requestedAtMillis = t0,
+            nowMillis = t0 + 12L * 3600_000L
+        )
+        assertEquals(SlowUnlockStatus.WAITING, wait12h.status)
+        assertEquals(12L * 3600_000L, wait12h.remainingWaitMillis)
+        assertEquals("12h 0m 0s", SlowUnlockPolicy.formatDurationExact(wait12h.remainingWaitMillis))
+
+        val wait36hOf48 = SlowUnlockPolicy.evaluate(
+            SlowUnlockDuration.HOURS_48,
+            requestedAtMillis = t0,
+            nowMillis = t0 + 12L * 3600_000L
+        )
+        assertEquals(SlowUnlockStatus.WAITING, wait36hOf48.status)
+        assertEquals("36h 0m 0s", SlowUnlockPolicy.formatDurationExact(wait36hOf48.remainingWaitMillis))
+
+        val ready = SlowUnlockPolicy.evaluate(
+            SlowUnlockDuration.HOURS_24,
+            requestedAtMillis = t0,
+            nowMillis = t0 + 24L * 3600_000L + 30L * 60_000L
+        )
+        assertEquals(SlowUnlockStatus.READY, ready.status)
+        assertEquals(90L * 60_000L, ready.remainingWindowMillis)
+
+        val expired = SlowUnlockPolicy.evaluate(
+            SlowUnlockDuration.HOURS_24,
+            requestedAtMillis = t0,
+            nowMillis = t0 + 26L * 3600_000L
+        )
+        assertEquals(SlowUnlockStatus.EXPIRED, expired.status)
+    }
 }

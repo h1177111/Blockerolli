@@ -184,4 +184,66 @@
     <string name="shield_scroll_sub">مرّر لتجاوز البطاقة أو افتح Blockerolli لقراءة مقتطف أو لعبة.</string>
     <string name="shield_go_back">رجوع</string>
     <string name="shield_dismiss">إخفاء</string>
+
+    <string name="settings_hosts_note">يتضمن أكثر من 76,800 نطاق للبالغين مفهرس مسبقًا محليًا (StevenBlack/hosts، رخصة MIT) إلى جانب DNS العائلي 1.1.1.3.</string>
+    <string name="btn_test_example">اختبار الحجب عبر example.com</string>
+    <string name="test_example_title">اختبار الحماية · example.com</string>
+    <string name="test_example_checking">جارٍ فحص كيفية حل الجهاز لنطاق example.com...</string>
+    <string name="test_example_dns_blocked">فحص DNS: يتم حجب example.com محليًا بواسطة Blockerolli.</string>
+    <string name="test_example_dns_resolved">فحص DNS: لا يزال example.com يُحل (%1$s). تأكد من ضبط Private DNS على إيقاف/تلقائي وتشغيل Blockerolli VPN.</string>
+    <string name="test_example_dns_allowlisted">فحص DNS: النطاق example.com موجود حاليًا في قائمة السماح. أزله من الشاشة الرئيسية لاختبار الحجب.</string>
+    <string name="test_example_dns_family_only">DNS العائلي (%1$s) نشط دون VPN المحلي. يحجب DNS العائلي المواقع الإباحية، بينما example.com اختبار محلي لا يُحجب إلا عند تشغيل Blockerolli VPN.</string>
+    <string name="test_example_dns_vpn_off">الـ VPN المحلي متوقف حاليًا. شغّل الحماية لاختبار حجب DNS المحلي باستخدام example.com.</string>
+    <string name="test_example_overlay_ok">إذن التحويل الفوري: مسموح.</string>
+    <string name="test_example_overlay_missing">إذن التحويل الفوري: متوقف (اسمح بالظهور فوق التطبيقات الأخرى لتحويل المتصفح فورًا إلى Blockerolli).</string>
+    <string name="test_example_note">ملاحظة: إذا استمر فتح https://example.com في Chrome، عطّل خيار «استخدام DNS الآمن» في إعدادات Chrome.</string>
+    <string name="test_example_open_browser">فتح example.com في المتصفح</string>
+    <string name="test_example_preview_screen">معاينة شاشة الحجب</string>
+
+    <string name="setup_slow_unlock_title">3. تأخير الاندفاع (الفتح البطيء)</string>
+    <string name="setup_slow_unlock_sub">فترة انتظار اختيارية لمدة 24 أو 48 ساعة قبل إضعاف الحماية.</string>
+    <string name="setup_uninstall_guard_allow">تفعيل حارس إزالة التثبيت (اختياري)</string>
+    <string name="setup_uninstall_guard_active">حارس إزالة التثبيت · نشط</string>
+
+    <string name="slow_unlock_title">مؤقت الفتح البطيء</string>
+    <string name="slow_unlock_sub">أضف مهلة 24 أو 48 ساعة قبل إمكانية إيقاف الحماية أو تخفيف القواعد.</string>
+    <string name="slow_unlock_off">متوقف (تحقق 50 حرفًا فقط)</string>
+    <string name="slow_unlock_24h">مهلة 24 ساعة</string>
+    <string name="slow_unlock_48h">مهلة 48 ساعة</string>
+    <string name="slow_unlock_status_off">الفتح البطيء متوقف. يتطلب تخفيف القواعد رمز 50 حرفًا فورًا.</string>
+    <string name="slow_unlock_status_locked">الفتح البطيء نشط (%1$d ساعة). تبقى التغييرات مقفلة حتى بدء المؤقت وإنهائه.</string>
+    <string name="slow_unlock_status_waiting">العد التنازلي للفتح: متبقٍ %1$s</string>
+    <string name="slow_unlock_status_ready">نافذة الفتح مفتوحة لمدة %1$s</string>
+    <string name="slow_unlock_cancel">إلغاء طلب الفتح</string>
+    <string name="slow_unlock_lock_now">إعادة قفل الحماية</string>
+    <string name="slow_unlock_request_title">بدء مؤقت %1$d ساعة؟</string>
+    <string name="slow_unlock_request_sub">قبل أن تتمكن من «%1$s»، يتطلب Blockerolli الانتظار لمدة %2$d ساعة.\n\nاكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لبدء المؤقت:</string>
+    <string name="slow_unlock_request_btn">بدء مؤقت %1$d ساعة</string>
+    <string name="slow_unlock_keep_locked">إبقاء القفل</string>
+    <string name="slow_unlock_started_toast">بدأ مؤقت الفتح البطيء لمدة %1$d ساعة.</string>
+    <string name="slow_unlock_cancelled_toast">تم إلغاء الفتح البطيء. تبقى الحماية مقفلة.</string>
+    <string name="slow_unlock_waiting_title">مؤقت التهدئة قيد التشغيل</string>
+    <string name="slow_unlock_waiting_sub">يبقى «%1$s» مقفلاً لمدة %2$s لمنح الاندفاع وقتًا للزوال.</string>
+    <string name="slow_unlock_close">إغلاق</string>
+    <string name="slow_unlock_loosen_action">تقليل مدة الفتح البطيء</string>
+    <string name="slow_unlock_action_stop_vpn">إيقاف الحماية</string>
+    <string name="slow_unlock_action_loosen_app">تخفيف القاعدة لـ %1$s</string>
+    <string name="slow_unlock_action_safesearch">إيقاف البحث الآمن</string>
+    <string name="slow_unlock_action_shield">إيقاف درع الشاشة</string>
+    <string name="slow_unlock_action_clear_kw">مسح الكلمات المخفية</string>
+    <string name="slow_unlock_action_admin_off">إيقاف حارس إزالة التثبيت</string>
+
+    <string name="uninstall_guard_title">حارس إزالة التثبيت</string>
+    <string name="uninstall_guard_sub">يمنع الإزالة السريعة بضغطة واحدة من الشاشة الرئيسية أو معلومات التطبيق. إيقافه من داخل Blockerolli يتطلب رمز 50 حرفًا.</string>
+    <string name="uninstall_guard_on">حارس إزالة التثبيت (مشرف الجهاز) · نشط</string>
+    <string name="uninstall_guard_off">حارس إزالة التثبيت (مشرف الجهاز) · متوقف</string>
+    <string name="uninstall_guard_limits_title">حدود أندرويد لحارس إزالة التثبيت</string>
+    <string name="uninstall_guard_limits_body">تفعيل مشرف الجهاز يمنع الحذف السريع من الشاشة الرئيسية ومعلومات التطبيق، وإيقافه داخل Blockerolli يتطلب رمز 50 حرفًا (ومؤقت الفتح البطيء إن كان مفعّلاً).\n\nحد مهم في أندرويد: على الهواتف العادية غير المدارة مؤسسيًا، يتيح أندرويد لمالك الجهاز دائمًا إلغاء مشرف الجهاز من إعدادات أندرويد &gt; الأمان &gt; تطبيقات مشرف الجهاز، أو عبر الوضع الآمن، أو عبر ADB.</string>
+    <string name="uninstall_guard_continue">المتابعة إلى مشرف الجهاز</string>
+    <string name="uninstall_guard_disable_title">إيقاف حارس إزالة التثبيت؟</string>
+    <string name="uninstall_guard_disable_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لتعطيل مشرف الجهاز من Blockerolli:</string>
+    <string name="uninstall_guard_disabled_toast">تم إيقاف حارس إزالة التثبيت.</string>
+    <string name="uninstall_guard_unavailable_toast">تعذر فتح إعدادات مشرف الجهاز.</string>
+    <string name="device_admin_description">يحمي Blockerolli من الإزالة السريعة المندفعة على جهازك.</string>
+    <string name="device_admin_disable_warning">إيقاف مشرف الجهاز يضعف التزامك في Blockerolli. إذا كان اندفاعًا مؤقتًا، اضغط إلغاء واستمر.</string>
 </resources>

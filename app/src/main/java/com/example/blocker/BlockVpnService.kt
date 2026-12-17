@@ -24,6 +24,16 @@ class BlockVpnService : VpnService() {
         private const val SAFESEARCH_CACHE_TTL_MS = 15 * 60_000L
         @Volatile
         var isRunning: Boolean = false
+        @Volatile
+        private var suppressExampleRedirectUntil: Long = 0L
+
+        fun suppressExampleRedirectFor(durationMillis: Long) {
+            suppressExampleRedirectUntil = System.currentTimeMillis() + durationMillis
+        }
+
+        fun clearExampleRedirectSuppression() {
+            suppressExampleRedirectUntil = 0L
+        }
 
         fun start(context: Context) {
             BlockerNotifications.startForegroundServiceCompat(
@@ -45,6 +55,11 @@ class BlockVpnService : VpnService() {
                 Intent(context, BlockVpnService::class.java).setAction(ACTION_STOP)
             )
         }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        AdultHostsIndex.preloadAsync(this)
     }
 
     private val blocked = setOf("example.com") // harmless test site
@@ -195,10 +210,12 @@ class BlockVpnService : VpnService() {
         val allowlisted = Allowlist.isAllowed(this, host)
         val protectedOrAllowed = ProtectionPolicy.isProtectedDomain(host) || allowlisted
         val allBlocked = blocked + AppRules.blockedDomains(this)
+        val adultIndex = if (!protectedOrAllowed) AdultHostsIndex.ensureLoaded(this) else null
         val isLocalBlocked = !allowlisted && ProtectionPolicy.isDomainBlocked(
             host = host,
             blockedDomains = allBlocked,
-            allowedDomains = emptySet()
+            allowedDomains = emptySet(),
+            extraIndex = adultIndex
         )
         val safeTarget = if (!isLocalBlocked && !protectedOrAllowed && SetupPrefs.isSafeSearchEnabled(this)) {
             ProtectionPolicy.safeSearchTarget(host)
@@ -208,7 +225,10 @@ class BlockVpnService : VpnService() {
 
         return if (isLocalBlocked) {
             Log.d(TAG, "Blocked DNS query locally: $host")
-            redirectBlocked(host)
+            val suppress = host == "example.com" && System.currentTimeMillis() < suppressExampleRedirectUntil
+            if (!suppress) {
+                redirectBlocked(host)
+            }
             query.copyOf().also { it[2] = 0x81.toByte(); it[3] = 0x83.toByte() } // "no such domain"
         } else if (safeTarget != null) {
             when (ProtectionPolicy.extractDnsQuestionType(query)) {
