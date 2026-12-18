@@ -30,7 +30,7 @@ Enabling **Blocker Screen Shield** is completely optional and requires your expl
 - `BIND_ACCESSIBILITY_SERVICE`: Optional Screen Shield overlay and instant app detection.
 - `PACKAGE_USAGE_STATS`: Detect foreground app transitions for Delay/Block rules.
 - `SYSTEM_ALERT_WINDOW`: Redirect blocked sites/apps straight to the Blockerolli screen from background services on Android 10+.
-- `QUERY_ALL_PACKAGES`: Display installed non-protected apps cleanly in the App Rules list.
+- Scoped `<queries>` (`MAIN`/`LAUNCHER` and explicit target/VPN/browser packages): Display installed non-protected apps cleanly in the App Rules list without requesting `QUERY_ALL_PACKAGES`.
 - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_SPECIAL_USE`: Keep VPN filtering and App Guard running reliably without silent OS termination.
 - `RECEIVE_BOOT_COMPLETED`: Restart active protection after reboot.
 - `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Prevent aggressive background killing of protection services.

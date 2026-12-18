@@ -1,6 +1,7 @@
 package com.example.blocker
 
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Intent
 import android.os.IBinder
 import java.util.concurrent.Executors
@@ -14,6 +15,16 @@ class AppGuardService : Service() {
     }
 
     private var watcher: ScheduledExecutorService? = null
+    private var installReceiver: BroadcastReceiver? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        installReceiver = PackageInstallMonitor.register(this)
+        try {
+            SetupPrefs.syncNewInstalledApps(this)
+        } catch (_: Exception) {
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -57,6 +68,8 @@ class AppGuardService : Service() {
     }
 
     override fun onDestroy() {
+        PackageInstallMonitor.unregister(this, installReceiver)
+        installReceiver = null
         stopGuard()
         super.onDestroy()
     }

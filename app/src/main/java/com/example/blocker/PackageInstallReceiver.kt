@@ -3,6 +3,8 @@ package com.example.blocker
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 
 class PackageInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
@@ -16,6 +18,34 @@ class PackageInstallReceiver : BroadcastReceiver() {
         AppBlockerEngine.syncServices(context)
         if (BlockVpnService.isRunning) {
             BlockVpnService.reload(context)
+        }
+    }
+}
+
+object PackageInstallMonitor {
+    fun register(context: Context): BroadcastReceiver? {
+        val receiver = PackageInstallReceiver()
+        val filter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
+            addDataScheme("package")
+        }
+        return try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                context.registerReceiver(receiver, filter)
+            }
+            receiver
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun unregister(context: Context, receiver: BroadcastReceiver?) {
+        if (receiver == null) return
+        try {
+            context.unregisterReceiver(receiver)
+        } catch (_: Exception) {
         }
     }
 }

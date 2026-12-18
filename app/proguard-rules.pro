@@ -1,2 +1,2 @@
--keep class com.example.blocker.** { *; }
+-dontobfuscate
 -dontwarn android.app.usage.**

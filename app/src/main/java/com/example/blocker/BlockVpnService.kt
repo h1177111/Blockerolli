@@ -1,5 +1,6 @@
 package com.example.blocker
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
@@ -59,6 +60,11 @@ class BlockVpnService : VpnService() {
     override fun onCreate() {
         super.onCreate()
         AdultHostsIndex.preloadAsync(this)
+        installReceiver = PackageInstallMonitor.register(this)
+        try {
+            SetupPrefs.syncNewInstalledApps(this)
+        } catch (_: Exception) {
+        }
     }
 
     private val blocked = setOf("example.com") // harmless test site
@@ -71,6 +77,7 @@ class BlockVpnService : VpnService() {
     private val safeSearchCache = ConcurrentHashMap<String, Pair<ByteArray, Long>>()
     private var tun: ParcelFileDescriptor? = null
     private var watcher: ScheduledExecutorService? = null
+    private var installReceiver: BroadcastReceiver? = null
     private var lastRedirectHost: String = ""
     private var lastRedirectAt: Long = 0L
 
@@ -403,6 +410,8 @@ class BlockVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        PackageInstallMonitor.unregister(this, installReceiver)
+        installReceiver = null
         close(removeForeground = true)
         super.onDestroy()
     }

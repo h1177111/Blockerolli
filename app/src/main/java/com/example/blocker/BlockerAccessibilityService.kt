@@ -364,26 +364,23 @@ class BlockerAccessibilityService : AccessibilityService() {
                 type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
                 format = PixelFormat.TRANSLUCENT
                 flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                gravity = topLeftGravity
                 if (validCard) {
+                    gravity = topLeftGravity
                     x = bounds.left.coerceAtLeast(0)
                     y = bounds.top.coerceAtLeast(0)
                     width = bounds.width().coerceAtLeast(UiStyle.dp(this@BlockerAccessibilityService, 220f))
                     height = bounds.height().coerceAtLeast(UiStyle.dp(this@BlockerAccessibilityService, 170f))
                 } else {
-                    x = 0
-                    y = 0
-                    width = WindowManager.LayoutParams.MATCH_PARENT
-                    height = WindowManager.LayoutParams.MATCH_PARENT
+                    gravity = Gravity.CENTER
+                    val dm = resources.displayMetrics
+                    width = (dm.widthPixels - 2 * dp16).coerceAtLeast(UiStyle.dp(this@BlockerAccessibilityService, 260f))
+                    height = WindowManager.LayoutParams.WRAP_CONTENT
                 }
             }
 
             val container = LinearLayout(this).apply {
-                setBackgroundColor(if (validCard) 0x00000000 else p.surface)
+                setBackgroundColor(0x00000000)
                 gravity = Gravity.CENTER
-                if (!validCard) {
-                    setPadding(dp16, dp16, dp16, dp16)
-                }
                 addView(
                     card,
                     LinearLayout.LayoutParams(
