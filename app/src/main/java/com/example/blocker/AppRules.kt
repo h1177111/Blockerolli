@@ -8,13 +8,6 @@ import android.provider.Telephony
 import android.telecom.TelecomManager
 import org.json.JSONObject
 
-data class ManagedApp(
-    val packageName: String,
-    val label: String,
-    val mode: AppMode,
-    val installed: Boolean
-)
-
 object AppRules {
     private const val PREFS = "blocker_prefs"
     private const val KEY_MODES = "app_modes"
@@ -104,17 +97,30 @@ object AppRules {
             .apply()
     }
 
-    fun getMode(context: Context, packageName: String): AppMode {
-        if (isProtectedApp(context, packageName)) return AppMode.ALLOW
+    fun getRawStoredMode(context: Context, packageName: String): AppMode? {
         synchronized(lock) {
             val map = loadJson(context, KEY_MODES)
-            val raw = map.optString(packageName, AppMode.ALLOW.name)
+            val raw = map.optString(packageName, "")
+            if (raw.isEmpty()) return null
             return try {
                 AppMode.valueOf(raw)
             } catch (_: Exception) {
-                AppMode.ALLOW
+                null
             }
         }
+    }
+
+    fun getMode(context: Context, packageName: String): AppMode {
+        val protected = isProtectedApp(context, packageName)
+        if (protected) return AppMode.ALLOW
+        val stored = getRawStoredMode(context, packageName) ?: AppMode.ALLOW
+        return BypassGuardPolicy.effectiveAppMode(
+            baseMode = stored,
+            isProtected = false,
+            isKnownVpn = BypassGuardPolicy.isKnownVpnPackage(packageName),
+            guardVpnApps = SetupPrefs.isGuardVpnAppsEnabled(context),
+            isBedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
+        )
     }
 
     fun setMode(context: Context, packageName: String, mode: AppMode) {
@@ -166,8 +172,18 @@ object AppRules {
                     }
                 }
             }
-            return false
         }
+        if (SetupPrefs.isGuardVpnAppsEnabled(context)) {
+            val pm = context.packageManager
+            for (vpnPkg in BypassGuardPolicy.knownVpnPackages) {
+                try {
+                    pm.getPackageInfo(vpnPkg, 0)
+                    return true
+                } catch (_: Exception) {
+                }
+            }
+        }
+        return false
     }
 
     fun disallowedPackages(context: Context): Set<String> =
@@ -175,12 +191,16 @@ object AppRules {
 
     fun blockedDomains(context: Context): Set<String> {
         val domains = mutableSetOf<String>()
+        val bedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
         for (spec in targets) {
             val mode = getMode(context, spec.packageName)
-            val tempAllowed = mode == AppMode.DELAY && hasTempAllow(context, spec.packageName)
+            val tempAllowed = !bedtimeActive && mode == AppMode.DELAY && hasTempAllow(context, spec.packageName)
             if (mode == AppMode.BLOCK || (mode == AppMode.DELAY && !tempAllowed)) {
                 domains.addAll(spec.domains)
             }
+        }
+        if (SetupPrefs.isBlockWebProxiesEnabled(context)) {
+            domains.addAll(BypassGuardPolicy.knownProxyDomains)
         }
         return domains
     }

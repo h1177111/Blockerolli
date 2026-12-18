@@ -279,4 +279,93 @@
     <string name="uninstall_guard_unavailable_toast">Could not open Android Device Admin settings.</string>
     <string name="device_admin_description">Protects Blockerolli against impulsive one-tap uninstallation on your device.</string>
     <string name="device_admin_disable_warning">Turning off Device Admin weakens your Blockerolli commitment. If this is an impulse, tap Cancel and keep going.</string>
+
+    <!-- Stage 4: Closing Bypasses & Bedtime -->
+    <string name="block_bedtime_app">Bedtime block · %1$s</string>
+    <string name="settings_guard_reason">Settings tamper protection</string>
+
+    <string name="main_bedtime_active">Bedtime strict Block is active until %1$s. 10-minute passes are paused.</string>
+    <string name="main_settings_pause_active">Settings tamper guard paused for %1$s.</string>
+    <string name="main_settings_lock_now">Lock settings guard now</string>
+
+    <string name="settings_bypass_title">Bypass &amp; tamper protection</string>
+    <string name="settings_bypass_sub">Close common workarounds locally while keeping your Slow Unlock timer working smoothly.</string>
+    <string name="settings_new_apps_label">Auto-lock newly installed apps</string>
+    <string name="settings_new_apps_delay">New apps: Delay · 15s</string>
+    <string name="settings_new_apps_block">New apps: Block</string>
+    <string name="settings_new_apps_off">New apps: Allow (Off)</string>
+    <string name="settings_new_apps_loosen_title">Loosen rule for new apps?</string>
+    <string name="slow_unlock_action_new_apps">loosen the default rule for newly installed apps</string>
+
+    <string name="settings_vpn_guard_on">Delay VPN apps · On</string>
+    <string name="settings_vpn_guard_off">Delay VPN apps · Off</string>
+    <string name="settings_vpn_guard_loosen_title">Stop delaying VPN apps?</string>
+    <string name="settings_vpn_guard_loosen_sub">Type this 50-character code (no paste) to stop automatically delaying VPN apps:</string>
+    <string name="slow_unlock_action_vpn_guard">turn off VPN app delay</string>
+
+    <string name="settings_proxy_guard_on">Block web proxies · On</string>
+    <string name="settings_proxy_guard_off">Block web proxies · Off</string>
+    <string name="settings_proxy_guard_loosen_title">Stop blocking web proxies?</string>
+    <string name="settings_proxy_guard_loosen_sub">Type this 50-character code (no paste) to allow known web proxy sites:</string>
+    <string name="slow_unlock_action_proxy_guard">turn off web proxy blocking</string>
+
+    <string name="settings_tamper_guard_on">Settings tamper guard · On</string>
+    <string name="settings_tamper_guard_off">Settings tamper guard · Off</string>
+    <string name="settings_tamper_guard_loosen_title">Turn off Settings tamper guard?</string>
+    <string name="settings_tamper_guard_loosen_sub">Type this 50-character code (no paste) to turn off Settings tamper protection:</string>
+    <string name="slow_unlock_action_settings_guard">turn off Settings tamper guard</string>
+    <string name="settings_tamper_guard_note">Blocks Force Stop, Uninstall, Device Admin deactivation, VPN disconnect, and Accessibility off in Android Settings unless Slow Unlock is ready or maintenance pause is active.</string>
+    <string name="settings_tamper_pause_btn">Pause Settings guard for 5m (maintenance)</string>
+    <string name="settings_tamper_pause_active">Settings guard paused · %1$s remaining (tap to lock now)</string>
+    <string name="settings_tamper_pause_title">Pause Settings guard for 5 minutes?</string>
+    <string name="settings_tamper_pause_sub">Type this 50-character code (no paste) to temporarily allow Settings changes for maintenance:</string>
+    <string name="settings_tamper_pause_confirm">Pause 5m</string>
+    <string name="settings_tamper_pause_started">Settings guard paused for 5 minutes.</string>
+    <string name="settings_tamper_pause_locked">Settings guard locked again.</string>
+    <string name="slow_unlock_action_settings_pause">pause Settings tamper guard for 5 minutes</string>
+
+    <string name="settings_bedtime_title">Bedtime hours</string>
+    <string name="settings_bedtime_sub">During bedtime, delayed apps switch to strict Block and 10-minute passes stay disabled.</string>
+    <string name="settings_bedtime_on">Bedtime mode · On</string>
+    <string name="settings_bedtime_off">Bedtime mode · Off</string>
+    <string name="settings_bedtime_start">Start · %1$s</string>
+    <string name="settings_bedtime_end">End · %1$s</string>
+    <string name="settings_bedtime_status_on">Window: %1$s – %2$s (active right now: %3$s)</string>
+    <string name="settings_bedtime_status_off">Bedtime hours are off.</string>
+    <string name="settings_bedtime_yes">Yes</string>
+    <string name="settings_bedtime_no">No</string>
+    <string name="settings_bedtime_loosen_title">Weaken bedtime hours?</string>
+    <string name="settings_bedtime_loosen_sub">Type this 50-character code (no paste) to turn off or shorten bedtime hours:</string>
+    <string name="slow_unlock_action_bedtime">turn off or shorten bedtime hours</string>
+
+    <!-- Tabbed UI, Icons & Apps Search -->
+    <string name="nav_home">Home</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_sites">Sites</string>
+    <string name="nav_settings_desc">Open settings</string>
+    <string name="btn_another_passage">Next</string>
+    <string name="quick_preview_short">Block screen</string>
+    <string name="quick_test_short">Test block</string>
+
+    <string name="apps_search_hint">Search apps...</string>
+    <string name="apps_clear_search_desc">Clear search</string>
+    <string name="apps_filter_all">All (%1$d)</string>
+    <string name="apps_filter_restricted">Restricted (%1$d)</string>
+    <string name="apps_filter_blocked">Blocked</string>
+    <string name="apps_filter_delayed">Delayed</string>
+    <string name="apps_filter_vpns">VPNs</string>
+    <string name="apps_empty_search">No apps match this search or filter.</string>
+    <string name="apps_summary_count">%1$d restricted · calls, contacts &amp; health stay allowed</string>
+
+    <string name="sites_guards_title">Web &amp; DNS shields</string>
+    <string name="sites_hosts_summary">Adult hosts index: 76,800+ domains blocked</string>
+    <string name="sites_safesearch_summary">SafeSearch (Google, Bing, DuckDuckGo): %1$s</string>
+    <string name="sites_proxy_summary">Web proxy blocking: %1$s</string>
+    <string name="sites_state_on">On</string>
+    <string name="sites_state_off">Off</string>
+    <string name="sites_open_settings">Configure in Settings</string>
+
+    <string name="settings_tab_guards">Guards</string>
+    <string name="settings_tab_locks">Locks</string>
+    <string name="settings_tab_reading">Reading</string>
 </resources>

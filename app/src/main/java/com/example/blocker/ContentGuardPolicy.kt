@@ -120,19 +120,21 @@ object ContentGuardPolicy {
         isPassword: Boolean,
         inputType: Int,
         personalKeywords: Set<String>,
-        extraProtectedPackages: Collection<String> = emptySet()
+        extraProtectedPackages: Collection<String> = emptySet(),
+        blockWebProxies: Boolean = true
     ): GuardDecision {
         if (isPassword || isPasswordInputType(inputType)) {
             return GuardDecision(GuardActionType.NONE)
         }
-        return evaluateNodeText(packageName, rawText, personalKeywords, extraProtectedPackages)
+        return evaluateNodeText(packageName, rawText, personalKeywords, extraProtectedPackages, blockWebProxies)
     }
 
     fun evaluateNodeText(
         packageName: String,
         rawText: String,
         personalKeywords: Set<String>,
-        extraProtectedPackages: Collection<String> = emptySet()
+        extraProtectedPackages: Collection<String> = emptySet(),
+        blockWebProxies: Boolean = true
     ): GuardDecision {
         val pkg = packageName.trim().lowercase()
         if (ProtectionPolicy.isProtectedPackage(pkg, extraProtectedPackages = extraProtectedPackages)) {
@@ -172,6 +174,12 @@ object ContentGuardPolicy {
                 GuardDecision(GuardActionType.REDIRECT_BLOCK, "Blocked adult content")
             } else {
                 GuardDecision(GuardActionType.COVER_NODE, "Filtered content")
+            }
+        }
+
+        if (blockWebProxies && pkg in browserPackages) {
+            if (BypassGuardPolicy.knownProxyDomains.any { matchesWordOrHost(text, it) }) {
+                return GuardDecision(GuardActionType.REDIRECT_BLOCK, "Blocked proxy site")
             }
         }
 

@@ -550,4 +550,233 @@ class ProtectionPolicyTest {
         )
         assertEquals(SlowUnlockStatus.EXPIRED, expired.status)
     }
+
+    @Test
+    fun bypassGuardEnforcesVpnDelayBedtimeUpgradeAndProtectsCoreApps() {
+        assertTrue(BypassGuardPolicy.isKnownVpnPackage("com.protonvpn.android"))
+        assertTrue(BypassGuardPolicy.isKnownVpnPackage("org.torproject.torbrowser"))
+        assertFalse(BypassGuardPolicy.isKnownVpnPackage("com.android.dialer"))
+        assertFalse(BypassGuardPolicy.isKnownVpnPackage("com.example.vpntimerapp"))
+
+        // Known VPN gets minimum DELAY when guardVpnApps = true
+        assertEquals(
+            AppMode.DELAY,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.ALLOW,
+                isProtected = false,
+                isKnownVpn = true,
+                guardVpnApps = true,
+                isBedtimeActive = false
+            )
+        )
+        // Explicit BLOCK stays BLOCK; ALLOW returns when guard is off
+        assertEquals(
+            AppMode.BLOCK,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.BLOCK,
+                isProtected = false,
+                isKnownVpn = true,
+                guardVpnApps = true,
+                isBedtimeActive = false
+            )
+        )
+        assertEquals(
+            AppMode.ALLOW,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.ALLOW,
+                isProtected = false,
+                isKnownVpn = true,
+                guardVpnApps = false,
+                isBedtimeActive = false
+            )
+        )
+
+        // Bedtime upgrades DELAY to strict BLOCK, but never touches ALLOW or protected apps
+        assertEquals(
+            AppMode.BLOCK,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.DELAY,
+                isProtected = false,
+                isKnownVpn = false,
+                guardVpnApps = false,
+                isBedtimeActive = true
+            )
+        )
+        assertEquals(
+            AppMode.ALLOW,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.ALLOW,
+                isProtected = false,
+                isKnownVpn = false,
+                guardVpnApps = false,
+                isBedtimeActive = true
+            )
+        )
+        assertEquals(
+            AppMode.ALLOW,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.BLOCK,
+                isProtected = true,
+                isKnownVpn = true,
+                guardVpnApps = true,
+                isBedtimeActive = true
+            )
+        )
+    }
+
+    @Test
+    fun bedtimeWindowHandlesOvernightSameDayAndWeakeningDetection() {
+        // Overnight 22:00 -> 07:00
+        assertTrue(BedtimePolicy.isWithinBedtime(true, 22 * 60, 7 * 60, 22 * 60))
+        assertTrue(BedtimePolicy.isWithinBedtime(true, 22 * 60, 7 * 60, 23 * 60 + 30))
+        assertTrue(BedtimePolicy.isWithinBedtime(true, 22 * 60, 7 * 60, 6 * 60 + 59))
+        assertFalse(BedtimePolicy.isWithinBedtime(true, 22 * 60, 7 * 60, 7 * 60))
+        assertFalse(BedtimePolicy.isWithinBedtime(true, 22 * 60, 7 * 60, 21 * 60 + 59))
+        assertFalse(BedtimePolicy.isWithinBedtime(false, 22 * 60, 7 * 60, 23 * 60))
+
+        // Same-day 01:00 -> 06:00
+        assertTrue(BedtimePolicy.isWithinBedtime(true, 60, 360, 120))
+        assertFalse(BedtimePolicy.isWithinBedtime(true, 60, 360, 360))
+
+        assertEquals(540, BedtimePolicy.durationMinutes(22 * 60, 7 * 60))
+        assertEquals("22:00", BedtimePolicy.formatMinutesOfDay(22 * 60))
+        assertEquals("07:05", BedtimePolicy.formatMinutesOfDay(7 * 60 + 5))
+
+        // Shortening or turning off bedtime counts as weakening
+        assertTrue(BedtimePolicy.isWeakeningChange(true, false, 22 * 60, 7 * 60, 22 * 60, 7 * 60))
+        assertTrue(BedtimePolicy.isWeakeningChange(true, true, 22 * 60, 7 * 60, 23 * 60, 7 * 60))
+        // Extending or turning on does not count as weakening
+        assertFalse(BedtimePolicy.isWeakeningChange(false, true, 22 * 60, 7 * 60, 22 * 60, 7 * 60))
+        assertFalse(BedtimePolicy.isWeakeningChange(true, true, 22 * 60, 7 * 60, 21 * 60, 8 * 60))
+    }
+
+    @Test
+    fun settingsGuardBlocksTamperingWhileHonoringSlowUnlockReadyAndMaintenancePause() {
+        // Blocks Blockerolli App Info Force Stop / Uninstall / Deactivate
+        assertEquals(
+            SettingsGuardAction.BLOCK_SETTINGS_TAMPER,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("App info", "Blockerolli", "Uninstall", "Force stop"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+        // Blocks VPN disconnect for Blockerolli
+        assertEquals(
+            SettingsGuardAction.BLOCK_SETTINGS_TAMPER,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("VPN", "Blockerolli", "Disconnect", "Cancel"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+        // Does NOT block App Battery Usage screen or unrelated apps
+        assertEquals(
+            SettingsGuardAction.ALLOW,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("App battery usage", "Blockerolli", "Unrestricted", "Optimized"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+        assertEquals(
+            SettingsGuardAction.ALLOW,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("App info", "Calculator", "Force stop", "Uninstall"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+        // Slow Unlock READY or 5m Maintenance Pause cleanly opens Settings without lock-out
+        assertEquals(
+            SettingsGuardAction.ALLOW,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("App info", "Blockerolli", "Uninstall", "Force stop"),
+                guardEnabled = true,
+                isSlowUnlockReady = true,
+                isMaintenancePauseActive = false
+            )
+        )
+        assertEquals(
+            SettingsGuardAction.ALLOW,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("App info", "Blockerolli", "Uninstall", "Force stop"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = true
+            )
+        )
+    }
+
+    @Test
+    fun contentGuardRedirectsKnownWebProxiesWhenEnabled() {
+        val blocked = ContentGuardPolicy.evaluateNode(
+            packageName = "com.android.chrome",
+            rawText = "https://www.croxyproxy.com/",
+            isPassword = false,
+            inputType = 0x11,
+            personalKeywords = emptySet(),
+            blockWebProxies = true
+        )
+        assertEquals(GuardActionType.REDIRECT_BLOCK, blocked.action)
+
+        val allowedWhenDisabled = ContentGuardPolicy.evaluateNode(
+            packageName = "com.android.chrome",
+            rawText = "https://www.croxyproxy.com/",
+            isPassword = false,
+            inputType = 0x11,
+            personalKeywords = emptySet(),
+            blockWebProxies = false
+        )
+        assertEquals(GuardActionType.NONE, allowedWhenDisabled.action)
+    }
+
+    @Test
+    fun appListFilterSupportsSearchByNamePackageAndRuleFilters() {
+        val sample = listOf(
+            ManagedApp("com.zhiliaoapp.musically", "TikTok", AppMode.BLOCK, installed = true),
+            ManagedApp("com.twitter.android", "X (Twitter)", AppMode.DELAY, installed = true),
+            ManagedApp("com.protonvpn.android", "Proton VPN", AppMode.DELAY, installed = true),
+            ManagedApp("org.wikipedia", "Wikipedia", AppMode.ALLOW, installed = true)
+        )
+
+        assertEquals(4, AppListFilterPolicy.filterApps(sample, "", AppListFilter.ALL).size)
+        assertEquals(
+            listOf("com.zhiliaoapp.musically", "com.twitter.android", "com.protonvpn.android"),
+            AppListFilterPolicy.filterApps(sample, "", AppListFilter.RESTRICTED).map { it.packageName }
+        )
+        assertEquals(
+            listOf("com.zhiliaoapp.musically"),
+            AppListFilterPolicy.filterApps(sample, "", AppListFilter.BLOCKED).map { it.packageName }
+        )
+        assertEquals(
+            listOf("com.twitter.android", "com.protonvpn.android"),
+            AppListFilterPolicy.filterApps(sample, "", AppListFilter.DELAYED).map { it.packageName }
+        )
+        assertEquals(
+            listOf("com.protonvpn.android"),
+            AppListFilterPolicy.filterApps(sample, "", AppListFilter.VPNS).map { it.packageName }
+        )
+
+        // Search by label or package name
+        assertEquals(
+            listOf("com.zhiliaoapp.musically"),
+            AppListFilterPolicy.filterApps(sample, "tik", AppListFilter.ALL).map { it.packageName }
+        )
+        assertEquals(
+            listOf("com.twitter.android"),
+            AppListFilterPolicy.filterApps(sample, "twitter", AppListFilter.RESTRICTED).map { it.packageName }
+        )
+        assertTrue(AppListFilterPolicy.filterApps(sample, "wikipedia", AppListFilter.BLOCKED).isEmpty())
+    }
 }

@@ -14,6 +14,8 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -132,6 +134,76 @@ object UiStyle {
         target.requestApplyInsets()
     }
 
+    fun applyHeaderInsets(
+        target: View,
+        leftDp: Float = 20f,
+        topDp: Float = 16f,
+        rightDp: Float = 20f,
+        bottomDp: Float = 10f
+    ) {
+        val baseLeft = dp(target.context, leftDp)
+        val baseTop = dp(target.context, topDp)
+        val baseRight = dp(target.context, rightDp)
+        val baseBottom = dp(target.context, bottomDp)
+        target.setPadding(baseLeft, baseTop, baseRight, baseBottom)
+        target.setOnApplyWindowInsetsListener { view, insets ->
+            val (leftInset, topInset, rightInset) = if (Build.VERSION.SDK_INT >= 30) {
+                val sys = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                intArrayOf(sys.left, sys.top, sys.right)
+            } else {
+                @Suppress("DEPRECATION")
+                intArrayOf(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight
+                )
+            }
+            view.setPadding(
+                baseLeft + leftInset,
+                baseTop + topInset,
+                baseRight + rightInset,
+                baseBottom
+            )
+            insets
+        }
+        target.requestApplyInsets()
+    }
+
+    fun applyBottomNavInsets(
+        target: View,
+        leftDp: Float = 12f,
+        topDp: Float = 8f,
+        rightDp: Float = 12f,
+        bottomDp: Float = 10f
+    ) {
+        val baseLeft = dp(target.context, leftDp)
+        val baseTop = dp(target.context, topDp)
+        val baseRight = dp(target.context, rightDp)
+        val baseBottom = dp(target.context, bottomDp)
+        target.setPadding(baseLeft, baseTop, baseRight, baseBottom)
+        target.setOnApplyWindowInsetsListener { view, insets ->
+            val (leftInset, rightInset, bottomInset) = if (Build.VERSION.SDK_INT >= 30) {
+                val sys = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                intArrayOf(sys.left, sys.right, sys.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                intArrayOf(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+            }
+            view.setPadding(
+                baseLeft + leftInset,
+                baseTop,
+                baseRight + rightInset,
+                baseBottom + bottomInset
+            )
+            insets
+        }
+        target.requestApplyInsets()
+    }
+
     fun roundedBg(
         fillColor: Int,
         radiusDp: Float,
@@ -218,6 +290,40 @@ object UiStyle {
         setPadding(hPad, vPad, hPad, vPad)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
+    }
+
+    fun iconView(
+        context: Context,
+        resId: Int,
+        tintColor: Int,
+        sizeDp: Float = 20f
+    ): ImageView = ImageView(context).apply {
+        setImageResource(resId)
+        imageTintList = ColorStateList.valueOf(tintColor)
+        val sz = dp(context, sizeDp)
+        layoutParams = LinearLayout.LayoutParams(sz, sz)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+    }
+
+    fun iconButton(
+        context: Context,
+        resId: Int,
+        fillColor: Int,
+        iconTint: Int,
+        contentDesc: String,
+        sizeDp: Float = 42f,
+        strokeColor: Int? = null
+    ): ImageButton = ImageButton(context).apply {
+        setImageResource(resId)
+        imageTintList = ColorStateList.valueOf(iconTint)
+        contentDescription = contentDesc
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        val sz = dp(context, sizeDp)
+        val pad = dp(context, 10f)
+        setPadding(pad, pad, pad, pad)
+        layoutParams = LinearLayout.LayoutParams(sz, sz)
+        val ripple = blend(iconTint, Color.WHITE, 0.25f) and 0x33FFFFFF
+        background = rippleBg(fillColor, ripple, sizeDp / 2f, context, strokeColor)
     }
 
     fun textField(context: Context, hintText: String, p: M3Palette): EditText = EditText(context).apply {

@@ -11,6 +11,43 @@ enum class AppMode(val strictness: Int) {
     BLOCK(2)
 }
 
+data class ManagedApp(
+    val packageName: String,
+    val label: String,
+    val mode: AppMode,
+    val installed: Boolean
+)
+
+enum class AppListFilter {
+    ALL,
+    RESTRICTED,
+    BLOCKED,
+    DELAYED,
+    VPNS
+}
+
+object AppListFilterPolicy {
+    fun filterApps(
+        apps: List<ManagedApp>,
+        query: String,
+        filter: AppListFilter
+    ): List<ManagedApp> {
+        val q = query.trim().lowercase()
+        return apps.filter { app ->
+            val matchesFilter = when (filter) {
+                AppListFilter.ALL -> true
+                AppListFilter.RESTRICTED -> app.mode == AppMode.BLOCK || app.mode == AppMode.DELAY
+                AppListFilter.BLOCKED -> app.mode == AppMode.BLOCK
+                AppListFilter.DELAYED -> app.mode == AppMode.DELAY
+                AppListFilter.VPNS -> BypassGuardPolicy.isKnownVpnPackage(app.packageName)
+            }
+            if (!matchesFilter) return@filter false
+            if (q.isEmpty()) return@filter true
+            app.label.lowercase().contains(q) || app.packageName.lowercase().contains(q)
+        }
+    }
+}
+
 enum class SlowUnlockDuration(val hours: Int) {
     OFF(0),
     HOURS_24(24),
@@ -132,6 +169,204 @@ class HostBlockIndex(private val hosts: HashSet<String>) {
                 }
             }
             return HostBlockIndex(set)
+        }
+    }
+}
+
+object BypassGuardPolicy {
+    // Exact third-party VPN, proxy, and anonymizer browser package names.
+    val knownVpnPackages: Set<String> = setOf(
+        "com.cloudflare.onedotonedotonedotone",
+        "org.torproject.torbrowser",
+        "org.torproject.android",
+        "com.protonvpn.android",
+        "ch.protonvpn.android",
+        "com.nordvpn.android",
+        "com.expressvpn.vpn",
+        "com.surfshark.vpnclient.android",
+        "com.mullvad.mullvadvpn",
+        "net.mullvad.mullvadvpn",
+        "de.blinkt.openvpn",
+        "net.openvpn.openvpn",
+        "com.wireguard.android",
+        "org.strongswan.android",
+        "com.psiphon3",
+        "com.psiphon3.subscription",
+        "com.windscribe.vpn",
+        "com.privateinternetaccess.android",
+        "com.tunnelbear.android",
+        "com.adguard.android.vpn",
+        "com.evozi.injector",
+        "com.v2ray.ang",
+        "com.github.shadowsocks"
+    )
+
+    // Known web proxy portals matched cleanly by exact domain or subdomain suffix.
+    val knownProxyDomains: Set<String> = setOf(
+        "croxyproxy.com",
+        "croxyproxy.rocks",
+        "croxy.network",
+        "croxy.org",
+        "blockaway.net",
+        "blockaway.org",
+        "proxysite.com",
+        "proxysite.cloud",
+        "hide.me",
+        "hidester.com",
+        "hidemyass.com",
+        "kproxy.com",
+        "filterbypass.me",
+        "whoer.net",
+        "proxify.com",
+        "4everproxy.com",
+        "vpnbook.com",
+        "megaproxy.com",
+        "zend2.com",
+        "webproxy.to",
+        "proxyium.com",
+        "plainproxies.com",
+        "proxyorb.com",
+        "anonymouse.org",
+        "genmirror.com",
+        "turbohide.com",
+        "youtubeunblocked.live",
+        "rammerhead.org"
+    )
+
+    fun isKnownVpnPackage(packageName: String): Boolean {
+        val pkg = packageName.trim().lowercase()
+        if (pkg.isEmpty() || ProtectionPolicy.isProtectedPackage(pkg)) return false
+        return pkg in knownVpnPackages
+    }
+
+    fun effectiveAppMode(
+        baseMode: AppMode,
+        isProtected: Boolean,
+        isKnownVpn: Boolean,
+        guardVpnApps: Boolean,
+        isBedtimeActive: Boolean
+    ): AppMode {
+        if (isProtected) return AppMode.ALLOW
+        var resolved = baseMode
+        if (guardVpnApps && isKnownVpn && resolved.strictness < AppMode.DELAY.strictness) {
+            resolved = AppMode.DELAY
+        }
+        if (isBedtimeActive && resolved == AppMode.DELAY) {
+            resolved = AppMode.BLOCK
+        }
+        return resolved
+    }
+}
+
+object BedtimePolicy {
+    fun isWithinBedtime(
+        enabled: Boolean,
+        startMinuteOfDay: Int,
+        endMinuteOfDay: Int,
+        currentMinuteOfDay: Int
+    ): Boolean {
+        if (!enabled) return false
+        val start = normalizeMinute(startMinuteOfDay)
+        val end = normalizeMinute(endMinuteOfDay)
+        val cur = normalizeMinute(currentMinuteOfDay)
+        if (start == end) return false
+        return if (start < end) {
+            cur in start until end
+        } else {
+            cur >= start || cur < end
+        }
+    }
+
+    fun durationMinutes(startMinuteOfDay: Int, endMinuteOfDay: Int): Int {
+        val start = normalizeMinute(startMinuteOfDay)
+        val end = normalizeMinute(endMinuteOfDay)
+        return (end - start + 1440) % 1440
+    }
+
+    fun isWeakeningChange(
+        wasEnabled: Boolean,
+        willBeEnabled: Boolean,
+        oldStartMinute: Int,
+        oldEndMinute: Int,
+        newStartMinute: Int,
+        newEndMinute: Int
+    ): Boolean {
+        if (!wasEnabled) return false
+        if (!willBeEnabled) return true
+        return durationMinutes(newStartMinute, newEndMinute) < durationMinutes(oldStartMinute, oldEndMinute)
+    }
+
+    fun formatMinutesOfDay(minuteOfDay: Int): String {
+        val m = normalizeMinute(minuteOfDay)
+        val hours = m / 60
+        val mins = m % 60
+        return "${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}"
+    }
+
+    private fun normalizeMinute(raw: Int): Int {
+        val mod = raw % 1440
+        return if (mod < 0) mod + 1440 else mod
+    }
+}
+
+enum class SettingsGuardAction {
+    ALLOW,
+    BLOCK_SETTINGS_TAMPER
+}
+
+object SettingsGuardPolicy {
+    val settingsAndInstallerPackages: Set<String> = setOf(
+        "com.android.settings",
+        "com.miui.securitycenter",
+        "com.google.android.packageinstaller",
+        "com.android.packageinstaller",
+        "com.samsung.android.packageinstaller",
+        "com.oplus.appdetail",
+        "com.coloros.appdetail"
+    )
+
+    private val blockerIdentifiers: List<String> = listOf(
+        "blockerolli",
+        "io.github.h1177111.blockerolli"
+    )
+
+    private val tamperTriggers: List<String> = listOf(
+        "force stop",
+        "uninstall",
+        "deactivate this device admin",
+        "deactivate",
+        "remove active admin",
+        "clear storage",
+        "clear data",
+        "use blockerolli screen shield",
+        "turn off blockerolli",
+        "disconnect",
+        "forget vpn",
+        "delete vpn"
+    )
+
+    fun evaluateSettingsWindow(
+        packageName: String,
+        windowTexts: Collection<String>,
+        guardEnabled: Boolean,
+        isSlowUnlockReady: Boolean,
+        isMaintenancePauseActive: Boolean
+    ): SettingsGuardAction {
+        if (!guardEnabled || isSlowUnlockReady || isMaintenancePauseActive) {
+            return SettingsGuardAction.ALLOW
+        }
+        val pkg = packageName.trim().lowercase()
+        if (pkg !in settingsAndInstallerPackages) return SettingsGuardAction.ALLOW
+
+        val joined = windowTexts.joinToString(" \n ").lowercase()
+        if (joined.isEmpty()) return SettingsGuardAction.ALLOW
+        if (blockerIdentifiers.none { joined.contains(it) }) {
+            return SettingsGuardAction.ALLOW
+        }
+        return if (tamperTriggers.any { joined.contains(it) }) {
+            SettingsGuardAction.BLOCK_SETTINGS_TAMPER
+        } else {
+            SettingsGuardAction.ALLOW
         }
     }
 }

@@ -246,4 +246,91 @@
     <string name="uninstall_guard_unavailable_toast">تعذر فتح إعدادات مشرف الجهاز.</string>
     <string name="device_admin_description">يحمي Blockerolli من الإزالة السريعة المندفعة على جهازك.</string>
     <string name="device_admin_disable_warning">إيقاف مشرف الجهاز يضعف التزامك في Blockerolli. إذا كان اندفاعًا مؤقتًا، اضغط إلغاء واستمر.</string>
+
+    <string name="block_bedtime_app">حظر وقت النوم · %1$s</string>
+    <string name="settings_guard_reason">حماية الإعدادات من العبث</string>
+
+    <string name="main_bedtime_active">وضع الحظر الصارم لوقت النوم نشط حتى %1$s. تم إيقاف تصاريح 10 دقائق.</string>
+    <string name="main_settings_pause_active">حارس الإعدادات متوقف مؤقتًا لمدة %1$s.</string>
+    <string name="main_settings_lock_now">قفل حارس الإعدادات الآن</string>
+
+    <string name="settings_bypass_title">الحماية من التحايل والعبث</string>
+    <string name="settings_bypass_sub">إغلاق طرق التحايل الشائعة محليًا مع إبقاء مؤقت الفتح البطيء يعمل بسلاسة.</string>
+    <string name="settings_new_apps_label">قفل التطبيقات المثبتة حديثًا تلقائيًا</string>
+    <string name="settings_new_apps_delay">التطبيقات الجديدة: تأخير · 15ث</string>
+    <string name="settings_new_apps_block">التطبيقات الجديدة: حظر</string>
+    <string name="settings_new_apps_off">التطبيقات الجديدة: سماح (متوقف)</string>
+    <string name="settings_new_apps_loosen_title">تخفيف قاعدة التطبيقات الجديدة؟</string>
+    <string name="slow_unlock_action_new_apps">تخفيف القاعدة الافتراضية للتطبيقات الجديدة</string>
+
+    <string name="settings_vpn_guard_on">تأخير تطبيقات VPN · مفعّل</string>
+    <string name="settings_vpn_guard_off">تأخير تطبيقات VPN · متوقف</string>
+    <string name="settings_vpn_guard_loosen_title">إيقاف تأخير تطبيقات VPN؟</string>
+    <string name="settings_vpn_guard_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف التأخير التلقائي لتطبيقات VPN:</string>
+    <string name="slow_unlock_action_vpn_guard">إيقاف تأخير تطبيقات VPN</string>
+
+    <string name="settings_proxy_guard_on">حظر بروكسيات الويب · مفعّل</string>
+    <string name="settings_proxy_guard_off">حظر بروكسيات الويب · متوقف</string>
+    <string name="settings_proxy_guard_loosen_title">إيقاف حظر بروكسيات الويب؟</string>
+    <string name="settings_proxy_guard_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) للسماح بمواقع البروكسي المعروفة:</string>
+    <string name="slow_unlock_action_proxy_guard">إيقاف حظر بروكسيات الويب</string>
+
+    <string name="settings_tamper_guard_on">حارس العبث بالإعدادات · مفعّل</string>
+    <string name="settings_tamper_guard_off">حارس العبث بالإعدادات · متوقف</string>
+    <string name="settings_tamper_guard_loosen_title">إيقاف حارس العبث بالإعدادات؟</string>
+    <string name="settings_tamper_guard_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف حماية الإعدادات:</string>
+    <string name="slow_unlock_action_settings_guard">إيقاف حارس العبث بالإعدادات</string>
+    <string name="settings_tamper_guard_note">يمنع الإيقاف الإجباري وإزالة التثبيت وتعطيل مشرف الجهاز وقطع VPN وإيقاف إمكانية الوصول في إعدادات أندرويد ما لم يكن الفتح البطيء جاهزًا أو الإيقاف المؤقت للصيانة نشطًا.</string>
+    <string name="settings_tamper_pause_btn">إيقاف حارس الإعدادات 5د (للصيانة)</string>
+    <string name="settings_tamper_pause_active">حارس الإعدادات متوقف مؤقتًا · متبقٍ %1$s (اضغط للقفل الآن)</string>
+    <string name="settings_tamper_pause_title">إيقاف حارس الإعدادات 5 دقائق؟</string>
+    <string name="settings_tamper_pause_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) للسماح بتعديلات الإعدادات مؤقتًا:</string>
+    <string name="settings_tamper_pause_confirm">إيقاف 5د</string>
+    <string name="settings_tamper_pause_started">تم إيقاف حارس الإعدادات مؤقتًا لمدة 5 دقائق.</string>
+    <string name="settings_tamper_pause_locked">تم إعادة قفل حارس الإعدادات.</string>
+    <string name="slow_unlock_action_settings_pause">إيقاف حارس الإعدادات مؤقتًا لمدة 5 دقائق</string>
+
+    <string name="settings_bedtime_title">ساعات وقت النوم</string>
+    <string name="settings_bedtime_sub">أثناء وقت النوم، تتحول التطبيقات المؤجلة إلى حظر صارم وتتوقف تصاريح 10 دقائق.</string>
+    <string name="settings_bedtime_on">وضع وقت النوم · مفعّل</string>
+    <string name="settings_bedtime_off">وضع وقت النوم · متوقف</string>
+    <string name="settings_bedtime_start">البداية · %1$s</string>
+    <string name="settings_bedtime_end">النهاية · %1$s</string>
+    <string name="settings_bedtime_status_on">الفترة: %1$s – %2$s (نشط الآن: %3$s)</string>
+    <string name="settings_bedtime_status_off">ساعات وقت النوم متوقفة.</string>
+    <string name="settings_bedtime_yes">نعم</string>
+    <string name="settings_bedtime_no">لا</string>
+    <string name="settings_bedtime_loosen_title">تخفيف ساعات وقت النوم؟</string>
+    <string name="settings_bedtime_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف أو تقليص ساعات وقت النوم:</string>
+    <string name="slow_unlock_action_bedtime">إيقاف أو تقليص ساعات وقت النوم</string>
+
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_apps">التطبيقات</string>
+    <string name="nav_sites">المواقع</string>
+    <string name="nav_settings_desc">فتح الإعدادات</string>
+    <string name="btn_another_passage">التالي</string>
+    <string name="quick_preview_short">صفحة الحجب</string>
+    <string name="quick_test_short">اختبار الحجب</string>
+
+    <string name="apps_search_hint">ابحث عن تطبيق...</string>
+    <string name="apps_clear_search_desc">مسح البحث</string>
+    <string name="apps_filter_all">الكل (%1$d)</string>
+    <string name="apps_filter_restricted">المقيّدة (%1$d)</string>
+    <string name="apps_filter_blocked">محظور</string>
+    <string name="apps_filter_delayed">مؤجل</string>
+    <string name="apps_filter_vpns">تطبيقات VPN</string>
+    <string name="apps_empty_search">لا توجد تطبيقات تطابق البحث أو التصفية.</string>
+    <string name="apps_summary_count">%1$d مقيّد · تبقى المكالمات وجهات الاتصال والصحة مسموحة</string>
+
+    <string name="sites_guards_title">دروع الويب وDNS</string>
+    <string name="sites_hosts_summary">قائمة النطاقات المحجوبة: +76,800 نطاق للبالغين</string>
+    <string name="sites_safesearch_summary">البحث الآمن (Google, Bing, DuckDuckGo): %1$s</string>
+    <string name="sites_proxy_summary">حظر مواقع البروكسي: %1$s</string>
+    <string name="sites_state_on">مفعّل</string>
+    <string name="sites_state_off">متوقف</string>
+    <string name="sites_open_settings">ضبط في الإعدادات</string>
+
+    <string name="settings_tab_guards">الدروع</string>
+    <string name="settings_tab_locks">الأقفال</string>
+    <string name="settings_tab_reading">القراءة</string>
 </resources>

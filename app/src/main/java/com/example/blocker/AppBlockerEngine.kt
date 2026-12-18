@@ -16,6 +16,7 @@ object AppBlockerEngine {
     private var tempAllowActiveFor: String? = null
     private var lastHandledPackage: String = ""
     private var lastHandledAt: Long = 0L
+    private var lastInstallScanAt: Long = 0L
 
     fun isMonitoringActive(context: Context): Boolean =
         BlockVpnService.isRunning ||
@@ -53,9 +54,16 @@ object AppBlockerEngine {
     }
 
     fun checkUsageStats(context: Context) {
+        val now = System.currentTimeMillis()
+        if (now - lastInstallScanAt >= 5000L) {
+            lastInstallScanAt = now
+            try {
+                SetupPrefs.syncNewInstalledApps(context)
+            } catch (_: Exception) {
+            }
+        }
         if (!AppRules.hasRestrictedApps(context) || !AppRules.hasUsageAccess(context)) return
         val usm = context.getSystemService(UsageStatsManager::class.java) ?: return
-        val now = System.currentTimeMillis()
         val pkgToCheck: String? = synchronized(lock) {
             val queryStart = if (lastEventQueryAt == 0L) now - 15 * 60_000L else lastEventQueryAt
             val events = usm.queryEvents(queryStart, now)
@@ -129,9 +137,11 @@ object AppBlockerEngine {
         }
         if (!shouldLaunch) return
 
+        val bedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
         val intent = Intent(context, BlockActivity::class.java).apply {
             putExtra(BlockActivity.EXTRA_PACKAGE, pkg)
             putExtra(BlockActivity.EXTRA_DELAY_MODE, mode == AppMode.DELAY)
+            putExtra(BlockActivity.EXTRA_BEDTIME, bedtimeActive)
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or

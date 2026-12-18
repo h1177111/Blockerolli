@@ -3,12 +3,14 @@
 Blockerolli is a native Android content and habit-control app (`io.github.h1177111.blockerolli`) built in Kotlin with zero accounts, telemetry, or servers. Licensed under the [GNU GPL v3.0](LICENSE). See [PRIVACY.md](PRIVACY.md), [PASSAGES_SOURCES.md](PASSAGES_SOURCES.md), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Features
-- **Local DNS filtering VPN (IPv4 + IPv6)**: Routes only DNS (UDP port 53) to Cloudflare 1.1.1.1 for Families (`1.1.1.3` / `1.0.0.3` and `2606:4700:4700::1113` / `2606:4700:4700::1003`) combined with a bundled pre-indexed adult hosts list (76,800+ domains from `StevenBlack/hosts`, MIT), SafeSearch enforcement (Google, Bing, DuckDuckGo — YouTube left untouched), an `example.com` setup self-test, and a 5-minute + 50-character-verified allowlist.
+- **Local DNS filtering VPN (IPv4 + IPv6)**: Routes only DNS (UDP port 53) to Cloudflare 1.1.1.1 for Families (`1.1.1.3` / `1.0.0.3` and `2606:4700:4700::1113` / `2606:4700:4700::1003`) combined with a bundled pre-indexed adult hosts list (76,800+ domains from `StevenBlack/hosts`, MIT), SafeSearch enforcement (Google, Bing, DuckDuckGo — YouTube left untouched), known web-proxy domain blocking, an `example.com` setup self-test, and a 5-minute + 50-character-verified allowlist.
 - **24–48h Slow Unlock cooldown**: Optional 24h or 48h waiting timer before turning off core protection or loosening rules, plus one-tap cancellation while waiting.
-- **Uninstall Guard (opt-in Device Admin)**: Prevents casual one-tap home-screen or App Info uninstalls while enabled and requires the 50-character check (and Slow Unlock if active) to deactivate from inside Blockerolli.
+- **Uninstall & Settings tamper guard**: Opt-in Device Admin blocks one-tap home-screen or App Info uninstalls, while Accessibility Settings Guard blocks Force Stop / Uninstall / Deactivate / VPN Disconnect / Accessibility Off screens for Blockerolli unless Slow Unlock is ready or a 50-char-verified 5-minute maintenance pause is active.
+- **New app auto-lock & VPN app delay**: Newly installed non-protected apps default to `Delay · 15s` (configurable to `Block` or `Allow`), and known third-party VPN apps automatically enforce at least `Delay · 15s` when VPN app protection is on.
+- **Bedtime hours**: Configurable overnight or same-day window where delayed apps upgrade to strict `Block` and 10-minute temporary passes are disabled; turning off or shortening bedtime requires Slow Unlock + 50-character confirmation.
 - **Cloudflare Family DNS auto-detection**: Detects when Private DNS (`family.cloudflare-dns.com`) or network Family DNS is already active to avoid double-routing DNS, while `AppGuardService` keeps per-app rules running even when the VPN is off.
-- **Per-app Block / Delay (`15s` countdown + `10m` pass)**: Loosening rules (`Block > Delay > Allow`), turning off VPN/SafeSearch/Screen Shield/Uninstall Guard, adding allowlist domains, or clearing personal keywords requires a 50-character no-paste check.
-- **Screen Shield (opt-in Accessibility)**: Disclosed upfront; skips password/PIN fields, skips protected dialer/contacts/SMS/health apps and crisis contexts, and covers flagged cards or 18+ toggles in X/Reddit without closing the whole app.
+- **Per-app Block / Delay (`15s` countdown + `10m` pass)**: Loosening rules (`Block > Delay > Allow`), turning off VPN/SafeSearch/Screen Shield/Uninstall Guard/Bedtime, adding allowlist domains, or clearing personal keywords requires a 50-character no-paste check.
+- **Screen Shield (opt-in Accessibility)**: Disclosed upfront; skips password/PIN fields, skips protected dialer/contacts/SMS/health apps and crisis contexts, covers flagged cards or 18+ toggles in X/Reddit without closing the whole app, and redirects adult or proxy browser pages.
 - **Calm replacement screen**: Curated public-domain / open-licensed passages across multiple languages (Quran in Arabic with translation below by default), calm short stories, Memory Match, and Tic-Tac-Toe.
 - **Safety exemptions**: Calls, default dialer, telecom, contacts, default SMS/messaging apps, emergency services, health/medical apps, and crisis domains always remain allowed.
 
@@ -33,7 +35,6 @@ Blockerolli is a native Android content and habit-control app (`io.github.h11771
    Or pass environment variables `BLOCKEROLLI_STORE_FILE`, `BLOCKEROLLI_STORE_PASSWORD`, `BLOCKEROLLI_KEY_ALIAS`, `BLOCKEROLLI_KEY_PASSWORD`.
 
 ## Current Android Limits
-- **Uninstall Guard (Device Admin)** blocks casual launcher / App Info uninstalls while active, but on non-root / non-Device-Owner phones Android always permits the device owner to revoke Device Admin in *Android Settings > Security > Device admin apps*, reboot into Safe Mode, or uninstall via `adb uninstall`.
-- Turning off VPN or Accessibility in Android System Settings is still controlled by the OS unless Settings guards are configured (planned for Stage 4).
+- **Uninstall Guard & Settings Tamper Guard** add strong friction inside normal Android usage, but on non-root / non-Device-Owner phones the phone owner can still bypass any user-space blocker by rebooting into Android Safe Mode, uninstalling via `adb uninstall`, or flashing/factory-resetting via recovery.
 - Android Safe Mode disables third-party Accessibility and user VPN services on non-managed devices.
 - Background launches from services on Android 10+ require granting **Display over other apps**.

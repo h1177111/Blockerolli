@@ -2,23 +2,51 @@ package com.example.blocker
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.TimePickerDialog
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.text.TextUtils
+import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
 class SettingsActivity : Activity() {
+    companion object {
+        const val EXTRA_TAB = "settings_tab"
+        const val TAB_GUARDS = "GUARDS"
+        const val TAB_LOCKS = "LOCKS"
+        const val TAB_READING = "READING"
+    }
+
+    private enum class SettingsTab { GUARDS, LOCKS, READING }
+
     private lateinit var p: M3Palette
+    private lateinit var contentScroll: ScrollView
+    private lateinit var guardsPane: LinearLayout
+    private lateinit var locksPane: LinearLayout
+    private lateinit var readingPane: LinearLayout
+    private var currentTab: SettingsTab = SettingsTab.GUARDS
+
+    private data class SegTabViews(
+        val tab: SettingsTab,
+        val container: LinearLayout,
+        val icon: ImageView,
+        val label: TextView
+    )
+    private val segmentTabs = mutableListOf<SegTabViews>()
+
     private lateinit var languagesContainer: LinearLayout
     private lateinit var quranArabicBtn: Button
     private lateinit var categoriesContainer: LinearLayout
@@ -28,6 +56,15 @@ class SettingsActivity : Activity() {
     private lateinit var slowUnlockStatusView: TextView
     private lateinit var slowUnlockCancelBtn: Button
     private lateinit var uninstallGuardBtn: Button
+    private lateinit var newAppModeButtonsContainer: LinearLayout
+    private lateinit var guardVpnAppsBtn: Button
+    private lateinit var blockProxiesBtn: Button
+    private lateinit var settingsGuardBtn: Button
+    private lateinit var pauseSettingsGuardBtn: Button
+    private lateinit var bedtimeToggleBtn: Button
+    private lateinit var bedtimeStartBtn: Button
+    private lateinit var bedtimeEndBtn: Button
+    private lateinit var bedtimeStatusView: TextView
     private lateinit var accessibilityStatusBtn: Button
     private lateinit var screenShieldBtn: Button
     private lateinit var keywordInput: EditText
@@ -37,6 +74,8 @@ class SettingsActivity : Activity() {
     private val tickRunnable = object : Runnable {
         override fun run() {
             renderSlowUnlockSection()
+            renderPauseSettingsGuardButton()
+            renderBedtimeControls()
             ticker.postDelayed(this, 1000L)
         }
     }
@@ -47,13 +86,14 @@ class SettingsActivity : Activity() {
         UiStyle.applyWindowChrome(this, p)
 
         val dp8 = UiStyle.dp(this, 8f)
+        val dp10 = UiStyle.dp(this, 10f)
         val dp12 = UiStyle.dp(this, 12f)
         val dp16 = UiStyle.dp(this, 16f)
-        val dp20 = UiStyle.dp(this, 20f)
 
+        // Sticky Header + Segmented Tabs
         val titleView = TextView(this).apply {
             text = getString(R.string.settings_title)
-            textSize = 28f
+            textSize = 24f
             setTextColor(p.onSurface)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -68,21 +108,36 @@ class SettingsActivity : Activity() {
             addView(doneBtn)
         }
 
-        // SafeSearch Card (Google, Bing, DuckDuckGo — YouTube untouched)
-        val safeTitle = TextView(this).apply {
-            text = getString(R.string.settings_safesearch_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val segmentRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(UiStyle.dp(this@SettingsActivity, 4f), UiStyle.dp(this@SettingsActivity, 4f), UiStyle.dp(this@SettingsActivity, 4f), UiStyle.dp(this@SettingsActivity, 4f))
+            background = UiStyle.roundedBg(p.surfaceContainer, 20f, this@SettingsActivity, p.outline)
         }
-        val safeSub = TextView(this).apply {
-            text = getString(R.string.settings_safesearch_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, dp8 / 2, 0, dp12)
+        segmentTabs.clear()
+        segmentTabs.add(buildSegmentTab(SettingsTab.GUARDS, R.drawable.ic_lock_24, getString(R.string.settings_tab_guards)))
+        segmentTabs.add(buildSegmentTab(SettingsTab.LOCKS, R.drawable.ic_schedule_24, getString(R.string.settings_tab_locks)))
+        segmentTabs.add(buildSegmentTab(SettingsTab.READING, R.drawable.ic_book_24, getString(R.string.settings_tab_reading)))
+        segmentTabs.forEachIndexed { idx, seg ->
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            if (idx > 0) lp.marginStart = UiStyle.dp(this, 4f)
+            segmentRow.addView(seg.container, lp)
         }
-        safeSearchBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 46f).apply {
+
+        val stickyTop = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(p.surface)
+            addView(headerRow)
+            addView(segmentRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp10
+            })
+        }
+        UiStyle.applyHeaderInsets(stickyTop, leftDp = 20f, topDp = 12f, rightDp = 20f, bottomDp = 10f)
+
+        // ==================== TAB 1: GUARDS ====================
+        val safeTitle = cardTitle(getString(R.string.settings_safesearch_title))
+        val safeSub = cardSub(getString(R.string.settings_safesearch_sub))
+        safeSearchBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
             setOnClickListener {
                 val current = SetupPrefs.isSafeSearchEnabled(this@SettingsActivity)
                 val next = !current
@@ -103,17 +158,13 @@ class SettingsActivity : Activity() {
                         ) {
                             SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, false)
                             renderSafeSearchToggle()
-                            if (BlockVpnService.isRunning) {
-                                BlockVpnService.reload(this@SettingsActivity)
-                            }
+                            if (BlockVpnService.isRunning) BlockVpnService.reload(this@SettingsActivity)
                         }
                     }
                 } else {
                     SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, true)
                     renderSafeSearchToggle()
-                    if (BlockVpnService.isRunning) {
-                        BlockVpnService.reload(this@SettingsActivity)
-                    }
+                    if (BlockVpnService.isRunning) BlockVpnService.reload(this@SettingsActivity)
                 }
             }
         }
@@ -122,107 +173,21 @@ class SettingsActivity : Activity() {
             textSize = 12f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
-            setPadding(0, dp12, 0, 0)
+            setPadding(0, dp10, 0, 0)
         }
-        val safeSearchCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+        val safeSearchCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(safeTitle)
             addView(safeSub)
             addView(safeSearchBtn)
             addView(hostsNoteView)
         }
 
-        // Slow Unlock (24h–48h cooling-off timer) Card
-        val slowTitle = TextView(this).apply {
-            text = getString(R.string.slow_unlock_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        val slowSub = TextView(this).apply {
-            text = getString(R.string.slow_unlock_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, dp8 / 2, 0, dp12)
-        }
-        slowUnlockButtonsContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        slowUnlockStatusView = TextView(this).apply {
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, dp8, 0, dp8)
-        }
-        slowUnlockCancelBtn = UiStyle.button(
-            this,
-            getString(R.string.slow_unlock_cancel),
-            p.surfaceContainerHigh,
-            p.onSurface,
-            radiusDp = 20f,
-            strokeColor = p.outline,
-            heightDp = 44f
-        ).apply {
-            visibility = View.GONE
-            setOnClickListener {
-                SlowUnlockManager.cancelUnlock(this@SettingsActivity)
-                Toast.makeText(
-                    this@SettingsActivity,
-                    getString(R.string.slow_unlock_cancelled_toast),
-                    Toast.LENGTH_SHORT
-                ).show()
-                renderSlowUnlockSection()
-            }
-        }
-        val slowUnlockCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
-            addView(slowTitle)
-            addView(slowSub)
-            addView(slowUnlockButtonsContainer)
-            addView(slowUnlockStatusView)
-            addView(slowUnlockCancelBtn)
-        }
-
-        // Uninstall Guard (Device Admin) Card
-        val guardTitle = TextView(this).apply {
-            text = getString(R.string.uninstall_guard_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        val guardSub = TextView(this).apply {
-            text = getString(R.string.uninstall_guard_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, dp8 / 2, 0, dp12)
-        }
-        uninstallGuardBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 46f).apply {
-            setOnClickListener { onUninstallGuardClicked() }
-        }
-        val uninstallGuardCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
-            addView(guardTitle)
-            addView(guardSub)
-            addView(uninstallGuardBtn)
-        }
-
-        // Screen Shield (Accessibility) Card
-        val shieldTitle = TextView(this).apply {
-            text = getString(R.string.settings_shield_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        val shieldSub = TextView(this).apply {
-            text = getString(R.string.settings_shield_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, dp8 / 2, 0, dp12)
-        }
-        accessibilityStatusBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 46f).apply {
+        val shieldTitle = cardTitle(getString(R.string.settings_shield_title))
+        val shieldSub = cardSub(getString(R.string.settings_shield_sub))
+        accessibilityStatusBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 44f).apply {
             setOnClickListener { openAccessibilityDisclosure() }
         }
-        screenShieldBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 46f).apply {
+        screenShieldBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
             setOnClickListener {
                 val current = SetupPrefs.isScreenShieldEnabled(this@SettingsActivity)
                 val next = !current
@@ -256,7 +221,7 @@ class SettingsActivity : Activity() {
             textSize = 12f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
-            setPadding(0, dp12, 0, dp12)
+            setPadding(0, dp10, 0, dp10)
         }
         val kwTitle = TextView(this).apply {
             text = getString(R.string.settings_kw_title)
@@ -329,42 +294,20 @@ class SettingsActivity : Activity() {
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8, 0, 0)
         }
-        val shieldCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+        val shieldCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(shieldTitle)
             addView(shieldSub)
             addView(accessibilityStatusBtn)
-            addView(
-                screenShieldBtn,
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp8
-                }
-            )
+            addView(screenShieldBtn, topMarginParams(dp8))
             addView(xNote)
             addView(kwTitle)
             addView(keywordInput)
-            addView(
-                kwBtnRow,
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp8
-                }
-            )
+            addView(kwBtnRow, topMarginParams(dp8))
             addView(keywordCountView)
         }
 
-        // Extra Protection: Reddit Morphe Patch Guide
-        val morpheTitle = TextView(this).apply {
-            text = getString(R.string.settings_morphe_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        val morpheSub = TextView(this).apply {
-            text = getString(R.string.settings_morphe_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, dp8 / 2, 0, dp12)
-        }
+        val morpheTitle = cardTitle(getString(R.string.settings_morphe_title))
+        val morpheSub = cardSub(getString(R.string.settings_morphe_sub))
         val morpheGuideBtn = UiStyle.button(
             this,
             getString(R.string.settings_morphe_btn),
@@ -372,127 +315,224 @@ class SettingsActivity : Activity() {
             p.onSurface,
             radiusDp = 20f,
             strokeColor = p.outline,
-            heightDp = 46f
+            heightDp = 44f
         ).apply {
             setOnClickListener { showMorpheGuideDialog() }
         }
-        val morpheCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+        val morpheCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(morpheTitle)
             addView(morpheSub)
             addView(morpheGuideBtn)
         }
 
-        // Languages Card
-        val langTitle = TextView(this).apply {
-            text = getString(R.string.settings_languages_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        guardsPane = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(safeSearchCard)
+            addView(shieldCard, topMarginParams(dp12))
+            addView(morpheCard, topMarginParams(dp12))
         }
-        val langSub = TextView(this).apply {
-            text = getString(R.string.settings_languages_sub)
+
+        // ==================== TAB 2: LOCKS ====================
+        val slowTitle = cardTitle(getString(R.string.slow_unlock_title))
+        val slowSub = cardSub(getString(R.string.slow_unlock_sub))
+        slowUnlockButtonsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        slowUnlockStatusView = TextView(this).apply {
             textSize = 13f
             setTextColor(p.onSurfaceVariant)
-            setPadding(0, dp8 / 2, 0, dp12)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp10, 0, dp8)
         }
+        slowUnlockCancelBtn = UiStyle.button(
+            this,
+            getString(R.string.slow_unlock_cancel),
+            p.surfaceContainerHigh,
+            p.onSurface,
+            radiusDp = 20f,
+            strokeColor = p.outline,
+            heightDp = 42f
+        ).apply {
+            visibility = View.GONE
+            setOnClickListener {
+                SlowUnlockManager.cancelUnlock(this@SettingsActivity)
+                Toast.makeText(
+                    this@SettingsActivity,
+                    getString(R.string.slow_unlock_cancelled_toast),
+                    Toast.LENGTH_SHORT
+                ).show()
+                renderSlowUnlockSection()
+            }
+        }
+        val slowUnlockCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
+            addView(slowTitle)
+            addView(slowSub)
+            addView(slowUnlockButtonsContainer)
+            addView(slowUnlockStatusView)
+            addView(slowUnlockCancelBtn)
+        }
+
+        val bedtimeTitle = cardTitle(getString(R.string.settings_bedtime_title))
+        val bedtimeSub = cardSub(getString(R.string.settings_bedtime_sub))
+        bedtimeToggleBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
+            setOnClickListener { onToggleBedtime() }
+        }
+        bedtimeStartBtn = UiStyle.chipButton(this, "", p.surfaceContainerHigh, p.onSurface, p.outline).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { pickBedtimeMinute(isStart = true) }
+        }
+        bedtimeEndBtn = UiStyle.chipButton(this, "", p.surfaceContainerHigh, p.onSurface, p.outline).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp8
+            }
+            setOnClickListener { pickBedtimeMinute(isStart = false) }
+        }
+        val bedtimeTimeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(bedtimeStartBtn)
+            addView(bedtimeEndBtn)
+        }
+        bedtimeStatusView = TextView(this).apply {
+            textSize = 12f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp10, 0, 0)
+        }
+        val bedtimeCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
+            addView(bedtimeTitle)
+            addView(bedtimeSub)
+            addView(bedtimeToggleBtn)
+            addView(bedtimeTimeRow, topMarginParams(dp8))
+            addView(bedtimeStatusView)
+        }
+
+        val bypassTitle = cardTitle(getString(R.string.settings_bypass_title))
+        val bypassSub = cardSub(getString(R.string.settings_bypass_sub))
+        val newAppsLabel = TextView(this).apply {
+            text = getString(R.string.settings_new_apps_label)
+            textSize = 13f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(0, 0, 0, dp8)
+        }
+        newAppModeButtonsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        guardVpnAppsBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
+            setOnClickListener { onToggleVpnGuard() }
+        }
+        blockProxiesBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
+            setOnClickListener { onToggleBlockProxies() }
+        }
+        settingsGuardBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
+            setOnClickListener { onToggleSettingsGuard() }
+        }
+        pauseSettingsGuardBtn = UiStyle.button(
+            this,
+            "",
+            p.surfaceContainerHigh,
+            p.onSurface,
+            radiusDp = 20f,
+            strokeColor = p.outline,
+            heightDp = 42f
+        ).apply {
+            setOnClickListener { onPauseSettingsGuardClicked() }
+        }
+        val tamperNote = TextView(this).apply {
+            text = getString(R.string.settings_tamper_guard_note)
+            textSize = 12f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp10, 0, 0)
+        }
+        val bypassCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
+            addView(bypassTitle)
+            addView(bypassSub)
+            addView(newAppsLabel)
+            addView(newAppModeButtonsContainer)
+            addView(guardVpnAppsBtn, topMarginParams(dp8))
+            addView(blockProxiesBtn, topMarginParams(dp8))
+            addView(settingsGuardBtn, topMarginParams(dp8))
+            addView(pauseSettingsGuardBtn, topMarginParams(dp8))
+            addView(tamperNote)
+        }
+
+        val guardTitle = cardTitle(getString(R.string.uninstall_guard_title))
+        val guardSub = cardSub(getString(R.string.uninstall_guard_sub))
+        uninstallGuardBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
+            setOnClickListener { onUninstallGuardClicked() }
+        }
+        val uninstallGuardCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
+            addView(guardTitle)
+            addView(guardSub)
+            addView(uninstallGuardBtn)
+        }
+
+        locksPane = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            addView(slowUnlockCard)
+            addView(bedtimeCard, topMarginParams(dp12))
+            addView(bypassCard, topMarginParams(dp12))
+            addView(uninstallGuardCard, topMarginParams(dp12))
+        }
+
+        // ==================== TAB 3: READING ====================
+        val langTitle = cardTitle(getString(R.string.settings_languages_title))
+        val langSub = cardSub(getString(R.string.settings_languages_sub))
         languagesContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        val languagesCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+        val languagesCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(langTitle)
             addView(langSub)
             addView(languagesContainer)
         }
 
-        // Quran Display Card
-        val quranTitle = TextView(this).apply {
-            text = getString(R.string.settings_quran_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val readingTitle = cardTitle(getString(R.string.settings_reading_title))
+        val readingSub = cardSub(getString(R.string.settings_reading_sub))
+        categoriesContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-        val quranSub = TextView(this).apply {
-            text = getString(R.string.settings_quran_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, dp8 / 2, 0, dp12)
+        val readingCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
+            addView(readingTitle)
+            addView(readingSub)
+            addView(categoriesContainer)
         }
-        quranArabicBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 46f).apply {
+
+        val quranTitle = cardTitle(getString(R.string.settings_quran_title))
+        val quranSub = cardSub(getString(R.string.settings_quran_sub))
+        quranArabicBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
             setOnClickListener {
                 val next = !SetupPrefs.isQuranArabicDefault(this@SettingsActivity)
                 SetupPrefs.setQuranArabicDefault(this@SettingsActivity, next)
                 renderQuranToggle()
             }
         }
-        val quranCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+        val quranCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(quranTitle)
             addView(quranSub)
             addView(quranArabicBtn)
         }
 
-        // Reading Sources Card
-        val readingTitle = TextView(this).apply {
-            text = getString(R.string.settings_reading_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        val readingSub = TextView(this).apply {
-            text = getString(R.string.settings_reading_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setPadding(0, dp8 / 2, 0, dp12)
-        }
-        categoriesContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        val readingCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
-            addView(readingTitle)
-            addView(readingSub)
-            addView(categoriesContainer)
-        }
-
-        // Block Screen Game Card
-        val gameTitle = TextView(this).apply {
-            text = getString(R.string.settings_game_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        val gameSub = TextView(this).apply {
-            text = getString(R.string.settings_game_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setPadding(0, dp8 / 2, 0, dp12)
-        }
-        gameToggleBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 46f).apply {
+        val gameTitle = cardTitle(getString(R.string.settings_game_title))
+        val gameSub = cardSub(getString(R.string.settings_game_sub))
+        gameToggleBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 44f).apply {
             setOnClickListener {
                 val next = !SetupPrefs.isGameEnabled(this@SettingsActivity)
                 SetupPrefs.setGameEnabled(this@SettingsActivity, next)
                 renderGameToggle()
             }
         }
-        val gameCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+        val gameCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(gameTitle)
             addView(gameSub)
             addView(gameToggleBtn)
         }
 
-        // Privacy & Device Setup Card
-        val privacyTitle = TextView(this).apply {
-            text = getString(R.string.settings_privacy_title)
-            textSize = 18f
-            setTextColor(p.onSurface)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        val privacySub = TextView(this).apply {
-            text = getString(R.string.settings_privacy_sub)
-            textSize = 13f
-            setTextColor(p.onSurfaceVariant)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, dp8 / 2, 0, dp12)
-        }
+        val privacyTitle = cardTitle(getString(R.string.settings_privacy_title))
+        val privacySub = cardSub(getString(R.string.settings_privacy_sub))
         val setupBtn = UiStyle.button(
             this,
             getString(R.string.settings_setup_btn),
@@ -500,38 +540,128 @@ class SettingsActivity : Activity() {
             p.onSurface,
             radiusDp = 20f,
             strokeColor = p.outline,
-            heightDp = 46f
+            heightDp = 44f
         ).apply {
             setOnClickListener {
                 startActivity(Intent(this@SettingsActivity, SetupActivity::class.java))
             }
         }
-        val privacyCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
+        val privacyCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(privacyTitle)
             addView(privacySub)
             addView(setupBtn)
         }
 
-        val root = LinearLayout(this).apply {
+        readingPane = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(headerRow)
-            addView(safeSearchCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
-            addView(slowUnlockCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(uninstallGuardCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(shieldCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(morpheCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(languagesCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(quranCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(readingCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(gameCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
-            addView(privacyCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            visibility = View.GONE
+            addView(languagesCard)
+            addView(readingCard, topMarginParams(dp12))
+            addView(quranCard, topMarginParams(dp12))
+            addView(gameCard, topMarginParams(dp12))
+            addView(privacyCard, topMarginParams(dp12))
         }
-        UiStyle.applyEdgeToEdgeInsets(root)
 
-        setContentView(ScrollView(this).apply {
+        val bodyStack = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(guardsPane)
+            addView(locksPane)
+            addView(readingPane)
+        }
+        UiStyle.applyBottomNavInsets(bodyStack, leftDp = 16f, topDp = 8f, rightDp = 16f, bottomDp = 24f)
+
+        contentScroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             setBackgroundColor(p.surface)
-            addView(root)
-        })
+            addView(bodyStack)
+        }
+
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(p.surface)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
+            addView(stickyTop)
+            addView(contentScroll)
+        }
+        setContentView(shell)
+
+        val requested = intent.getStringExtra(EXTRA_TAB)
+        val initialTab = when (requested) {
+            TAB_LOCKS -> SettingsTab.LOCKS
+            TAB_READING -> SettingsTab.READING
+            else -> SettingsTab.GUARDS
+        }
+        selectTab(initialTab, scrollToTop = false)
+    }
+
+    private fun topMarginParams(topPx: Int): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = topPx
+        }
+
+    private fun cardTitle(textValue: String): TextView = TextView(this).apply {
+        text = textValue
+        textSize = 17f
+        setTextColor(p.onSurface)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+
+    private fun cardSub(textValue: String): TextView = TextView(this).apply {
+        text = textValue
+        textSize = 13f
+        setTextColor(p.onSurfaceVariant)
+        setLineSpacing(0f, 1.25f)
+        setPadding(0, UiStyle.dp(this@SettingsActivity, 4f), 0, UiStyle.dp(this@SettingsActivity, 10f))
+    }
+
+    private fun buildSegmentTab(tab: SettingsTab, iconRes: Int, title: String): SegTabViews {
+        val dp6 = UiStyle.dp(this, 6f)
+        val dp10 = UiStyle.dp(this, 10f)
+        val icon = UiStyle.iconView(this, iconRes, p.onSurfaceVariant, sizeDp = 16f)
+        val label = TextView(this).apply {
+            text = title
+            textSize = 13f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = dp6
+            }
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp10, dp10, dp10, dp10)
+            addView(icon)
+            addView(label)
+            setOnClickListener { selectTab(tab, scrollToTop = true) }
+        }
+        return SegTabViews(tab, container, icon, label)
+    }
+
+    private fun selectTab(tab: SettingsTab, scrollToTop: Boolean) {
+        currentTab = tab
+        guardsPane.visibility = if (tab == SettingsTab.GUARDS) View.VISIBLE else View.GONE
+        locksPane.visibility = if (tab == SettingsTab.LOCKS) View.VISIBLE else View.GONE
+        readingPane.visibility = if (tab == SettingsTab.READING) View.VISIBLE else View.GONE
+
+        for (seg in segmentTabs) {
+            val active = seg.tab == tab
+            seg.container.background = if (active) {
+                UiStyle.roundedBg(p.primaryContainer, 16f, this)
+            } else {
+                null
+            }
+            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
+            seg.icon.imageTintList = ColorStateList.valueOf(fg)
+            seg.label.setTextColor(fg)
+            seg.label.typeface = Typeface.create(
+                if (active) "sans-serif-medium" else "sans-serif",
+                Typeface.NORMAL
+            )
+        }
+        if (scrollToTop) {
+            contentScroll.post { contentScroll.scrollTo(0, 0) }
+        }
     }
 
     override fun onResume() {
@@ -539,6 +669,8 @@ class SettingsActivity : Activity() {
         renderSafeSearchToggle()
         renderSlowUnlockSection()
         renderUninstallGuardButton()
+        renderBypassProtectionControls()
+        renderBedtimeControls()
         renderScreenShieldControls()
         renderKeywordCount()
         renderLanguages()
@@ -557,27 +689,18 @@ class SettingsActivity : Activity() {
     private fun renderSlowUnlockSection() {
         val state = SlowUnlockManager.getState(this)
         slowUnlockButtonsContainer.removeAllViews()
-        val margin = UiStyle.dp(this, 8f)
+        val gap = UiStyle.dp(this, 6f)
         val options = listOf(
-            SlowUnlockDuration.OFF to getString(R.string.slow_unlock_off),
-            SlowUnlockDuration.HOURS_24 to getString(R.string.slow_unlock_24h),
-            SlowUnlockDuration.HOURS_48 to getString(R.string.slow_unlock_48h)
+            SlowUnlockDuration.OFF to getString(R.string.slow_unlock_off).substringBefore(" ("),
+            SlowUnlockDuration.HOURS_24 to "${SlowUnlockDuration.HOURS_24.hours}h",
+            SlowUnlockDuration.HOURS_48 to "${SlowUnlockDuration.HOURS_48.hours}h"
         )
-        for ((option, label) in options) {
+        options.forEachIndexed { idx, (option, label) ->
             val active = option == state.duration
             val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
             val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
             val stroke = if (active) null else p.outline
-            val btn = UiStyle.button(
-                context = this,
-                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
-                fillColor = fill,
-                textColor = fg,
-                radiusDp = 18f,
-                strokeColor = stroke,
-                heightDp = 44f
-            ).apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            val btn = UiStyle.chipButton(this, label, fill, fg, stroke).apply {
                 setOnClickListener {
                     if (option == state.duration) return@setOnClickListener
                     if (SlowUnlockPolicy.isWeakeningDuration(state.duration, option)) {
@@ -605,13 +728,9 @@ class SettingsActivity : Activity() {
                     }
                 }
             }
-            slowUnlockButtonsContainer.addView(
-                btn,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = margin }
-            )
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            if (idx > 0) lp.marginStart = gap
+            slowUnlockButtonsContainer.addView(btn, lp)
         }
 
         when (state.status) {
@@ -645,15 +764,12 @@ class SettingsActivity : Activity() {
 
     private fun renderUninstallGuardButton() {
         val active = UninstallGuard.isActive(this)
-        if (active) {
-            uninstallGuardBtn.text = getString(R.string.uninstall_guard_on)
-            uninstallGuardBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
-            uninstallGuardBtn.setTextColor(p.onPrimaryContainer)
-        } else {
-            uninstallGuardBtn.text = getString(R.string.uninstall_guard_off)
-            uninstallGuardBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
-            uninstallGuardBtn.setTextColor(p.onSurfaceVariant)
-        }
+        renderToggleButtonStyle(
+            btn = uninstallGuardBtn,
+            enabled = active,
+            onText = getString(R.string.uninstall_guard_on),
+            offText = getString(R.string.uninstall_guard_off)
+        )
     }
 
     private fun onUninstallGuardClicked() {
@@ -688,17 +804,338 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun renderSafeSearchToggle() {
-        val enabled = SetupPrefs.isSafeSearchEnabled(this)
-        if (enabled) {
-            safeSearchBtn.text = getString(R.string.settings_safesearch_on)
-            safeSearchBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
-            safeSearchBtn.setTextColor(p.onPrimaryContainer)
-        } else {
-            safeSearchBtn.text = getString(R.string.settings_safesearch_off)
-            safeSearchBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
-            safeSearchBtn.setTextColor(p.onSurfaceVariant)
+    private fun renderBypassProtectionControls() {
+        renderNewAppLockModes()
+        renderToggleButtonStyle(
+            btn = guardVpnAppsBtn,
+            enabled = SetupPrefs.isGuardVpnAppsEnabled(this),
+            onText = getString(R.string.settings_vpn_guard_on),
+            offText = getString(R.string.settings_vpn_guard_off)
+        )
+        renderToggleButtonStyle(
+            btn = blockProxiesBtn,
+            enabled = SetupPrefs.isBlockWebProxiesEnabled(this),
+            onText = getString(R.string.settings_proxy_guard_on),
+            offText = getString(R.string.settings_proxy_guard_off)
+        )
+        renderToggleButtonStyle(
+            btn = settingsGuardBtn,
+            enabled = SetupPrefs.isSettingsGuardEnabled(this),
+            onText = getString(R.string.settings_tamper_guard_on),
+            offText = getString(R.string.settings_tamper_guard_off)
+        )
+        renderPauseSettingsGuardButton()
+    }
+
+    private fun renderNewAppLockModes() {
+        val current = SetupPrefs.getNewAppLockMode(this)
+        newAppModeButtonsContainer.removeAllViews()
+        val gap = UiStyle.dp(this, 6f)
+        val options = listOf(
+            AppMode.BLOCK to getString(R.string.mode_block),
+            AppMode.DELAY to getString(R.string.mode_delay),
+            AppMode.ALLOW to getString(R.string.mode_allow)
+        )
+        options.forEachIndexed { idx, (mode, label) ->
+            val active = mode == current
+            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
+            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
+            val stroke = if (active) null else p.outline
+            val btn = UiStyle.chipButton(this, label, fill, fg, stroke).apply {
+                setOnClickListener {
+                    if (mode == current) return@setOnClickListener
+                    if (ProtectionPolicy.isLoosening(current, mode)) {
+                        SlowUnlockManager.requireSlowUnlockOrProceed(
+                            activity = this@SettingsActivity,
+                            p = p,
+                            actionLabel = getString(R.string.slow_unlock_action_new_apps),
+                            onStateChanged = { renderSlowUnlockSection() }
+                        ) {
+                            ChallengeDialog.confirm50CharCode(
+                                activity = this@SettingsActivity,
+                                p = p,
+                                title = getString(R.string.settings_new_apps_loosen_title),
+                                subtitle = getString(R.string.mode_loosen_subtitle, current.name, mode.name),
+                                confirmLabel = getString(R.string.mode_loosen_confirm),
+                                cancelLabel = getString(R.string.settings_keep_on)
+                            ) {
+                                SetupPrefs.setNewAppLockMode(this@SettingsActivity, mode)
+                                renderNewAppLockModes()
+                            }
+                        }
+                    } else {
+                        SetupPrefs.setNewAppLockMode(this@SettingsActivity, mode)
+                        renderNewAppLockModes()
+                    }
+                }
+            }
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            if (idx > 0) lp.marginStart = gap
+            newAppModeButtonsContainer.addView(btn, lp)
         }
+    }
+
+    private fun onToggleVpnGuard() {
+        val current = SetupPrefs.isGuardVpnAppsEnabled(this)
+        val next = !current
+        if (ProtectionPolicy.isToggleLoosening(current, next)) {
+            SlowUnlockManager.requireSlowUnlockOrProceed(
+                activity = this,
+                p = p,
+                actionLabel = getString(R.string.slow_unlock_action_vpn_guard),
+                onStateChanged = { renderSlowUnlockSection() }
+            ) {
+                ChallengeDialog.confirm50CharCode(
+                    activity = this,
+                    p = p,
+                    title = getString(R.string.settings_vpn_guard_loosen_title),
+                    subtitle = getString(R.string.settings_vpn_guard_loosen_sub),
+                    confirmLabel = getString(R.string.stop_confirm_yes),
+                    cancelLabel = getString(R.string.settings_keep_on)
+                ) {
+                    SetupPrefs.setGuardVpnAppsEnabled(this, false)
+                    AppBlockerEngine.syncServices(this)
+                    renderBypassProtectionControls()
+                }
+            }
+        } else {
+            SetupPrefs.setGuardVpnAppsEnabled(this, true)
+            AppBlockerEngine.syncServices(this)
+            renderBypassProtectionControls()
+        }
+    }
+
+    private fun onToggleBlockProxies() {
+        val current = SetupPrefs.isBlockWebProxiesEnabled(this)
+        val next = !current
+        if (ProtectionPolicy.isToggleLoosening(current, next)) {
+            SlowUnlockManager.requireSlowUnlockOrProceed(
+                activity = this,
+                p = p,
+                actionLabel = getString(R.string.slow_unlock_action_proxy_guard),
+                onStateChanged = { renderSlowUnlockSection() }
+            ) {
+                ChallengeDialog.confirm50CharCode(
+                    activity = this,
+                    p = p,
+                    title = getString(R.string.settings_proxy_guard_loosen_title),
+                    subtitle = getString(R.string.settings_proxy_guard_loosen_sub),
+                    confirmLabel = getString(R.string.stop_confirm_yes),
+                    cancelLabel = getString(R.string.settings_keep_on)
+                ) {
+                    SetupPrefs.setBlockWebProxiesEnabled(this, false)
+                    if (BlockVpnService.isRunning) BlockVpnService.reload(this)
+                    renderBypassProtectionControls()
+                }
+            }
+        } else {
+            SetupPrefs.setBlockWebProxiesEnabled(this, true)
+            if (BlockVpnService.isRunning) BlockVpnService.reload(this)
+            renderBypassProtectionControls()
+        }
+    }
+
+    private fun onToggleSettingsGuard() {
+        val current = SetupPrefs.isSettingsGuardEnabled(this)
+        val next = !current
+        if (ProtectionPolicy.isToggleLoosening(current, next)) {
+            SlowUnlockManager.requireSlowUnlockOrProceed(
+                activity = this,
+                p = p,
+                actionLabel = getString(R.string.slow_unlock_action_settings_guard),
+                onStateChanged = { renderSlowUnlockSection() }
+            ) {
+                ChallengeDialog.confirm50CharCode(
+                    activity = this,
+                    p = p,
+                    title = getString(R.string.settings_tamper_guard_loosen_title),
+                    subtitle = getString(R.string.settings_tamper_guard_loosen_sub),
+                    confirmLabel = getString(R.string.stop_confirm_yes),
+                    cancelLabel = getString(R.string.settings_keep_on)
+                ) {
+                    SetupPrefs.setSettingsGuardEnabled(this, false)
+                    renderBypassProtectionControls()
+                }
+            }
+        } else {
+            SetupPrefs.setSettingsGuardEnabled(this, true)
+            renderBypassProtectionControls()
+        }
+    }
+
+    private fun renderPauseSettingsGuardButton() {
+        val guardOn = SetupPrefs.isSettingsGuardEnabled(this)
+        if (!guardOn) {
+            pauseSettingsGuardBtn.visibility = View.GONE
+            return
+        }
+        pauseSettingsGuardBtn.visibility = View.VISIBLE
+        val rem = SetupPrefs.getSettingsMaintenanceRemainingMillis(this)
+        if (rem > 0L) {
+            pauseSettingsGuardBtn.text = getString(
+                R.string.settings_tamper_pause_active,
+                SlowUnlockPolicy.formatDurationExact(rem)
+            )
+            pauseSettingsGuardBtn.background = UiStyle.rippleBg(p.tertiaryContainer, (p.onTertiaryContainer and 0x33FFFFFF), 20f, this)
+            pauseSettingsGuardBtn.setTextColor(p.onTertiaryContainer)
+        } else {
+            pauseSettingsGuardBtn.text = getString(R.string.settings_tamper_pause_btn)
+            pauseSettingsGuardBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurface and 0x33FFFFFF), 20f, this, p.outline)
+            pauseSettingsGuardBtn.setTextColor(p.onSurface)
+        }
+    }
+
+    private fun onPauseSettingsGuardClicked() {
+        if (SetupPrefs.isSettingsMaintenancePauseActive(this)) {
+            SetupPrefs.clearSettingsMaintenancePause(this)
+            Toast.makeText(this, getString(R.string.settings_tamper_pause_locked), Toast.LENGTH_SHORT).show()
+            renderPauseSettingsGuardButton()
+            return
+        }
+        SlowUnlockManager.requireSlowUnlockOrProceed(
+            activity = this,
+            p = p,
+            actionLabel = getString(R.string.slow_unlock_action_settings_pause),
+            onStateChanged = { renderSlowUnlockSection() }
+        ) {
+            ChallengeDialog.confirm50CharCode(
+                activity = this,
+                p = p,
+                title = getString(R.string.settings_tamper_pause_title),
+                subtitle = getString(R.string.settings_tamper_pause_sub),
+                confirmLabel = getString(R.string.settings_tamper_pause_confirm),
+                cancelLabel = getString(R.string.settings_keep_on)
+            ) {
+                SetupPrefs.grantSettingsMaintenancePause(this)
+                Toast.makeText(this, getString(R.string.settings_tamper_pause_started), Toast.LENGTH_SHORT).show()
+                renderPauseSettingsGuardButton()
+            }
+        }
+    }
+
+    private fun renderBedtimeControls() {
+        val enabled = SetupPrefs.isBedtimeEnabled(this)
+        val startMin = SetupPrefs.getBedtimeStartMinute(this)
+        val endMin = SetupPrefs.getBedtimeEndMinute(this)
+        val startLabel = BedtimePolicy.formatMinutesOfDay(startMin)
+        val endLabel = BedtimePolicy.formatMinutesOfDay(endMin)
+        renderToggleButtonStyle(
+            btn = bedtimeToggleBtn,
+            enabled = enabled,
+            onText = getString(R.string.settings_bedtime_on),
+            offText = getString(R.string.settings_bedtime_off)
+        )
+        bedtimeStartBtn.text = getString(R.string.settings_bedtime_start, startLabel)
+        bedtimeEndBtn.text = getString(R.string.settings_bedtime_end, endLabel)
+        bedtimeStatusView.text = if (enabled) {
+            val activeNow = SetupPrefs.isBedtimeActiveNow(this)
+            getString(
+                R.string.settings_bedtime_status_on,
+                startLabel,
+                endLabel,
+                getString(if (activeNow) R.string.settings_bedtime_yes else R.string.settings_bedtime_no)
+            )
+        } else {
+            getString(R.string.settings_bedtime_status_off)
+        }
+    }
+
+    private fun onToggleBedtime() {
+        val current = SetupPrefs.isBedtimeEnabled(this)
+        val next = !current
+        if (ProtectionPolicy.isToggleLoosening(current, next)) {
+            SlowUnlockManager.requireSlowUnlockOrProceed(
+                activity = this,
+                p = p,
+                actionLabel = getString(R.string.slow_unlock_action_bedtime),
+                onStateChanged = { renderSlowUnlockSection() }
+            ) {
+                ChallengeDialog.confirm50CharCode(
+                    activity = this,
+                    p = p,
+                    title = getString(R.string.settings_bedtime_loosen_title),
+                    subtitle = getString(R.string.settings_bedtime_loosen_sub),
+                    confirmLabel = getString(R.string.stop_confirm_yes),
+                    cancelLabel = getString(R.string.settings_keep_on)
+                ) {
+                    SetupPrefs.setBedtimeEnabled(this, false)
+                    if (BlockVpnService.isRunning) BlockVpnService.reload(this)
+                    AppBlockerEngine.syncServices(this)
+                    renderBedtimeControls()
+                }
+            }
+        } else {
+            SetupPrefs.setBedtimeEnabled(this, true)
+            if (BlockVpnService.isRunning) BlockVpnService.reload(this)
+            AppBlockerEngine.syncServices(this)
+            renderBedtimeControls()
+        }
+    }
+
+    private fun pickBedtimeMinute(isStart: Boolean) {
+        val oldStart = SetupPrefs.getBedtimeStartMinute(this)
+        val oldEnd = SetupPrefs.getBedtimeEndMinute(this)
+        val initial = if (isStart) oldStart else oldEnd
+        TimePickerDialog(
+            this,
+            { _, hourOfDay, minute ->
+                val chosen = hourOfDay * 60 + minute
+                val newStart = if (isStart) chosen else oldStart
+                val newEnd = if (isStart) oldEnd else chosen
+                val enabled = SetupPrefs.isBedtimeEnabled(this)
+                if (BedtimePolicy.isWeakeningChange(enabled, enabled, oldStart, oldEnd, newStart, newEnd)) {
+                    SlowUnlockManager.requireSlowUnlockOrProceed(
+                        activity = this,
+                        p = p,
+                        actionLabel = getString(R.string.slow_unlock_action_bedtime),
+                        onStateChanged = { renderSlowUnlockSection() }
+                    ) {
+                        ChallengeDialog.confirm50CharCode(
+                            activity = this,
+                            p = p,
+                            title = getString(R.string.settings_bedtime_loosen_title),
+                            subtitle = getString(R.string.settings_bedtime_loosen_sub),
+                            confirmLabel = getString(R.string.mode_loosen_confirm),
+                            cancelLabel = getString(R.string.settings_keep_on)
+                        ) {
+                            SetupPrefs.setBedtimeWindow(this, newStart, newEnd)
+                            if (BlockVpnService.isRunning) BlockVpnService.reload(this)
+                            AppBlockerEngine.syncServices(this)
+                            renderBedtimeControls()
+                        }
+                    }
+                } else {
+                    SetupPrefs.setBedtimeWindow(this, newStart, newEnd)
+                    if (BlockVpnService.isRunning) BlockVpnService.reload(this)
+                    AppBlockerEngine.syncServices(this)
+                    renderBedtimeControls()
+                }
+            },
+            initial / 60,
+            initial % 60,
+            DateFormat.is24HourFormat(this)
+        ).show()
+    }
+
+    private fun renderToggleButtonStyle(btn: Button, enabled: Boolean, onText: String, offText: String) {
+        if (enabled) {
+            btn.text = onText
+            btn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
+            btn.setTextColor(p.onPrimaryContainer)
+        } else {
+            btn.text = offText
+            btn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
+            btn.setTextColor(p.onSurfaceVariant)
+        }
+    }
+
+    private fun renderSafeSearchToggle() {
+        renderToggleButtonStyle(
+            btn = safeSearchBtn,
+            enabled = SetupPrefs.isSafeSearchEnabled(this),
+            onText = getString(R.string.settings_safesearch_on),
+            offText = getString(R.string.settings_safesearch_off)
+        )
     }
 
     private fun renderScreenShieldControls() {
@@ -713,16 +1150,12 @@ class SettingsActivity : Activity() {
             accessibilityStatusBtn.setTextColor(p.onTertiaryContainer)
         }
 
-        val shieldOn = SetupPrefs.isScreenShieldEnabled(this)
-        if (shieldOn) {
-            screenShieldBtn.text = getString(R.string.settings_shield_toggle_on)
-            screenShieldBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
-            screenShieldBtn.setTextColor(p.onPrimaryContainer)
-        } else {
-            screenShieldBtn.text = getString(R.string.settings_shield_toggle_off)
-            screenShieldBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
-            screenShieldBtn.setTextColor(p.onSurfaceVariant)
-        }
+        renderToggleButtonStyle(
+            btn = screenShieldBtn,
+            enabled = SetupPrefs.isScreenShieldEnabled(this),
+            onText = getString(R.string.settings_shield_toggle_on),
+            offText = getString(R.string.settings_shield_toggle_off)
+        )
     }
 
     private fun renderKeywordCount() {
@@ -772,114 +1205,108 @@ class SettingsActivity : Activity() {
     private fun renderLanguages() {
         languagesContainer.removeAllViews()
         val selected = SetupPrefs.getSelectedLanguages(this)
-        val margin = UiStyle.dp(this, 8f)
-        for ((code, label) in SetupPrefs.allLanguages) {
-            val active = code in selected
-            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
-            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
-            val stroke = if (active) null else p.outline
-            val btn = UiStyle.button(
-                context = this,
-                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
-                fillColor = fill,
-                textColor = fg,
-                radiusDp = 18f,
-                strokeColor = stroke,
-                heightDp = 44f
-            ).apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                setOnClickListener {
-                    val next = SetupPrefs.getSelectedLanguages(this@SettingsActivity).toMutableSet()
-                    if (code in next) {
-                        if (next.size == 1) {
-                            Toast.makeText(this@SettingsActivity, getString(R.string.settings_languages_min), Toast.LENGTH_SHORT).show()
-                            return@setOnClickListener
-                        }
-                        next.remove(code)
-                    } else {
-                        next.add(code)
+        renderTwoColumnChips(
+            container = languagesContainer,
+            items = SetupPrefs.allLanguages,
+            isSelected = { code -> code in selected },
+            onToggle = { code ->
+                val next = SetupPrefs.getSelectedLanguages(this).toMutableSet()
+                if (code in next) {
+                    if (next.size == 1) {
+                        Toast.makeText(this, getString(R.string.settings_languages_min), Toast.LENGTH_SHORT).show()
+                        return@renderTwoColumnChips
                     }
-                    SetupPrefs.setSelectedLanguages(this@SettingsActivity, next)
-                    renderLanguages()
+                    next.remove(code)
+                } else {
+                    next.add(code)
                 }
+                SetupPrefs.setSelectedLanguages(this, next)
+                renderLanguages()
             }
-            languagesContainer.addView(
-                btn,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = margin }
-            )
-        }
+        )
     }
 
     private fun renderQuranToggle() {
-        val enabled = SetupPrefs.isQuranArabicDefault(this)
-        if (enabled) {
-            quranArabicBtn.text = getString(R.string.settings_quran_on)
-            quranArabicBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
-            quranArabicBtn.setTextColor(p.onPrimaryContainer)
-        } else {
-            quranArabicBtn.text = getString(R.string.settings_quran_off)
-            quranArabicBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
-            quranArabicBtn.setTextColor(p.onSurfaceVariant)
-        }
+        renderToggleButtonStyle(
+            btn = quranArabicBtn,
+            enabled = SetupPrefs.isQuranArabicDefault(this),
+            onText = getString(R.string.settings_quran_on),
+            offText = getString(R.string.settings_quran_off)
+        )
     }
 
     private fun renderCategories() {
         categoriesContainer.removeAllViews()
         val selected = SetupPrefs.getSelectedCategories(this)
-        val margin = UiStyle.dp(this, 8f)
-        for ((key, label) in SetupPrefs.allCategories) {
-            val active = key in selected
-            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
-            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
-            val stroke = if (active) null else p.outline
-            val btn = UiStyle.button(
-                context = this,
-                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
-                fillColor = fill,
-                textColor = fg,
-                radiusDp = 18f,
-                strokeColor = stroke,
-                heightDp = 44f
-            ).apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                setOnClickListener {
-                    val next = SetupPrefs.getSelectedCategories(this@SettingsActivity).toMutableSet()
-                    if (key in next) {
-                        if (next.size == 1) {
-                            Toast.makeText(this@SettingsActivity, getString(R.string.settings_reading_min), Toast.LENGTH_SHORT).show()
-                            return@setOnClickListener
-                        }
-                        next.remove(key)
-                    } else {
-                        next.add(key)
+        renderTwoColumnChips(
+            container = categoriesContainer,
+            items = SetupPrefs.allCategories,
+            isSelected = { key -> key in selected },
+            onToggle = { key ->
+                val next = SetupPrefs.getSelectedCategories(this).toMutableSet()
+                if (key in next) {
+                    if (next.size == 1) {
+                        Toast.makeText(this, getString(R.string.settings_reading_min), Toast.LENGTH_SHORT).show()
+                        return@renderTwoColumnChips
                     }
-                    SetupPrefs.setSelectedCategories(this@SettingsActivity, next)
-                    renderCategories()
+                    next.remove(key)
+                } else {
+                    next.add(key)
                 }
+                SetupPrefs.setSelectedCategories(this, next)
+                renderCategories()
             }
-            categoriesContainer.addView(
-                btn,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = margin }
+        )
+    }
+
+    private fun renderTwoColumnChips(
+        container: LinearLayout,
+        items: List<Pair<String, String>>,
+        isSelected: (String) -> Boolean,
+        onToggle: (String) -> Unit
+    ) {
+        val gap = UiStyle.dp(this, 8f)
+        val pairs = items.chunked(2)
+        pairs.forEachIndexed { rowIdx, pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            for ((colIdx, entry) in pair.withIndex()) {
+                val (key, label) = entry
+                val active = isSelected(key)
+                val btn = UiStyle.chipButton(
+                    context = this,
+                    label = if (active) "✓ $label" else label,
+                    fillColor = if (active) p.primaryContainer else p.surfaceContainerHigh,
+                    textColor = if (active) p.onPrimaryContainer else p.onSurfaceVariant,
+                    strokeColor = if (active) null else p.outline
+                ).apply {
+                    setOnClickListener { onToggle(key) }
+                }
+                val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                if (colIdx > 0) lp.marginStart = gap
+                row.addView(btn, lp)
+            }
+            if (pair.size == 1) {
+                val spacer = View(this)
+                val lp = LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = gap }
+                row.addView(spacer, lp)
+            }
+            val rowLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
             )
+            if (rowIdx > 0) rowLp.topMargin = gap
+            container.addView(row, rowLp)
         }
     }
 
     private fun renderGameToggle() {
-        val enabled = SetupPrefs.isGameEnabled(this)
-        if (enabled) {
-            gameToggleBtn.text = getString(R.string.settings_game_on)
-            gameToggleBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
-            gameToggleBtn.setTextColor(p.onPrimaryContainer)
-        } else {
-            gameToggleBtn.text = getString(R.string.settings_game_off)
-            gameToggleBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
-            gameToggleBtn.setTextColor(p.onSurfaceVariant)
-        }
+        renderToggleButtonStyle(
+            btn = gameToggleBtn,
+            enabled = SetupPrefs.isGameEnabled(this),
+            onText = getString(R.string.settings_game_on),
+            offText = getString(R.string.settings_game_off)
+        )
     }
 }

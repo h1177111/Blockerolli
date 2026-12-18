@@ -38,6 +38,41 @@ class BlockerAccessibilityService : AccessibilityService() {
             return
         }
 
+        if (root != null && pkg.lowercase() in SettingsGuardPolicy.settingsAndInstallerPackages) {
+            val texts = collectWindowTexts(root)
+            val slowState = SlowUnlockManager.getState(this)
+            val isSlowReady = slowState.duration != SlowUnlockDuration.OFF &&
+                slowState.status == SlowUnlockStatus.READY
+            val action = SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = pkg,
+                windowTexts = texts,
+                guardEnabled = SetupPrefs.isSettingsGuardEnabled(this),
+                isSlowUnlockReady = isSlowReady,
+                isMaintenancePauseActive = SetupPrefs.isSettingsMaintenancePauseActive(this)
+            )
+            if (action == SettingsGuardAction.BLOCK_SETTINGS_TAMPER) {
+                removeOverlay()
+                val now = System.currentTimeMillis()
+                if (now - lastSettingsBounceAt > 900L) {
+                    lastSettingsBounceAt = now
+                    performGlobalAction(GLOBAL_ACTION_BACK)
+                    val intent = Intent(this, BlockActivity::class.java).apply {
+                        putExtra(BlockActivity.EXTRA_HOST, getString(R.string.settings_guard_reason))
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        )
+                    }
+                    try {
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                    }
+                }
+                return
+            }
+        }
+
         AppBlockerEngine.onAccessibilityPackage(this, pkg)
 
         if (!SetupPrefs.isScreenShieldEnabled(this) || root == null) {
@@ -47,7 +82,8 @@ class BlockerAccessibilityService : AccessibilityService() {
 
         val personalKeywords = SetupPrefs.getPersonalKeywords(this)
         val extraProtected = AppRules.systemProtectedPackages(this)
-        val match = scanWindowForMatch(root, pkg, personalKeywords, extraProtected)
+        val blockWebProxies = SetupPrefs.isBlockWebProxiesEnabled(this)
+        val match = scanWindowForMatch(root, pkg, personalKeywords, extraProtected, blockWebProxies)
         if (match == null) {
             removeOverlay()
             return
@@ -93,11 +129,48 @@ class BlockerAccessibilityService : AccessibilityService() {
         val bounds: Rect
     )
 
+    private fun collectWindowTexts(root: AccessibilityNodeInfo): List<String> {
+        val result = ArrayList<String>(48)
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var visited = 0
+        while (queue.isNotEmpty() && visited < 180) {
+            val node = queue.removeFirst()
+            visited++
+            node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { result.add(it) }
+            node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { result.add(it) }
+            val count = node.childCount
+            for (i in 0 until count) {
+                val child = node.getChild(i) ?: continue
+                queue.addLast(child)
+            }
+            if (node !== root && Build.VERSION.SDK_INT < 33) {
+                try {
+                    @Suppress("DEPRECATION")
+                    node.recycle()
+                } catch (_: Exception) {
+                }
+            }
+        }
+        while (queue.isNotEmpty()) {
+            val leftover = queue.removeFirst()
+            if (leftover !== root && Build.VERSION.SDK_INT < 33) {
+                try {
+                    @Suppress("DEPRECATION")
+                    leftover.recycle()
+                } catch (_: Exception) {
+                }
+            }
+        }
+        return result
+    }
+
     private fun scanWindowForMatch(
         root: AccessibilityNodeInfo,
         pkg: String,
         personalKeywords: Set<String>,
-        extraProtectedPackages: Set<String>
+        extraProtectedPackages: Set<String>,
+        blockWebProxies: Boolean
     ): NodeMatch? {
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
@@ -121,7 +194,8 @@ class BlockerAccessibilityService : AccessibilityService() {
                         isPassword = false,
                         inputType = node.inputType,
                         personalKeywords = personalKeywords,
-                        extraProtectedPackages = extraProtectedPackages
+                        extraProtectedPackages = extraProtectedPackages,
+                        blockWebProxies = blockWebProxies
                     )
                     if (decision.action != GuardActionType.NONE) {
                         val rect = findContainerBounds(node)

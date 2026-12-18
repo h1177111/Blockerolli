@@ -114,4 +114,64 @@
     <string name="uninstall_guard_title">ان انسٹال گارڈ</string>
     <string name="uninstall_guard_on">ان انسٹال گارڈ (Device Admin) · فعال</string>
     <string name="uninstall_guard_off">ان انسٹال گارڈ (Device Admin) · بند</string>
+
+    <string name="block_bedtime_app">سونے کے وقت کا بلاک · %1$s</string>
+    <string name="settings_guard_reason">سیٹنگز سے چھیڑ چھاڑ کا تحفظ</string>
+
+    <string name="main_bedtime_active">سونے کے وقت کا سخت بلاک %1$s تک فعال ہے۔ 10 منٹ کی اجازت معطل ہے۔</string>
+    <string name="main_settings_pause_active">سیٹنگز گارڈ %1$s کے لیے عارضی طور پر بند ہے۔</string>
+    <string name="main_settings_lock_now">ابھی سیٹنگز گارڈ لاک کریں</string>
+
+    <string name="settings_bypass_title">بائی پاس اور چھیڑ چھاڑ سے تحفظ</string>
+    <string name="settings_bypass_sub">عام راستوں کو مقامی طور پر بند رکھیں جبکہ سلو ان لاک ٹائمر آسانی سے کام کرتا رہے۔</string>
+    <string name="settings_new_apps_delay">نئی ایپس: تاخیر · 15 سیکنڈ</string>
+    <string name="settings_new_apps_block">نئی ایپس: بلاک</string>
+    <string name="settings_new_apps_off">نئی ایپس: اجازت (بند)</string>
+    <string name="settings_vpn_guard_on">VPN ایپس میں تاخیر · آن</string>
+    <string name="settings_vpn_guard_off">VPN ایپس میں تاخیر · آف</string>
+    <string name="settings_proxy_guard_on">ویب پراکسیز بلاک کریں · آن</string>
+    <string name="settings_proxy_guard_off">ویب پراکسیز بلاک کریں · آف</string>
+    <string name="settings_tamper_guard_on">سیٹنگز چھیڑ چھاڑ گارڈ · آن</string>
+    <string name="settings_tamper_guard_off">سیٹنگز چھیڑ چھاڑ گارڈ · آف</string>
+    <string name="settings_tamper_pause_btn">سیٹنگز گارڈ 5 منٹ کے لیے روکیں</string>
+    <string name="settings_tamper_pause_active">سیٹنگز گارڈ رکا ہوا ہے · %1$s باقی (لاک کرنے کے لیے ٹیپ کریں)</string>
+    <string name="settings_bedtime_title">سونے کے اوقات</string>
+    <string name="settings_bedtime_on">بیڈ ٹائم موڈ · آن</string>
+    <string name="settings_bedtime_off">بیڈ ٹائم موڈ · آف</string>
+    <string name="settings_bedtime_start">شروع · %1$s</string>
+    <string name="settings_bedtime_end">ختم · %1$s</string>
+    <string name="settings_bedtime_status_on">وقت: %1$s – %2$s (اس وقت فعال: %3$s)</string>
+    <string name="settings_bedtime_status_off">سونے کے اوقات بند ہیں۔</string>
+    <string name="settings_bedtime_yes">ہاں</string>
+    <string name="settings_bedtime_no">نہیں</string>
+
+    <string name="nav_home">ہوم</string>
+    <string name="nav_apps">ایپس</string>
+    <string name="nav_sites">سائٹس</string>
+    <string name="nav_settings_desc">سیٹنگز کھولیں</string>
+    <string name="btn_another_passage">اگلا</string>
+    <string name="quick_preview_short">بلاک اسکرین</string>
+    <string name="quick_test_short">بلاک ٹیسٹ</string>
+
+    <string name="apps_search_hint">ایپ تلاش کریں...</string>
+    <string name="apps_clear_search_desc">تلاش صاف کریں</string>
+    <string name="apps_filter_all">سب (%1$d)</string>
+    <string name="apps_filter_restricted">محدود (%1$d)</string>
+    <string name="apps_filter_blocked">بلاک</string>
+    <string name="apps_filter_delayed">تاخیر</string>
+    <string name="apps_filter_vpns">VPNs</string>
+    <string name="apps_empty_search">کوئی ایپ تلاش یا فلٹر سے مطابقت نہیں رکھتی۔</string>
+    <string name="apps_summary_count">%1$d محدود · کالز، رابطے اور صحت کھلی رہتی ہیں</string>
+
+    <string name="sites_guards_title">ویب اور DNS تحفظ</string>
+    <string name="sites_hosts_summary">بالغ ڈومینز کی فہرست: 76,800+ ڈومینز بلاک</string>
+    <string name="sites_safesearch_summary">سیف سرچ (Google, Bing, DuckDuckGo): %1$s</string>
+    <string name="sites_proxy_summary">ویب پراکسی بلاکنگ: %1$s</string>
+    <string name="sites_state_on">آن</string>
+    <string name="sites_state_off">آف</string>
+    <string name="sites_open_settings">سیٹنگز میں ترتیب دیں</string>
+
+    <string name="settings_tab_guards">گارڈز</string>
+    <string name="settings_tab_locks">لاکس</string>
+    <string name="settings_tab_reading">مطالعہ</string>
 </resources>

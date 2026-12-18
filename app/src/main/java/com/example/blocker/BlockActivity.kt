@@ -17,6 +17,7 @@ class BlockActivity : Activity() {
         const val EXTRA_HOST = "blocked_host"
         const val EXTRA_PACKAGE = "blocked_package"
         const val EXTRA_DELAY_MODE = "delay_mode"
+        const val EXTRA_BEDTIME = "bedtime_mode"
     }
 
     private lateinit var p: M3Palette
@@ -207,8 +208,10 @@ class BlockActivity : Activity() {
         val host = intent?.getStringExtra(EXTRA_HOST).orEmpty().trim()
         val pkg = intent?.getStringExtra(EXTRA_PACKAGE).orEmpty().trim()
         val isDelay = intent?.getBooleanExtra(EXTRA_DELAY_MODE, false) == true
+        val isBedtime = intent?.getBooleanExtra(EXTRA_BEDTIME, false) == true
 
         headingBadge.text = when {
+            isBedtime && pkg.isNotEmpty() -> getString(R.string.block_bedtime_app, AppRules.labelForPackage(this, pkg))
             isDelay && pkg.isNotEmpty() -> getString(R.string.block_pause_app, AppRules.labelForPackage(this, pkg))
             pkg.isNotEmpty() -> getString(R.string.block_blocked_target, AppRules.labelForPackage(this, pkg))
             host.isNotEmpty() -> getString(R.string.block_blocked_target, host)

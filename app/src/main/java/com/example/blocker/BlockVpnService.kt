@@ -130,7 +130,7 @@ class BlockVpnService : VpnService() {
 
     private fun configureBuilder(includeIpv6: Boolean): Builder {
         val builder = Builder()
-            .setSession("Blocker")
+            .setSession("Blockerolli")
             .addAddress("10.0.0.2", 32)
             .addDnsServer("10.0.0.1")
             .addRoute("10.0.0.1", 32) // only DNS goes through us
