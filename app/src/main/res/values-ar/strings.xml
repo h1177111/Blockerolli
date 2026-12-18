@@ -46,6 +46,7 @@
     <string name="allowlist_btn">طلب السماح</string>
     <string name="allowlist_empty">لا توجد نطاقات مسموح بها.</string>
     <string name="allowlist_allowed">%1$s · مسموح</string>
+    <string name="allowlist_countdown">%1$s · %2$dد %3$dث</string>
     <string name="allowlist_remove">إزالة</string>
     <string name="allowlist_cancel">إلغاء</string>
     <string name="allowlist_invalid">أدخل نطاقًا صحيحًا مثل example.com</string>
@@ -126,6 +127,8 @@
     <string name="settings_morphe_title">حماية إضافية · Reddit (Morphe)</string>
     <string name="settings_morphe_sub">خطوة اختيارية خارجية لإزالة خيار +18 في تطبيق Reddit باستخدام تصحيحات Morphe.</string>
     <string name="settings_morphe_btn">دليل تصحيح Reddit عبر Morphe</string>
+    <string name="settings_morphe_dialog_title">تصحيح Reddit خارجيًا (Morphe)</string>
+    <string name="settings_morphe_dialog_body">لا يوزع Blockerolli أو يعدّل أي ملفات APK خارجية بنفسه. لحماية أقوى داخل Reddit:\n\n1. ثبّت Morphe Manager وحمّل حزمة تصحيح .mpp موثوقة تستهدف com.reddit.frontpage لإزالة خيار +18 / NSFW من الإعدادات.\n\n2. طبّق التصحيح على ملف Reddit APK رسمي خارجيًا واستبدل التطبيق بالنسخة المصحّحة.\n\n3. أبقِ درع الشاشة وDNS العائلي مفعّلين في Blockerolli لتغطية الروابط والخيارات الأخرى.</string>
     <string name="settings_got_it">حسنًا</string>
 
     <string name="settings_languages_title">اللغات</string>
@@ -154,6 +157,25 @@
     <string name="setup_badge">الإعداد</string>
     <string name="setup_title">خصّص Blockerolli</string>
     <string name="setup_sub">اختر ما يظهر عند الحجب وجهّز الحماية في الخلفية.</string>
+    <string name="setup_lang_sub">اختر اللغات التي تقرأها. يبقى القرآن بالعربية مع الترجمة أسفله افتراضيًا.</string>
+    <string name="setup_reading_title">1. ماذا تريد أن تقرأ؟</string>
+    <string name="setup_reading_sub">اختر مصدرًا واحدًا أو أكثر ليظهر في شاشة الحجب</string>
+    <string name="setup_game_title">2. نشاط شاشة الحجب</string>
+    <string name="setup_game_sub">تضمين ألعاب هادئة سريعة في صفحات الحجب للمساعدة في تجاوز الاندفاع</string>
+    <string name="setup_game_off_reading">الألعاب السريعة في شاشة الحجب · متوقف (قراءة فقط)</string>
+    <string name="setup_system_title">4. أساسيات الجهاز</string>
+    <string name="setup_system_sub">اضبط Private DNS على إيقاف/تلقائي في إعدادات أندرويد وعطّل Secure DNS في Chrome</string>
+    <string name="setup_overlay_allowed">التحويل الفوري · مسموح</string>
+    <string name="setup_overlay_allow">السماح بالظهور فوق التطبيقات</string>
+    <string name="setup_battery_ok">البطارية · غير مقيدة</string>
+    <string name="setup_battery_allow">السماح بالبطارية غير المقيدة</string>
+    <string name="setup_vpn_family">DNS العائلي نشط · %1$s</string>
+    <string name="setup_vpn_ready">إذن VPN · جاهز</string>
+    <string name="setup_vpn_grant">منح إذن VPN</string>
+    <string name="setup_vpn_already_family">Cloudflare Family DNS (%1$s) نشط بالفعل على هذه الشبكة.</string>
+    <string name="setup_vpn_ready_toast">حماية VPN جاهزة.</string>
+    <string name="setup_apps_title">5. تطبيقات للتأخير أو الحظر (اختياري)</string>
+    <string name="setup_apps_sub">اضغط على أي تطبيق للتبديل بين سماح وتأخير (15ث) وحظر</string>
     <string name="setup_finish">إنهاء الإعداد</string>
 
     <string name="block_take_moment">تمهّل لحظة</string>
@@ -321,6 +343,8 @@
     <string name="apps_filter_vpns">تطبيقات VPN</string>
     <string name="apps_empty_search">لا توجد تطبيقات تطابق البحث أو التصفية.</string>
     <string name="apps_summary_count">%1$d مقيّد · تبقى المكالمات وجهات الاتصال والصحة مسموحة</string>
+    <string name="apps_sub_bedtime_block"> · حظر وقت النوم</string>
+    <string name="apps_sub_vpn_guard"> · حارس VPN</string>
 
     <string name="sites_guards_title">دروع الويب وDNS</string>
     <string name="sites_hosts_summary">قائمة النطاقات المحجوبة: +76,800 نطاق للبالغين</string>

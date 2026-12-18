@@ -46,8 +46,18 @@
     <string name="allowlist_btn">اجازت کی درخواست کریں</string>
     <string name="allowlist_empty">کوئی اجازت یافتہ ڈومین نہیں ہے۔</string>
     <string name="allowlist_allowed">%1$s · اجازت یافتہ</string>
+    <string name="allowlist_countdown">%1$s · %2$dم %3$dس</string>
     <string name="allowlist_remove">ہٹائیں</string>
     <string name="allowlist_cancel">منسوخ کریں</string>
+    <string name="allowlist_invalid">example.com جیسا درست ڈومین درج کریں</string>
+    <string name="allowlist_always_allowed">%1$s کو ہمیشہ اجازت ہے۔</string>
+    <string name="allowlist_already_allowed">%1$s کو پہلے ہی اجازت ہے۔</string>
+    <string name="allowlist_already_unlocking">%1$s پہلے ہی کھلنے کے انتظار میں ہے۔</string>
+    <string name="allowlist_confirm_title">%1$s کی اجازت دیں؟</string>
+    <string name="allowlist_confirm_subtitle">%1$s کے لیے 5 منٹ کا ٹائمر شروع کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="allowlist_confirm_yes">اجازت کی درخواست</string>
+    <string name="allowlist_confirm_no">بلاک رکھیں</string>
+    <string name="allowlist_unlocked_in">%1$s 5 منٹ میں کھل جائے گا۔</string>
 
     <string name="app_rules_title">ایپ کے اصول</string>
     <string name="app_rules_subtitle">کالز، رابطے اور ہیلتھ ایپس ہمیشہ کھلی رہتی ہیں</string>
@@ -56,22 +66,120 @@
     <string name="btn_preview_block">بلاک صفحہ اور گیم دیکھیں</string>
     <string name="btn_open_settings">سیٹنگز · زبانیں اور مطالعہ</string>
 
+    <string name="family_dns_title">فیملی DNS پہلے سے فعال ہے</string>
+    <string name="family_dns_private_body">اس ڈیوائس پر پہلے سے Private DNS (%1$s) سیٹ ہے۔ VPN بند رکھنے سے دوہری DNS روٹنگ نہیں ہوتی۔</string>
+    <string name="family_dns_network_body">یہ نیٹ ورک پہلے سے Cloudflare Family DNS (%1$s) استعمال کر رہا ہے۔ VPN بند رکھنے سے دوہری روٹنگ سے بچاؤ رہتا ہے۔</string>
+    <string name="family_dns_keep_off">VPN بند رکھیں</string>
+    <string name="family_dns_run_anyway">پھر بھی مقامی بلاکر چلائیں</string>
+
+    <string name="stop_confirm_title">کیا یہ صرف ایک وقتی جذبہ ہے؟</string>
+    <string name="stop_confirm_subtitle">تحفظ بند کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="stop_confirm_yes">بند کریں</string>
+    <string name="stop_confirm_no">آن رکھیں</string>
+
     <string name="mode_allow">اجازت</string>
     <string name="mode_delay">تاخیر · 15 سیکنڈ</string>
     <string name="mode_block">بلاک</string>
+    <string name="mode_current_suffix"> · موجودہ</string>
+    <string name="mode_check_suffix"> · 50 حروف کا کوڈ</string>
+    <string name="mode_subtitle">موجودہ اصول: %1$s (بلاک &gt; تاخیر &gt; اجازت)</string>
+    <string name="mode_loosen_title">%1$s کا اصول نرم کریں؟</string>
+    <string name="mode_loosen_subtitle">%1$s سے %2$s پر تبدیل کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="mode_loosen_confirm">اصول بدلیں</string>
+    <string name="mode_loosen_cancel">%1$s برقرار رکھیں</string>
     <string name="challenge_input_hint">50 حروف کا کوڈ لکھیں (پیسٹ بند ہے)</string>
     <string name="challenge_mismatch">کوڈ درست نہیں۔ کوئی تبدیلی نہیں کی گئی۔</string>
 
     <string name="settings_title">سیٹنگز</string>
     <string name="settings_done">مکمل</string>
-    <string name="settings_languages_title">زبانیں</string>
-    <string name="settings_quran_title">قرآن کی نمائش</string>
-    <string name="settings_reading_title">مطالعے کے ذرائع</string>
-    <string name="settings_game_title">بلاک اسکرین سرگرمی</string>
+    <string name="settings_safesearch_title">سیف سرچ</string>
+    <string name="settings_safesearch_sub">DNS کے ذریعے Google، Bing اور DuckDuckGo پر سخت SafeSearch نافذ کریں۔ YouTube کو نہیں چھیڑا جاتا۔</string>
+    <string name="settings_safesearch_on">سیف سرچ (Google, Bing, DuckDuckGo) · آن</string>
+    <string name="settings_safesearch_off">سیف سرچ (Google, Bing, DuckDuckGo) · آف</string>
+    <string name="settings_safesearch_loosen_title">سیف سرچ بند کریں؟</string>
+    <string name="settings_safesearch_loosen_sub">سیف سرچ بند کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="settings_keep_on">آن رکھیں</string>
+
+    <string name="settings_shield_title">اسکرین شیلڈ (ایکسیسبیلٹی)</string>
+    <string name="settings_shield_sub">پوری ایپ بند کیے بغیر X، Reddit اور براؤزرز میں حساس پوسٹس، NSFW کارڈز اور 18+ ٹوگلز کو ڈھانپتا ہے۔</string>
+    <string name="settings_accessibility_active">ایکسیسبیلٹی سروس · فعال</string>
+    <string name="settings_accessibility_enable">اسکرین شیلڈ دیکھیں اور فعال کریں</string>
+    <string name="settings_shield_toggle_on">NSFW کارڈز اور 18+ ٹوگلز ڈھانپیں · آن</string>
+    <string name="settings_shield_toggle_off">NSFW کارڈز اور 18+ ٹوگلز ڈھانپیں · آف</string>
+    <string name="settings_shield_loosen_title">اسکرین شیلڈ بند کریں؟</string>
+    <string name="settings_shield_loosen_sub">اسکرین شیلڈ بند کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="settings_shield_note">پاس ورڈ فیلڈز کو چھوڑ دیتا ہے اور صرف اسکرین کا متن/لیبل پڑھتا ہے؛ بغیر لیبل والی تصاویر یا ویڈیو نہیں دیکھ سکتا۔</string>
+    <string name="settings_kw_title">ذاتی پوشیدہ الفاظ (فون پر محفوظ)</string>
+    <string name="settings_kw_hint">لفظ لکھیں (کم از کم 3 حروف)</string>
+    <string name="settings_kw_add">پوشیدہ لفظ شامل کریں</string>
+    <string name="settings_kw_clear">سب صاف کریں</string>
+    <string name="settings_kw_saved">پوشیدہ لفظ فون پر محفوظ کر لیا گیا۔</string>
+    <string name="settings_kw_too_short">کم از کم 3 حروف درج کریں۔</string>
+    <string name="settings_kw_cleared">پوشیدہ الفاظ صاف کر دیے گئے۔</string>
+    <string name="settings_kw_clear_title">پوشیدہ الفاظ صاف کریں؟</string>
+    <string name="settings_kw_clear_sub">محفوظ کردہ تمام %1$d پوشیدہ الفاظ ہٹانے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="settings_kw_clear_yes">صاف کریں</string>
+    <string name="settings_kw_clear_no">محفوظ رکھیں</string>
+    <string name="settings_kw_count_zero">0 پوشیدہ الفاظ محفوظ ہیں</string>
+    <string name="settings_kw_count_one">1 پوشیدہ لفظ محفوظ ہے (پوشیدہ رکھا گیا)</string>
+    <string name="settings_kw_count_many">%1$d پوشیدہ الفاظ محفوظ ہیں (پوشیدہ رکھے گئے)</string>
+
+    <string name="settings_morphe_title">اضافی تحفظ · Reddit (Morphe)</string>
+    <string name="settings_morphe_sub">اختیاری بیرونی مرحلہ: Morphe پیچز سے Reddit کا 18+ ٹوگل ہٹائیں تاکہ اسے دوبارہ آن نہ کیا جا سکے۔</string>
+    <string name="settings_morphe_btn">Morphe کے ذریعے Reddit پیچ گائیڈ</string>
+    <string name="settings_morphe_dialog_title">Reddit کو بیرونی طور پر پیچ کریں (Morphe)</string>
+    <string name="settings_morphe_dialog_body">Blockerolli خود کوئی تھرڈ پارٹی APK تقسیم یا تبدیل نہیں کرتا۔ مزید مضبوط Reddit تحفظ کے لیے:\n\n1. Morphe Manager انسٹال کریں اور com.reddit.frontpage کے لیے 18+ / NSFW سیٹنگ ٹوگل ہٹانے والا تصدیق شدہ .mpp پیچ لوڈ کریں۔\n\n2. آفیشل اسٹاک Reddit APK کو بیرونی طور پر پیچ کر کے انسٹال کریں۔\n\n3. لنکس اور دیگر حصوں کے تحفظ کے لیے Blockerolli میں اسکرین شیلڈ اور فیملی DNS آن رکھیں۔</string>
     <string name="settings_got_it">سمجھ گیا</string>
+
+    <string name="settings_languages_title">زبانیں</string>
+    <string name="settings_languages_sub">منتخب کریں کہ ہوم اور بلاک اسکرینز پر کون سی زبانیں دکھیں</string>
+    <string name="settings_languages_min">کم از کم ایک زبان منتخب رکھیں۔</string>
+    <string name="settings_selected_prefix">منتخب · %1$s</string>
+
+    <string name="settings_quran_title">قرآن کی نمائش</string>
+    <string name="settings_quran_sub">طے شدہ طور پر قرآنی آیات عربی میں اور نیچے چھوٹے ہلکے خط میں ترجمے کے ساتھ دکھائی جاتی ہیں۔</string>
+    <string name="settings_quran_on">عربی قرآن + نیچے ترجمہ · آن</string>
+    <string name="settings_quran_off">عربی قرآن + نیچے ترجمہ · آف</string>
+
+    <string name="settings_reading_title">مطالعے کے ذرائع</string>
+    <string name="settings_reading_sub">منتخب کریں کہ سائٹس یا ایپس بلاک ہونے پر کیا دکھے</string>
+    <string name="settings_reading_min">کم از کم ایک مطالعہ ذریعہ منتخب رکھیں۔</string>
+
+    <string name="settings_game_title">بلاک اسکرین سرگرمی</string>
+    <string name="settings_game_sub">بلاک صفحات پر پرسکون گیمز (میموری میچ اور ٹک ٹیک ٹو) دستیاب رکھیں</string>
+    <string name="settings_game_on">بلاک اسکرین پر فوری گیم · آن</string>
+    <string name="settings_game_off">بلاک اسکرین پر فوری گیم · آف</string>
+
+    <string name="settings_privacy_title">فون پر ڈیٹا اور سیٹ اپ</string>
+    <string name="settings_privacy_sub">تمام اصول، اجازت کی فہرست، پوشیدہ الفاظ اور اقتباسات آپ کے فون پر رہتے ہیں۔ کچھ باہر نہیں بھیجا جاتا۔</string>
+    <string name="settings_setup_btn">سیٹ اپ اور ڈیوائس اجازتیں کھولیں</string>
 
     <string name="setup_badge">سیٹ اپ</string>
     <string name="setup_title">Blockerolli کو اپنے مطابق بنائیں</string>
+    <string name="setup_sub">منتخب کریں کہ بلاک ہونے پر کیا دکھے اور پسِ پردہ تحفظ تیار کریں۔</string>
+    <string name="setup_lang_sub">وہ زبانیں چنیں جو آپ پڑھتے ہیں۔ قرآن طے شدہ طور پر عربی میں نیچے ترجمے کے ساتھ دکھتا ہے۔</string>
+    <string name="setup_reading_title">1. آپ کیا پڑھنا چاہتے ہیں؟</string>
+    <string name="setup_reading_sub">بلاک اسکرینز کے لیے ایک یا زیادہ ذرائع منتخب کریں</string>
+    <string name="setup_game_title">2. بلاک اسکرین مصروفیت</string>
+    <string name="setup_game_sub">خواہش کا رخ موڑنے کے لیے بلاک صفحات پر مختصر پرسکون گیمز شامل کریں</string>
+    <string name="setup_game_off_reading">بلاک اسکرین پر گیم · آف (صرف مطالعہ)</string>
+    <string name="setup_slow_unlock_title">3. جذباتی تاخیر (سلو ان لاک)</string>
+    <string name="setup_slow_unlock_sub">تحفظ کمزور کرنے سے پہلے اختیاری 24 یا 48 گھنٹے کا انتظار۔</string>
+    <string name="setup_system_title">4. ڈیوائس کی بنیادی اجازتیں</string>
+    <string name="setup_system_sub">اینڈرائیڈ سیٹنگز میں Private DNS کو Off/Automatic رکھیں اور Chrome میں Secure DNS بند کریں</string>
+    <string name="setup_overlay_allowed">فوری ری ڈائریکٹ · اجازت یافتہ</string>
+    <string name="setup_overlay_allow">دوسری ایپس کے اوپر دکھانے کی اجازت دیں</string>
+    <string name="setup_battery_ok">بیٹری · غیر محدود</string>
+    <string name="setup_battery_allow">غیر محدود بیٹری کی اجازت دیں</string>
+    <string name="setup_vpn_family">فیملی DNS فعال · %1$s</string>
+    <string name="setup_vpn_ready">VPN اجازت · تیار</string>
+    <string name="setup_vpn_grant">VPN کی اجازت دیں</string>
+    <string name="setup_vpn_already_family">اس نیٹ ورک پر پہلے ہی Cloudflare Family DNS (%1$s) فعال ہے۔</string>
+    <string name="setup_vpn_ready_toast">VPN تحفظ تیار ہے۔</string>
+    <string name="setup_uninstall_guard_allow">ان انسٹال گارڈ فعال کریں (اختیاری)</string>
+    <string name="setup_uninstall_guard_active">ان انسٹال گارڈ · فعال</string>
+    <string name="setup_apps_title">5. توقف یا بلاک کرنے والی ایپس (اختیاری)</string>
+    <string name="setup_apps_sub">اجازت، تاخیر (15 سیکنڈ) یا بلاک بدلنے کے لیے کسی بھی ایپ پر ٹیپ کریں</string>
     <string name="setup_finish">سیٹ اپ مکمل کریں</string>
 
     <string name="block_take_moment">ایک لمحہ ٹھہریں</string>
@@ -82,10 +190,24 @@
     <string name="block_tab_games">کھیل</string>
     <string name="block_next_passage">اگلا اقتباس</string>
     <string name="block_next_story">اگلی کہانی</string>
+    <string name="block_wait_seconds">جاری رکھنے کے لیے %1$d سیکنڈ انتظار کریں</string>
+    <string name="block_continue_10m">10 منٹ کے لیے جاری رکھیں</string>
     <string name="block_open_app">Blockerolli کھولیں</string>
     <string name="block_go_home">ہوم پر جائیں</string>
 
+    <string name="game_new">نیا کھیل</string>
+    <string name="game_memory">میموری میچ</string>
+    <string name="game_tic">ٹک ٹیک ٹو</string>
+    <string name="game_memory_solved">%1$d چالوں میں حل ہوا</string>
+    <string name="game_memory_status">میموری میچ · %1$d / 8 جوڑے · %2$d چالیں</string>
+    <string name="game_tic_turn">آپ کی باری (X)</string>
+    <string name="game_tic_won">آپ جیت گئے!</string>
+    <string name="game_tic_cpu_won">O جیت گیا — دوبارہ کوشش کریں</string>
+    <string name="game_tic_draw">میچ برابر</string>
+
     <string name="shield_covered_title">Blockerolli سے ڈھانپا گیا</string>
+    <string name="shield_locked_sub">آپ کے انتخاب کی حفاظت کے لیے حساس مواد کی سیٹنگ مقفل ہے۔</string>
+    <string name="shield_scroll_sub">جاری رکھنے کے لیے آگے اسکرول کریں، یا مطالعہ و گیم کے لیے Blockerolli کھولیں۔</string>
     <string name="shield_go_back">واپس جائیں</string>
     <string name="shield_dismiss">ہٹائیں</string>
 
@@ -109,11 +231,42 @@
     <string name="slow_unlock_off">بند (صرف 50 حروف کا کوڈ)</string>
     <string name="slow_unlock_24h">24 گھنٹے کی تاخیر</string>
     <string name="slow_unlock_48h">48 گھنٹے کی تاخیر</string>
+    <string name="slow_unlock_status_off">سلو ان لاک بند ہے۔ اصول نرم کرنے کے لیے فوری 50 حروف کا کوڈ درکار ہے۔</string>
+    <string name="slow_unlock_status_locked">سلو ان لاک فعال ہے (%1$d گھنٹے)۔ ٹائمر شروع اور مکمل ہونے تک تبدیلیاں مقفل رہیں گی۔</string>
+    <string name="slow_unlock_status_waiting">ان لاک کاؤنٹ ڈاؤن: %1$s باقی</string>
+    <string name="slow_unlock_status_ready">ان لاک ونڈو %1$s کے لیے کھلی ہے</string>
     <string name="slow_unlock_cancel">ان لاک درخواست منسوخ کریں</string>
     <string name="slow_unlock_lock_now">دوبارہ لاک کریں</string>
+    <string name="slow_unlock_request_title">%1$d گھنٹے کا سلو ان لاک شروع کریں؟</string>
+    <string name="slow_unlock_request_sub">&quot;%1$s&quot; سے پہلے Blockerolli %2$d گھنٹے کا انتظار مانگتا ہے۔\n\nٹائمر شروع کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="slow_unlock_request_btn">%1$d گھنٹے کا ٹائمر شروع کریں</string>
+    <string name="slow_unlock_keep_locked">مقفل رکھیں</string>
+    <string name="slow_unlock_started_toast">%1$d گھنٹے کا سلو ان لاک ٹائمر شروع ہو گیا۔</string>
+    <string name="slow_unlock_cancelled_toast">سلو ان لاک منسوخ ہو گیا۔ تحفظ مقفل رہے گا۔</string>
+    <string name="slow_unlock_waiting_title">انتظار کا ٹائمر چل رہا ہے</string>
+    <string name="slow_unlock_waiting_sub">&quot;%1$s&quot; اگلے %2$s تک مقفل رہے گا تاکہ جذباتی لہر گزر جائے۔</string>
+    <string name="slow_unlock_close">بند کریں</string>
+    <string name="slow_unlock_loosen_action">سلو ان لاک کی تاخیر کم کریں</string>
+    <string name="slow_unlock_action_stop_vpn">تحفظ بند کریں</string>
+    <string name="slow_unlock_action_loosen_app">%1$s کا اصول نرم کریں</string>
+    <string name="slow_unlock_action_safesearch">سیف سرچ بند کریں</string>
+    <string name="slow_unlock_action_shield">اسکرین شیلڈ بند کریں</string>
+    <string name="slow_unlock_action_clear_kw">ذاتی پوشیدہ الفاظ صاف کریں</string>
+    <string name="slow_unlock_action_admin_off">ان انسٹال گارڈ بند کریں</string>
+
     <string name="uninstall_guard_title">ان انسٹال گارڈ</string>
+    <string name="uninstall_guard_sub">ہوم اسکرین یا App Info سے فوری ایک ٹیپ ان انسٹال روکتا ہے۔ Blockerolli کے اندر سے بند کرنے کے لیے 50 حروف کا کوڈ درکار ہے۔</string>
     <string name="uninstall_guard_on">ان انسٹال گارڈ (Device Admin) · فعال</string>
     <string name="uninstall_guard_off">ان انسٹال گارڈ (Device Admin) · بند</string>
+    <string name="uninstall_guard_limits_title">ان انسٹال گارڈ کی اینڈرائیڈ حدود</string>
+    <string name="uninstall_guard_limits_body">Device Admin فعال رہنے تک ہوم اسکرین اور App Info سے فوری حذف رک جاتا ہے، اور Blockerolli کے اندر سے بند کرنے کے لیے 50 حروف کا کوڈ (اور سلو ان لاک) درکار ہوتا ہے۔\n\nاہم حد: عام فونز پر اینڈرائیڈ مالک کو ہمیشہ Settings &gt; Security &gt; Device admin apps، Safe Mode یا ADB سے ہٹانے کی اجازت دیتا ہے۔</string>
+    <string name="uninstall_guard_continue">Device Admin پر جائیں</string>
+    <string name="uninstall_guard_disable_title">ان انسٹال گارڈ بند کریں؟</string>
+    <string name="uninstall_guard_disable_sub">Blockerolli سے Device Admin بند کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="uninstall_guard_disabled_toast">ان انسٹال گارڈ بند کر دیا گیا۔</string>
+    <string name="uninstall_guard_unavailable_toast">اینڈرائیڈ Device Admin سیٹنگز نہ کھل سکیں۔</string>
+    <string name="device_admin_description">آپ کے آلے پر جذباتی طور پر فوری ان انسٹال ہونے سے Blockerolli کی حفاظت کرتا ہے۔</string>
+    <string name="device_admin_disable_warning">Device Admin بند کرنے سے آپ کا Blockerolli عزم کمزور ہوتا ہے۔ اگر یہ وقتی جذبہ ہے تو Cancel دبائیں۔</string>
 
     <string name="block_bedtime_app">سونے کے وقت کا بلاک · %1$s</string>
     <string name="settings_guard_reason">سیٹنگز سے چھیڑ چھاڑ کا تحفظ</string>
@@ -124,18 +277,42 @@
 
     <string name="settings_bypass_title">بائی پاس اور چھیڑ چھاڑ سے تحفظ</string>
     <string name="settings_bypass_sub">عام راستوں کو مقامی طور پر بند رکھیں جبکہ سلو ان لاک ٹائمر آسانی سے کام کرتا رہے۔</string>
+    <string name="settings_new_apps_label">نئی انسٹال شدہ ایپس خودکار لاک کریں</string>
     <string name="settings_new_apps_delay">نئی ایپس: تاخیر · 15 سیکنڈ</string>
     <string name="settings_new_apps_block">نئی ایپس: بلاک</string>
     <string name="settings_new_apps_off">نئی ایپس: اجازت (بند)</string>
+    <string name="settings_new_apps_loosen_title">نئی ایپس کا اصول نرم کریں؟</string>
+    <string name="slow_unlock_action_new_apps">نئی انسٹال شدہ ایپس کا طے شدہ اصول نرم کریں</string>
+
     <string name="settings_vpn_guard_on">VPN ایپس میں تاخیر · آن</string>
     <string name="settings_vpn_guard_off">VPN ایپس میں تاخیر · آف</string>
+    <string name="settings_vpn_guard_loosen_title">VPN ایپس کی تاخیر بند کریں؟</string>
+    <string name="settings_vpn_guard_loosen_sub">VPN ایپس پر خودکار تاخیر روکنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="slow_unlock_action_vpn_guard">VPN ایپس کی تاخیر بند کریں</string>
+
     <string name="settings_proxy_guard_on">ویب پراکسیز بلاک کریں · آن</string>
     <string name="settings_proxy_guard_off">ویب پراکسیز بلاک کریں · آف</string>
+    <string name="settings_proxy_guard_loosen_title">ویب پراکسیز کا بلاک بند کریں؟</string>
+    <string name="settings_proxy_guard_loosen_sub">معلوم ویب پراکسی سائٹس کی اجازت دینے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="slow_unlock_action_proxy_guard">ویب پراکسی بلاکنگ بند کریں</string>
+
     <string name="settings_tamper_guard_on">سیٹنگز چھیڑ چھاڑ گارڈ · آن</string>
     <string name="settings_tamper_guard_off">سیٹنگز چھیڑ چھاڑ گارڈ · آف</string>
+    <string name="settings_tamper_guard_loosen_title">سیٹنگز چھیڑ چھاڑ گارڈ بند کریں؟</string>
+    <string name="settings_tamper_guard_loosen_sub">سیٹنگز تحفظ بند کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="slow_unlock_action_settings_guard">سیٹنگز چھیڑ چھاڑ گارڈ بند کریں</string>
+    <string name="settings_tamper_guard_note">اینڈرائیڈ سیٹنگز میں Force Stop، Uninstall، Device Admin ہٹانے، VPN بند کرنے اور Accessibility آف کرنے کو روکتا ہے جب تک سلو ان لاک یا 5 منٹ کا وقفہ فعال نہ ہو۔</string>
     <string name="settings_tamper_pause_btn">سیٹنگز گارڈ 5 منٹ کے لیے روکیں</string>
     <string name="settings_tamper_pause_active">سیٹنگز گارڈ رکا ہوا ہے · %1$s باقی (لاک کرنے کے لیے ٹیپ کریں)</string>
+    <string name="settings_tamper_pause_title">سیٹنگز گارڈ 5 منٹ کے لیے روکیں؟</string>
+    <string name="settings_tamper_pause_sub">مرمتی تبدیلیوں کی عارضی اجازت کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="settings_tamper_pause_confirm">5 منٹ روکیں</string>
+    <string name="settings_tamper_pause_started">سیٹنگز گارڈ 5 منٹ کے لیے روک دیا گیا۔</string>
+    <string name="settings_tamper_pause_locked">سیٹنگز گارڈ دوبارہ لاک ہو گیا۔</string>
+    <string name="slow_unlock_action_settings_pause">سیٹنگز گارڈ 5 منٹ کے لیے روکیں</string>
+
     <string name="settings_bedtime_title">سونے کے اوقات</string>
+    <string name="settings_bedtime_sub">سونے کے وقت میں تاخیر والی ایپس سخت بلاک میں بدل جاتی ہیں اور 10 منٹ کی اجازت بند رہتی ہے۔</string>
     <string name="settings_bedtime_on">بیڈ ٹائم موڈ · آن</string>
     <string name="settings_bedtime_off">بیڈ ٹائم موڈ · آف</string>
     <string name="settings_bedtime_start">شروع · %1$s</string>
@@ -144,6 +321,9 @@
     <string name="settings_bedtime_status_off">سونے کے اوقات بند ہیں۔</string>
     <string name="settings_bedtime_yes">ہاں</string>
     <string name="settings_bedtime_no">نہیں</string>
+    <string name="settings_bedtime_loosen_title">سونے کے اوقات کمزور کریں؟</string>
+    <string name="settings_bedtime_loosen_sub">سونے کے اوقات بند یا کم کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
+    <string name="slow_unlock_action_bedtime">سونے کے اوقات بند یا کم کریں</string>
 
     <string name="nav_home">ہوم</string>
     <string name="nav_apps">ایپس</string>
@@ -162,6 +342,8 @@
     <string name="apps_filter_vpns">VPNs</string>
     <string name="apps_empty_search">کوئی ایپ تلاش یا فلٹر سے مطابقت نہیں رکھتی۔</string>
     <string name="apps_summary_count">%1$d محدود · کالز، رابطے اور صحت کھلی رہتی ہیں</string>
+    <string name="apps_sub_bedtime_block"> · بیڈ ٹائم بلاک</string>
+    <string name="apps_sub_vpn_guard"> · VPN گارڈ</string>
 
     <string name="sites_guards_title">ویب اور DNS تحفظ</string>
     <string name="sites_hosts_summary">بالغ ڈومینز کی فہرست: 76,800+ ڈومینز بلاک</string>

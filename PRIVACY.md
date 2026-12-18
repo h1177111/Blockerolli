@@ -3,7 +3,7 @@
 Blockerolli is designed to keep all personal data strictly on your device.
 
 ## 1. Data Stored on Your Device
-All settings and state are stored locally in Android `SharedPreferences` (with `android:allowBackup="false"` so Android Auto Backup and ADB backup do not copy them off-device):
+All settings and state are stored locally in Android `SharedPreferences` (with `android:allowBackup="false"`, `backup_rules.xml`, and `data_extraction_rules.xml` excluding `sharedpref` and `file` domains so Android Auto Backup, cloud backup, and device-to-device transfer do not copy them off-device):
 - App rules (`Allow`, `Delay`, `Block`), new-app default lock preference, known-app baseline package names, Bedtime hours window, Slow Unlock (`24h`/`48h`) timer state, maintenance pause timestamps, and temporary 10-minute pass timestamps
 - Allowlisted domains and their 5-minute cooling-off timers
 - Reading language, category, and Quran display preferences

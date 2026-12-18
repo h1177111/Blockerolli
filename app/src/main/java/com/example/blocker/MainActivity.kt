@@ -957,6 +957,8 @@ class MainActivity : Activity() {
         val rowPad = UiStyle.dp(this, 6f)
         val iconSize = UiStyle.dp(this, 32f)
         val dp10 = UiStyle.dp(this, 10f)
+        val bedtimeActive = SetupPrefs.isBedtimeActiveNow(this)
+        val vpnGuardOn = SetupPrefs.isGuardVpnAppsEnabled(this)
         for (app in filtered) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -990,8 +992,16 @@ class MainActivity : Activity() {
                 ellipsize = TextUtils.TruncateAt.END
                 setTextColor(if (app.installed) p.onSurface else p.onSurfaceVariant)
             }
+            val storedMode = AppRules.getRawStoredMode(this, app.packageName) ?: AppMode.ALLOW
+            val subSuffix = when {
+                bedtimeActive && app.mode == AppMode.BLOCK && storedMode != AppMode.BLOCK ->
+                    getString(R.string.apps_sub_bedtime_block)
+                vpnGuardOn && BypassGuardPolicy.isKnownVpnPackage(app.packageName) && storedMode == AppMode.ALLOW ->
+                    getString(R.string.apps_sub_vpn_guard)
+                else -> ""
+            }
             val pkgSub = TextView(this).apply {
-                text = app.packageName
+                text = app.packageName + subSuffix
                 textSize = 11f
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END

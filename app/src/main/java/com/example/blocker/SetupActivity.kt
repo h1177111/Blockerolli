@@ -283,80 +283,90 @@ class SetupActivity : Activity() {
     private fun renderLanguages() {
         languagesContainer.removeAllViews()
         val selected = SetupPrefs.getSelectedLanguages(this)
-        val margin = UiStyle.dp(this, 8f)
-        for ((code, label) in SetupPrefs.allLanguages) {
-            val active = code in selected
-            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
-            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
-            val stroke = if (active) null else p.outline
-            val btn = UiStyle.button(
-                context = this,
-                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
-                fillColor = fill,
-                textColor = fg,
-                radiusDp = 18f,
-                strokeColor = stroke,
-                heightDp = 44f
-            ).apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                setOnClickListener {
-                    val next = SetupPrefs.getSelectedLanguages(this@SetupActivity).toMutableSet()
-                    if (code in next) {
-                        if (next.size == 1) {
-                            Toast.makeText(this@SetupActivity, getString(R.string.settings_languages_min), Toast.LENGTH_SHORT).show()
-                            return@setOnClickListener
-                        }
-                        next.remove(code)
-                    } else {
-                        next.add(code)
+        renderTwoColumnChips(
+            container = languagesContainer,
+            items = SetupPrefs.allLanguages,
+            isSelected = { code -> code in selected },
+            onToggle = { code ->
+                val next = SetupPrefs.getSelectedLanguages(this).toMutableSet()
+                if (code in next) {
+                    if (next.size == 1) {
+                        Toast.makeText(this, getString(R.string.settings_languages_min), Toast.LENGTH_SHORT).show()
+                        return@renderTwoColumnChips
                     }
-                    SetupPrefs.setSelectedLanguages(this@SetupActivity, next)
-                    renderLanguages()
+                    next.remove(code)
+                } else {
+                    next.add(code)
                 }
+                SetupPrefs.setSelectedLanguages(this, next)
+                renderLanguages()
             }
-            languagesContainer.addView(btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = margin
-            })
-        }
+        )
     }
 
     private fun renderCategories() {
         categoriesContainer.removeAllViews()
         val selected = SetupPrefs.getSelectedCategories(this)
-        val margin = UiStyle.dp(this, 8f)
-        for ((key, label) in SetupPrefs.allCategories) {
-            val active = key in selected
-            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
-            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
-            val stroke = if (active) null else p.outline
-            val btn = UiStyle.button(
-                context = this,
-                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
-                fillColor = fill,
-                textColor = fg,
-                radiusDp = 18f,
-                strokeColor = stroke,
-                heightDp = 44f
-            ).apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                setOnClickListener {
-                    val next = SetupPrefs.getSelectedCategories(this@SetupActivity).toMutableSet()
-                    if (key in next) {
-                        if (next.size == 1) {
-                            Toast.makeText(this@SetupActivity, getString(R.string.settings_reading_min), Toast.LENGTH_SHORT).show()
-                            return@setOnClickListener
-                        }
-                        next.remove(key)
-                    } else {
-                        next.add(key)
+        renderTwoColumnChips(
+            container = categoriesContainer,
+            items = SetupPrefs.allCategories,
+            isSelected = { key -> key in selected },
+            onToggle = { key ->
+                val next = SetupPrefs.getSelectedCategories(this).toMutableSet()
+                if (key in next) {
+                    if (next.size == 1) {
+                        Toast.makeText(this, getString(R.string.settings_reading_min), Toast.LENGTH_SHORT).show()
+                        return@renderTwoColumnChips
                     }
-                    SetupPrefs.setSelectedCategories(this@SetupActivity, next)
-                    renderCategories()
+                    next.remove(key)
+                } else {
+                    next.add(key)
                 }
+                SetupPrefs.setSelectedCategories(this, next)
+                renderCategories()
             }
-            categoriesContainer.addView(btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = margin
-            })
+        )
+    }
+
+    private fun renderTwoColumnChips(
+        container: LinearLayout,
+        items: List<Pair<String, String>>,
+        isSelected: (String) -> Boolean,
+        onToggle: (String) -> Unit
+    ) {
+        val gap = UiStyle.dp(this, 8f)
+        val pairs = items.chunked(2)
+        pairs.forEachIndexed { rowIdx, pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            for ((colIdx, entry) in pair.withIndex()) {
+                val (key, label) = entry
+                val active = isSelected(key)
+                val btn = UiStyle.chipButton(
+                    context = this,
+                    label = if (active) "✓ $label" else label,
+                    fillColor = if (active) p.primaryContainer else p.surfaceContainerHigh,
+                    textColor = if (active) p.onPrimaryContainer else p.onSurfaceVariant,
+                    strokeColor = if (active) null else p.outline
+                ).apply {
+                    setOnClickListener { onToggle(key) }
+                }
+                val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                if (colIdx > 0) lp.marginStart = gap
+                row.addView(btn, lp)
+            }
+            if (pair.size == 1) {
+                val spacer = android.view.View(this)
+                val lp = LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = gap }
+                row.addView(spacer, lp)
+            }
+            val rowLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            if (rowIdx > 0) rowLp.topMargin = gap
+            container.addView(row, rowLp)
         }
     }
 
@@ -410,27 +420,21 @@ class SetupActivity : Activity() {
     private fun renderSlowUnlockOptions() {
         slowUnlockContainer.removeAllViews()
         val current = SlowUnlockManager.getDuration(this)
-        val margin = UiStyle.dp(this, 8f)
+        val gap = UiStyle.dp(this, 6f)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
         val options = listOf(
-            SlowUnlockDuration.OFF to getString(R.string.slow_unlock_off),
-            SlowUnlockDuration.HOURS_24 to getString(R.string.slow_unlock_24h),
-            SlowUnlockDuration.HOURS_48 to getString(R.string.slow_unlock_48h)
+            SlowUnlockDuration.OFF to getString(R.string.slow_unlock_off).substringBefore(" ("),
+            SlowUnlockDuration.HOURS_24 to "${SlowUnlockDuration.HOURS_24.hours}h",
+            SlowUnlockDuration.HOURS_48 to "${SlowUnlockDuration.HOURS_48.hours}h"
         )
-        for ((option, label) in options) {
+        options.forEachIndexed { idx, (option, label) ->
             val active = option == current
             val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
             val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
             val stroke = if (active) null else p.outline
-            val btn = UiStyle.button(
-                context = this,
-                label = if (active) getString(R.string.settings_selected_prefix, label) else label,
-                fillColor = fill,
-                textColor = fg,
-                radiusDp = 18f,
-                strokeColor = stroke,
-                heightDp = 44f
-            ).apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            val btn = UiStyle.chipButton(this, label, fill, fg, stroke).apply {
                 setOnClickListener {
                     if (option == current) return@setOnClickListener
                     if (SlowUnlockPolicy.isWeakeningDuration(current, option)) {
@@ -457,14 +461,11 @@ class SetupActivity : Activity() {
                     }
                 }
             }
-            slowUnlockContainer.addView(
-                btn,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = margin }
-            )
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            if (idx > 0) lp.marginStart = gap
+            row.addView(btn, lp)
         }
+        slowUnlockContainer.addView(row)
     }
 
     private fun applyCheckStyle(btn: Button, label: String, ok: Boolean) {

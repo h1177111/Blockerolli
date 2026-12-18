@@ -234,13 +234,15 @@ class BlockVpnService : VpnService() {
             when (ProtectionPolicy.extractDnsQuestionType(query)) {
                 1 -> {
                     val ipv4 = resolveSafeSearchIpv4(safeTarget)
-                    (ipv4?.let { ProtectionPolicy.buildDnsIpv4Reply(query, it) }) ?: forward(query)
+                    (ipv4?.let { ProtectionPolicy.buildDnsIpv4Reply(query, it) })
+                        ?: forwardOrNull(query)
+                        ?: ProtectionPolicy.buildDnsServFailReply(query)
                 }
                 28, 65 -> ProtectionPolicy.buildDnsEmptyNoErrorReply(query)
-                else -> forward(query)
+                else -> forwardOrNull(query) ?: ProtectionPolicy.buildDnsServFailReply(query)
             }
         } else {
-            val forwarded = forward(query)
+            val forwarded = forwardOrNull(query) ?: return ProtectionPolicy.buildDnsServFailReply(query)
             if (!protectedOrAllowed && isZeroAddressAnswer(forwarded)) {
                 Log.d(TAG, "Blocked upstream by 1.1.1.3: $host")
                 redirectBlocked(host)
@@ -319,23 +321,22 @@ class BlockVpnService : VpnService() {
         return parts.joinToString(".").lowercase()
     }
 
-    private fun forward(q: ByteArray): ByteArray {
-        var lastError: Exception? = null
+    private fun forwardOrNull(q: ByteArray): ByteArray? {
         for (dnsIp in upstreams) {
             try {
                 return DatagramSocket().use { s ->
                     protect(s)
-                    s.soTimeout = 2500
+                    s.soTimeout = 1200
                     s.send(DatagramPacket(q, q.size, InetAddress.getByName(dnsIp), 53))
                     val r = DatagramPacket(ByteArray(4096), 4096)
                     s.receive(r)
                     r.data.copyOf(r.length)
                 }
-            } catch (e: Exception) {
-                lastError = e
+            } catch (_: Exception) {
+                // Try next Cloudflare Family upstream cleanly.
             }
         }
-        throw lastError ?: IllegalStateException("No upstream DNS reachable")
+        return null
     }
 
     // Builds the IPv4 + UDP reply with addresses and ports swapped.

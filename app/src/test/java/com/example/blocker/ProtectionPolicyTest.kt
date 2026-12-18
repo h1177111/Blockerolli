@@ -779,4 +779,54 @@ class ProtectionPolicyTest {
         )
         assertTrue(AppListFilterPolicy.filterApps(sample, "wikipedia", AppListFilter.BLOCKED).isEmpty())
     }
+
+    @Test
+    fun dnsServFailAndLocalizedSettingsTamperGuardWorkCorrectly() {
+        val dnsQuery = byteArrayOf(
+            0x42, 0x24, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x07, 'e'.code.toByte(), 'x'.code.toByte(), 'a'.code.toByte(), 'm'.code.toByte(),
+            'p'.code.toByte(), 'l'.code.toByte(), 'e'.code.toByte(),
+            0x03, 'c'.code.toByte(), 'o'.code.toByte(), 'm'.code.toByte(), 0x00,
+            0x00, 0x01, 0x00, 0x01
+        )
+        val servFail = ProtectionPolicy.buildDnsServFailReply(dnsQuery)
+        assertEquals(0x42.toByte(), servFail[0])
+        assertEquals(0x24.toByte(), servFail[1])
+        assertEquals(0x81.toByte(), servFail[2])
+        assertEquals(0x82.toByte(), servFail[3])
+        assertEquals(0, ((servFail[6].toInt() and 0xFF) shl 8) or (servFail[7].toInt() and 0xFF))
+
+        // Localized Arabic / Spanish Settings tampering screens still trigger BLOCK_SETTINGS_TAMPER
+        assertEquals(
+            SettingsGuardAction.BLOCK_SETTINGS_TAMPER,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("معلومات التطبيق", "Blockerolli", "فرض الإيقاف", "إلغاء التثبيت"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+        assertEquals(
+            SettingsGuardAction.BLOCK_SETTINGS_TAMPER,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("Info. de aplicación", "Blockerolli", "Forzar detención", "Desinstalar"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+        // Safe screen for Blockerolli still stays allowed
+        assertEquals(
+            SettingsGuardAction.ALLOW,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("البطارية", "Blockerolli", "غير مقيد"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+    }
 }

@@ -46,7 +46,7 @@
 
     <string name="allowlist_title">Allowlist</string>
     <string name="allowlist_subtitle">New domains wait 5 minutes before unlocking</string>
-    <string name="allowlist_hint">example.com</string>
+    <string name="allowlist_hint" translatable="false">example.com</string>
     <string name="allowlist_btn">Request allow</string>
     <string name="allowlist_empty">No allowlisted domains.</string>
     <string name="allowlist_allowed">%1$s · allowed</string>
@@ -356,6 +356,8 @@
     <string name="apps_filter_vpns">VPNs</string>
     <string name="apps_empty_search">No apps match this search or filter.</string>
     <string name="apps_summary_count">%1$d restricted · calls, contacts &amp; health stay allowed</string>
+    <string name="apps_sub_bedtime_block"> · Bedtime Block</string>
+    <string name="apps_sub_vpn_guard"> · VPN Guard</string>
 
     <string name="sites_guards_title">Web &amp; DNS shields</string>
     <string name="sites_hosts_summary">Adult hosts index: 76,800+ domains blocked</string>

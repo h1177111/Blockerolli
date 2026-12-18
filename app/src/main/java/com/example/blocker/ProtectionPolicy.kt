@@ -342,7 +342,39 @@ object SettingsGuardPolicy {
         "turn off blockerolli",
         "disconnect",
         "forget vpn",
-        "delete vpn"
+        "delete vpn",
+        // Arabic
+        "فرض الإيقاف",
+        "إيقاف إجباري",
+        "إلغاء التثبيت",
+        "إلغاء التفعيل",
+        "تعطيل",
+        "مسح البيانات",
+        "مسح مساحة التخزين",
+        "قطع الاتصال",
+        // Spanish
+        "forzar detención",
+        "desinstalar",
+        "desactivar",
+        "borrar datos",
+        "desconectar",
+        // Russian
+        "остановить",
+        "удалить",
+        "отключить",
+        "очистить данные",
+        // Indonesian & Malay
+        "paksa berhenti",
+        "copot pemasangan",
+        "nyahpasang",
+        "nonaktifkan",
+        "hapus data",
+        "padam data",
+        // Urdu
+        "جبراً روکیں",
+        "ان انسٹال",
+        "غیر فعال کریں",
+        "ڈیٹا صاف کریں"
     )
 
     fun evaluateSettingsWindow(
@@ -655,6 +687,17 @@ object ProtectionPolicy {
         if (r.size >= 8) {
             r[2] = 0x81.toByte()
             r[3] = 0x80.toByte() // NOERROR
+            r[6] = 0
+            r[7] = 0 // 0 answers
+        }
+        return r
+    }
+
+    fun buildDnsServFailReply(query: ByteArray): ByteArray {
+        val r = query.copyOf()
+        if (r.size >= 8) {
+            r[2] = 0x81.toByte()
+            r[3] = 0x82.toByte() // SERVFAIL (RCODE = 2)
             r[6] = 0
             r[7] = 0 // 0 answers
         }
