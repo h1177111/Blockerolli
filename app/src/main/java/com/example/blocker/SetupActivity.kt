@@ -20,7 +20,7 @@ class SetupActivity : Activity() {
     private lateinit var p: M3Palette
     private lateinit var languagesContainer: LinearLayout
     private lateinit var categoriesContainer: LinearLayout
-    private lateinit var gameToggleBtn: Button
+    private lateinit var gameToggleSwitch: SwitchRowViews
     private lateinit var slowUnlockContainer: LinearLayout
     private lateinit var overlayBtn: Button
     private lateinit var batteryBtn: Button
@@ -113,17 +113,18 @@ class SetupActivity : Activity() {
             setTextColor(p.onSurfaceVariant)
             setPadding(0, dp8 / 2, 0, dp12)
         }
-        gameToggleBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 46f).apply {
-            setOnClickListener {
-                val next = !SetupPrefs.isGameEnabled(this@SetupActivity)
-                SetupPrefs.setGameEnabled(this@SetupActivity, next)
-                renderGameToggle()
-            }
+        gameToggleSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_game_label)
+        ) { next ->
+            SetupPrefs.setGameEnabled(this@SetupActivity, next)
+            renderGameToggle(animate = true)
         }
         val blockScreenCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 24f, paddingDp = 20f).apply {
             addView(blockScreenTitle)
             addView(blockScreenSub)
-            addView(gameToggleBtn)
+            addView(gameToggleSwitch.row)
         }
 
         // 3. Slow Unlock (24h–48h optional impulse delay)
@@ -359,17 +360,8 @@ class SetupActivity : Activity() {
         }
     }
 
-    private fun renderGameToggle() {
-        val enabled = SetupPrefs.isGameEnabled(this)
-        if (enabled) {
-            gameToggleBtn.text = getString(R.string.settings_game_on)
-            gameToggleBtn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
-            gameToggleBtn.setTextColor(p.onPrimaryContainer)
-        } else {
-            gameToggleBtn.text = getString(R.string.setup_game_off_reading)
-            gameToggleBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
-            gameToggleBtn.setTextColor(p.onSurfaceVariant)
-        }
+    private fun renderGameToggle(animate: Boolean = false) {
+        gameToggleSwitch.setChecked(SetupPrefs.isGameEnabled(this), animate)
     }
 
     private fun renderDeviceChecks() {

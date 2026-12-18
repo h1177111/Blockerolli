@@ -48,25 +48,25 @@ class SettingsActivity : Activity() {
     private val segmentTabs = mutableListOf<SegTabViews>()
 
     private lateinit var languagesContainer: LinearLayout
-    private lateinit var quranArabicBtn: Button
+    private lateinit var quranArabicSwitch: SwitchRowViews
     private lateinit var categoriesContainer: LinearLayout
-    private lateinit var gameToggleBtn: Button
-    private lateinit var safeSearchBtn: Button
+    private lateinit var gameToggleSwitch: SwitchRowViews
+    private lateinit var safeSearchSwitch: SwitchRowViews
     private lateinit var slowUnlockButtonsContainer: LinearLayout
     private lateinit var slowUnlockStatusView: TextView
     private lateinit var slowUnlockCancelBtn: Button
-    private lateinit var uninstallGuardBtn: Button
+    private lateinit var uninstallGuardSwitch: SwitchRowViews
     private lateinit var newAppModeButtonsContainer: LinearLayout
-    private lateinit var guardVpnAppsBtn: Button
-    private lateinit var blockProxiesBtn: Button
-    private lateinit var settingsGuardBtn: Button
+    private lateinit var guardVpnAppsSwitch: SwitchRowViews
+    private lateinit var blockProxiesSwitch: SwitchRowViews
+    private lateinit var settingsGuardSwitch: SwitchRowViews
     private lateinit var pauseSettingsGuardBtn: Button
-    private lateinit var bedtimeToggleBtn: Button
+    private lateinit var bedtimeSwitch: SwitchRowViews
     private lateinit var bedtimeStartBtn: Button
     private lateinit var bedtimeEndBtn: Button
     private lateinit var bedtimeStatusView: TextView
     private lateinit var accessibilityStatusBtn: Button
-    private lateinit var screenShieldBtn: Button
+    private lateinit var screenShieldSwitch: SwitchRowViews
     private lateinit var keywordInput: EditText
     private lateinit var keywordCountView: TextView
 
@@ -137,35 +137,37 @@ class SettingsActivity : Activity() {
         // ==================== TAB 1: GUARDS ====================
         val safeTitle = cardTitle(getString(R.string.settings_safesearch_title))
         val safeSub = cardSub(getString(R.string.settings_safesearch_sub))
-        safeSearchBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener {
-                val current = SetupPrefs.isSafeSearchEnabled(this@SettingsActivity)
-                val next = !current
-                if (ProtectionPolicy.isToggleLoosening(current, next)) {
-                    SlowUnlockManager.requireSlowUnlockOrProceed(
+        safeSearchSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_safesearch_label)
+        ) { next ->
+            val current = SetupPrefs.isSafeSearchEnabled(this@SettingsActivity)
+            if (next == current) return@switchRow
+            if (ProtectionPolicy.isToggleLoosening(current, next)) {
+                SlowUnlockManager.requireSlowUnlockOrProceed(
+                    activity = this@SettingsActivity,
+                    p = p,
+                    actionLabel = getString(R.string.slow_unlock_action_safesearch),
+                    onStateChanged = { renderSlowUnlockSection() }
+                ) {
+                    ChallengeDialog.confirm50CharCode(
                         activity = this@SettingsActivity,
                         p = p,
-                        actionLabel = getString(R.string.slow_unlock_action_safesearch),
-                        onStateChanged = { renderSlowUnlockSection() }
+                        title = getString(R.string.settings_safesearch_loosen_title),
+                        subtitle = getString(R.string.settings_safesearch_loosen_sub),
+                        confirmLabel = getString(R.string.stop_confirm_yes),
+                        cancelLabel = getString(R.string.settings_keep_on)
                     ) {
-                        ChallengeDialog.confirm50CharCode(
-                            activity = this@SettingsActivity,
-                            p = p,
-                            title = getString(R.string.settings_safesearch_loosen_title),
-                            subtitle = getString(R.string.settings_safesearch_loosen_sub),
-                            confirmLabel = getString(R.string.stop_confirm_yes),
-                            cancelLabel = getString(R.string.settings_keep_on)
-                        ) {
-                            SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, false)
-                            renderSafeSearchToggle()
-                            if (BlockVpnService.isRunning) BlockVpnService.reload(this@SettingsActivity)
-                        }
+                        SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, false)
+                        renderSafeSearchToggle(animate = true)
+                        if (BlockVpnService.isRunning) BlockVpnService.reload(this@SettingsActivity)
                     }
-                } else {
-                    SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, true)
-                    renderSafeSearchToggle()
-                    if (BlockVpnService.isRunning) BlockVpnService.reload(this@SettingsActivity)
                 }
+            } else {
+                SetupPrefs.setSafeSearchEnabled(this@SettingsActivity, true)
+                renderSafeSearchToggle(animate = true)
+                if (BlockVpnService.isRunning) BlockVpnService.reload(this@SettingsActivity)
             }
         }
         val hostsNoteView = TextView(this).apply {
@@ -178,7 +180,7 @@ class SettingsActivity : Activity() {
         val safeSearchCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(safeTitle)
             addView(safeSub)
-            addView(safeSearchBtn)
+            addView(safeSearchSwitch.row)
             addView(hostsNoteView)
         }
 
@@ -187,33 +189,35 @@ class SettingsActivity : Activity() {
         accessibilityStatusBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 44f).apply {
             setOnClickListener { openAccessibilityDisclosure() }
         }
-        screenShieldBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener {
-                val current = SetupPrefs.isScreenShieldEnabled(this@SettingsActivity)
-                val next = !current
-                if (ProtectionPolicy.isToggleLoosening(current, next)) {
-                    SlowUnlockManager.requireSlowUnlockOrProceed(
+        screenShieldSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_shield_label)
+        ) { next ->
+            val current = SetupPrefs.isScreenShieldEnabled(this@SettingsActivity)
+            if (next == current) return@switchRow
+            if (ProtectionPolicy.isToggleLoosening(current, next)) {
+                SlowUnlockManager.requireSlowUnlockOrProceed(
+                    activity = this@SettingsActivity,
+                    p = p,
+                    actionLabel = getString(R.string.slow_unlock_action_shield),
+                    onStateChanged = { renderSlowUnlockSection() }
+                ) {
+                    ChallengeDialog.confirm50CharCode(
                         activity = this@SettingsActivity,
                         p = p,
-                        actionLabel = getString(R.string.slow_unlock_action_shield),
-                        onStateChanged = { renderSlowUnlockSection() }
+                        title = getString(R.string.settings_shield_loosen_title),
+                        subtitle = getString(R.string.settings_shield_loosen_sub),
+                        confirmLabel = getString(R.string.stop_confirm_yes),
+                        cancelLabel = getString(R.string.settings_keep_on)
                     ) {
-                        ChallengeDialog.confirm50CharCode(
-                            activity = this@SettingsActivity,
-                            p = p,
-                            title = getString(R.string.settings_shield_loosen_title),
-                            subtitle = getString(R.string.settings_shield_loosen_sub),
-                            confirmLabel = getString(R.string.stop_confirm_yes),
-                            cancelLabel = getString(R.string.settings_keep_on)
-                        ) {
-                            SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, false)
-                            renderScreenShieldControls()
-                        }
+                        SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, false)
+                        renderScreenShieldControls(animate = true)
                     }
-                } else {
-                    SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, true)
-                    renderScreenShieldControls()
                 }
+            } else {
+                SetupPrefs.setScreenShieldEnabled(this@SettingsActivity, true)
+                renderScreenShieldControls(animate = true)
             }
         }
         val xNote = TextView(this).apply {
@@ -298,7 +302,7 @@ class SettingsActivity : Activity() {
             addView(shieldTitle)
             addView(shieldSub)
             addView(accessibilityStatusBtn)
-            addView(screenShieldBtn, topMarginParams(dp8))
+            addView(screenShieldSwitch.row, topMarginParams(dp8))
             addView(xNote)
             addView(kwTitle)
             addView(keywordInput)
@@ -374,8 +378,13 @@ class SettingsActivity : Activity() {
 
         val bedtimeTitle = cardTitle(getString(R.string.settings_bedtime_title))
         val bedtimeSub = cardSub(getString(R.string.settings_bedtime_sub))
-        bedtimeToggleBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener { onToggleBedtime() }
+        bedtimeSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_bedtime_label)
+        ) { next ->
+            val current = SetupPrefs.isBedtimeEnabled(this)
+            if (next != current) onToggleBedtime()
         }
         bedtimeStartBtn = UiStyle.chipButton(this, "", p.surfaceContainerHigh, p.onSurface, p.outline).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -402,7 +411,7 @@ class SettingsActivity : Activity() {
         val bedtimeCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(bedtimeTitle)
             addView(bedtimeSub)
-            addView(bedtimeToggleBtn)
+            addView(bedtimeSwitch.row)
             addView(bedtimeTimeRow, topMarginParams(dp8))
             addView(bedtimeStatusView)
         }
@@ -419,14 +428,26 @@ class SettingsActivity : Activity() {
         newAppModeButtonsContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
-        guardVpnAppsBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener { onToggleVpnGuard() }
+        guardVpnAppsSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_vpn_guard_label)
+        ) { next ->
+            if (next != SetupPrefs.isGuardVpnAppsEnabled(this)) onToggleVpnGuard()
         }
-        blockProxiesBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener { onToggleBlockProxies() }
+        blockProxiesSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_proxy_guard_label)
+        ) { next ->
+            if (next != SetupPrefs.isBlockWebProxiesEnabled(this)) onToggleBlockProxies()
         }
-        settingsGuardBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener { onToggleSettingsGuard() }
+        settingsGuardSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_tamper_guard_label)
+        ) { next ->
+            if (next != SetupPrefs.isSettingsGuardEnabled(this)) onToggleSettingsGuard()
         }
         pauseSettingsGuardBtn = UiStyle.button(
             this,
@@ -451,22 +472,26 @@ class SettingsActivity : Activity() {
             addView(bypassSub)
             addView(newAppsLabel)
             addView(newAppModeButtonsContainer)
-            addView(guardVpnAppsBtn, topMarginParams(dp8))
-            addView(blockProxiesBtn, topMarginParams(dp8))
-            addView(settingsGuardBtn, topMarginParams(dp8))
+            addView(guardVpnAppsSwitch.row, topMarginParams(dp10))
+            addView(blockProxiesSwitch.row, topMarginParams(dp8))
+            addView(settingsGuardSwitch.row, topMarginParams(dp8))
             addView(pauseSettingsGuardBtn, topMarginParams(dp8))
             addView(tamperNote)
         }
 
         val guardTitle = cardTitle(getString(R.string.uninstall_guard_title))
         val guardSub = cardSub(getString(R.string.uninstall_guard_sub))
-        uninstallGuardBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener { onUninstallGuardClicked() }
+        uninstallGuardSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_uninstall_guard_label)
+        ) { next ->
+            if (next != UninstallGuard.isActive(this)) onUninstallGuardClicked()
         }
         val uninstallGuardCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(guardTitle)
             addView(guardSub)
-            addView(uninstallGuardBtn)
+            addView(uninstallGuardSwitch.row)
         }
 
         locksPane = LinearLayout(this).apply {
@@ -503,32 +528,34 @@ class SettingsActivity : Activity() {
 
         val quranTitle = cardTitle(getString(R.string.settings_quran_title))
         val quranSub = cardSub(getString(R.string.settings_quran_sub))
-        quranArabicBtn = UiStyle.button(this, "", p.primaryContainer, p.onPrimaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener {
-                val next = !SetupPrefs.isQuranArabicDefault(this@SettingsActivity)
-                SetupPrefs.setQuranArabicDefault(this@SettingsActivity, next)
-                renderQuranToggle()
-            }
+        quranArabicSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_quran_arabic_label)
+        ) { next ->
+            SetupPrefs.setQuranArabicDefault(this@SettingsActivity, next)
+            renderQuranToggle(animate = true)
         }
         val quranCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(quranTitle)
             addView(quranSub)
-            addView(quranArabicBtn)
+            addView(quranArabicSwitch.row)
         }
 
         val gameTitle = cardTitle(getString(R.string.settings_game_title))
         val gameSub = cardSub(getString(R.string.settings_game_sub))
-        gameToggleBtn = UiStyle.button(this, "", p.secondaryContainer, p.onSecondaryContainer, radiusDp = 20f, heightDp = 44f).apply {
-            setOnClickListener {
-                val next = !SetupPrefs.isGameEnabled(this@SettingsActivity)
-                SetupPrefs.setGameEnabled(this@SettingsActivity, next)
-                renderGameToggle()
-            }
+        gameToggleSwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_game_label)
+        ) { next ->
+            SetupPrefs.setGameEnabled(this@SettingsActivity, next)
+            renderGameToggle(animate = true)
         }
         val gameCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(gameTitle)
             addView(gameSub)
-            addView(gameToggleBtn)
+            addView(gameToggleSwitch.row)
         }
 
         val privacyTitle = cardTitle(getString(R.string.settings_privacy_title))
@@ -762,14 +789,8 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun renderUninstallGuardButton() {
-        val active = UninstallGuard.isActive(this)
-        renderToggleButtonStyle(
-            btn = uninstallGuardBtn,
-            enabled = active,
-            onText = getString(R.string.uninstall_guard_on),
-            offText = getString(R.string.uninstall_guard_off)
-        )
+    private fun renderUninstallGuardButton(animate: Boolean = false) {
+        uninstallGuardSwitch.setChecked(UninstallGuard.isActive(this), animate)
     }
 
     private fun onUninstallGuardClicked() {
@@ -797,33 +818,18 @@ class SettingsActivity : Activity() {
                     cancelLabel = getString(R.string.settings_keep_on)
                 ) {
                     UninstallGuard.deactivate(this)
-                    renderUninstallGuardButton()
+                    renderUninstallGuardButton(animate = true)
                     Toast.makeText(this, getString(R.string.uninstall_guard_disabled_toast), Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
-    private fun renderBypassProtectionControls() {
+    private fun renderBypassProtectionControls(animate: Boolean = false) {
         renderNewAppLockModes()
-        renderToggleButtonStyle(
-            btn = guardVpnAppsBtn,
-            enabled = SetupPrefs.isGuardVpnAppsEnabled(this),
-            onText = getString(R.string.settings_vpn_guard_on),
-            offText = getString(R.string.settings_vpn_guard_off)
-        )
-        renderToggleButtonStyle(
-            btn = blockProxiesBtn,
-            enabled = SetupPrefs.isBlockWebProxiesEnabled(this),
-            onText = getString(R.string.settings_proxy_guard_on),
-            offText = getString(R.string.settings_proxy_guard_off)
-        )
-        renderToggleButtonStyle(
-            btn = settingsGuardBtn,
-            enabled = SetupPrefs.isSettingsGuardEnabled(this),
-            onText = getString(R.string.settings_tamper_guard_on),
-            offText = getString(R.string.settings_tamper_guard_off)
-        )
+        guardVpnAppsSwitch.setChecked(SetupPrefs.isGuardVpnAppsEnabled(this), animate)
+        blockProxiesSwitch.setChecked(SetupPrefs.isBlockWebProxiesEnabled(this), animate)
+        settingsGuardSwitch.setChecked(SetupPrefs.isSettingsGuardEnabled(this), animate)
         renderPauseSettingsGuardButton()
     }
 
@@ -895,13 +901,13 @@ class SettingsActivity : Activity() {
                 ) {
                     SetupPrefs.setGuardVpnAppsEnabled(this, false)
                     AppBlockerEngine.syncServices(this)
-                    renderBypassProtectionControls()
+                    renderBypassProtectionControls(animate = true)
                 }
             }
         } else {
             SetupPrefs.setGuardVpnAppsEnabled(this, true)
             AppBlockerEngine.syncServices(this)
-            renderBypassProtectionControls()
+            renderBypassProtectionControls(animate = true)
         }
     }
 
@@ -925,13 +931,13 @@ class SettingsActivity : Activity() {
                 ) {
                     SetupPrefs.setBlockWebProxiesEnabled(this, false)
                     if (BlockVpnService.isRunning) BlockVpnService.reload(this)
-                    renderBypassProtectionControls()
+                    renderBypassProtectionControls(animate = true)
                 }
             }
         } else {
             SetupPrefs.setBlockWebProxiesEnabled(this, true)
             if (BlockVpnService.isRunning) BlockVpnService.reload(this)
-            renderBypassProtectionControls()
+            renderBypassProtectionControls(animate = true)
         }
     }
 
@@ -954,12 +960,12 @@ class SettingsActivity : Activity() {
                     cancelLabel = getString(R.string.settings_keep_on)
                 ) {
                     SetupPrefs.setSettingsGuardEnabled(this, false)
-                    renderBypassProtectionControls()
+                    renderBypassProtectionControls(animate = true)
                 }
             }
         } else {
             SetupPrefs.setSettingsGuardEnabled(this, true)
-            renderBypassProtectionControls()
+            renderBypassProtectionControls(animate = true)
         }
     }
 
@@ -1013,18 +1019,13 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun renderBedtimeControls() {
+    private fun renderBedtimeControls(animate: Boolean = false) {
         val enabled = SetupPrefs.isBedtimeEnabled(this)
         val startMin = SetupPrefs.getBedtimeStartMinute(this)
         val endMin = SetupPrefs.getBedtimeEndMinute(this)
         val startLabel = BedtimePolicy.formatMinutesOfDay(startMin)
         val endLabel = BedtimePolicy.formatMinutesOfDay(endMin)
-        renderToggleButtonStyle(
-            btn = bedtimeToggleBtn,
-            enabled = enabled,
-            onText = getString(R.string.settings_bedtime_on),
-            offText = getString(R.string.settings_bedtime_off)
-        )
+        bedtimeSwitch.setChecked(enabled, animate)
         bedtimeStartBtn.text = getString(R.string.settings_bedtime_start, startLabel)
         bedtimeEndBtn.text = getString(R.string.settings_bedtime_end, endLabel)
         bedtimeStatusView.text = if (enabled) {
@@ -1061,14 +1062,14 @@ class SettingsActivity : Activity() {
                     SetupPrefs.setBedtimeEnabled(this, false)
                     if (BlockVpnService.isRunning) BlockVpnService.reload(this)
                     AppBlockerEngine.syncServices(this)
-                    renderBedtimeControls()
+                    renderBedtimeControls(animate = true)
                 }
             }
         } else {
             SetupPrefs.setBedtimeEnabled(this, true)
             if (BlockVpnService.isRunning) BlockVpnService.reload(this)
             AppBlockerEngine.syncServices(this)
-            renderBedtimeControls()
+            renderBedtimeControls(animate = true)
         }
     }
 
@@ -1101,14 +1102,14 @@ class SettingsActivity : Activity() {
                             SetupPrefs.setBedtimeWindow(this, newStart, newEnd)
                             if (BlockVpnService.isRunning) BlockVpnService.reload(this)
                             AppBlockerEngine.syncServices(this)
-                            renderBedtimeControls()
+                            renderBedtimeControls(animate = false)
                         }
                     }
                 } else {
                     SetupPrefs.setBedtimeWindow(this, newStart, newEnd)
                     if (BlockVpnService.isRunning) BlockVpnService.reload(this)
                     AppBlockerEngine.syncServices(this)
-                    renderBedtimeControls()
+                    renderBedtimeControls(animate = false)
                 }
             },
             initial / 60,
@@ -1117,28 +1118,11 @@ class SettingsActivity : Activity() {
         ).show()
     }
 
-    private fun renderToggleButtonStyle(btn: Button, enabled: Boolean, onText: String, offText: String) {
-        if (enabled) {
-            btn.text = onText
-            btn.background = UiStyle.rippleBg(p.primaryContainer, (p.onPrimaryContainer and 0x33FFFFFF), 20f, this)
-            btn.setTextColor(p.onPrimaryContainer)
-        } else {
-            btn.text = offText
-            btn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurfaceVariant and 0x33FFFFFF), 20f, this, p.outline)
-            btn.setTextColor(p.onSurfaceVariant)
-        }
+    private fun renderSafeSearchToggle(animate: Boolean = false) {
+        safeSearchSwitch.setChecked(SetupPrefs.isSafeSearchEnabled(this), animate)
     }
 
-    private fun renderSafeSearchToggle() {
-        renderToggleButtonStyle(
-            btn = safeSearchBtn,
-            enabled = SetupPrefs.isSafeSearchEnabled(this),
-            onText = getString(R.string.settings_safesearch_on),
-            offText = getString(R.string.settings_safesearch_off)
-        )
-    }
-
-    private fun renderScreenShieldControls() {
+    private fun renderScreenShieldControls(animate: Boolean = false) {
         val permGranted = SetupPrefs.isAccessibilityServiceEnabled(this)
         if (permGranted) {
             accessibilityStatusBtn.text = getString(R.string.settings_accessibility_active)
@@ -1150,12 +1134,7 @@ class SettingsActivity : Activity() {
             accessibilityStatusBtn.setTextColor(p.onTertiaryContainer)
         }
 
-        renderToggleButtonStyle(
-            btn = screenShieldBtn,
-            enabled = SetupPrefs.isScreenShieldEnabled(this),
-            onText = getString(R.string.settings_shield_toggle_on),
-            offText = getString(R.string.settings_shield_toggle_off)
-        )
+        screenShieldSwitch.setChecked(SetupPrefs.isScreenShieldEnabled(this), animate)
     }
 
     private fun renderKeywordCount() {
@@ -1226,13 +1205,8 @@ class SettingsActivity : Activity() {
         )
     }
 
-    private fun renderQuranToggle() {
-        renderToggleButtonStyle(
-            btn = quranArabicBtn,
-            enabled = SetupPrefs.isQuranArabicDefault(this),
-            onText = getString(R.string.settings_quran_on),
-            offText = getString(R.string.settings_quran_off)
-        )
+    private fun renderQuranToggle(animate: Boolean = false) {
+        quranArabicSwitch.setChecked(SetupPrefs.isQuranArabicDefault(this), animate)
     }
 
     private fun renderCategories() {
@@ -1301,12 +1275,7 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun renderGameToggle() {
-        renderToggleButtonStyle(
-            btn = gameToggleBtn,
-            enabled = SetupPrefs.isGameEnabled(this),
-            onText = getString(R.string.settings_game_on),
-            offText = getString(R.string.settings_game_off)
-        )
+    private fun renderGameToggle(animate: Boolean = false) {
+        gameToggleSwitch.setChecked(SetupPrefs.isGameEnabled(this), animate)
     }
 }

@@ -1,9 +1,13 @@
 package com.example.blocker
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -12,11 +16,14 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 
 data class M3Palette(
@@ -393,5 +400,251 @@ object UiStyle {
         val g = (Color.green(c1) * inv + Color.green(c2) * ratio).toInt().coerceIn(0, 255)
         val b = (Color.blue(c1) * inv + Color.blue(c2) * ratio).toInt().coerceIn(0, 255)
         return Color.rgb(r, g, b)
+    }
+
+    fun blendArgb(c1: Int, c2: Int, ratio: Float): Int {
+        val inv = 1f - ratio
+        val a = (Color.alpha(c1) * inv + Color.alpha(c2) * ratio).toInt().coerceIn(0, 255)
+        val r = (Color.red(c1) * inv + Color.red(c2) * ratio).toInt().coerceIn(0, 255)
+        val g = (Color.green(c1) * inv + Color.green(c2) * ratio).toInt().coerceIn(0, 255)
+        val b = (Color.blue(c1) * inv + Color.blue(c2) * ratio).toInt().coerceIn(0, 255)
+        return Color.argb(a, r, g, b)
+    }
+
+    fun switchRow(
+        context: Context,
+        p: M3Palette,
+        label: String,
+        subtitle: String? = null,
+        onToggle: (Boolean) -> Unit
+    ): SwitchRowViews {
+        val dp10 = dp(context, 10f)
+        val dp12 = dp(context, 12f)
+        val dp14 = dp(context, 14f)
+
+        val switchView = PillSwitchView(context, p).apply {
+            isFocusable = false
+            isClickable = false
+        }
+        val titleView = TextView(context).apply {
+            text = label
+            textSize = 14f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val subView = TextView(context).apply {
+            text = subtitle.orEmpty()
+            textSize = 12f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.2f)
+            setPadding(0, dp(context, 2f), 0, 0)
+            visibility = if (subtitle.isNullOrEmpty()) View.GONE else View.VISIBLE
+        }
+        val textCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp12
+            }
+            addView(titleView)
+            addView(subView)
+        }
+        val ripple = (p.onSurface and 0x33FFFFFF)
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            setPadding(dp14, dp10, dp12, dp10)
+            background = rippleBg(p.surfaceContainerHigh, ripple, 18f, context, p.outline)
+            addView(textCol)
+            addView(switchView)
+            setOnFocusChangeListener { _, _ ->
+                switchView.invalidate()
+            }
+            setOnClickListener {
+                onToggle(!switchView.isChecked)
+            }
+        }
+        return SwitchRowViews(row, switchView, titleView, subView, p)
+    }
+}
+
+data class SwitchRowViews(
+    val row: LinearLayout,
+    val switchView: PillSwitchView,
+    val titleView: TextView,
+    val subView: TextView,
+    private val p: M3Palette
+) {
+    private var lastCheckedRendered: Boolean? = null
+
+    fun setChecked(checked: Boolean, animate: Boolean = false) {
+        switchView.setChecked(checked, animate)
+        if (lastCheckedRendered == checked) return
+        lastCheckedRendered = checked
+        row.contentDescription = "${titleView.text}, ${if (checked) "On" else "Off"}"
+        val activeBorder = UiStyle.blend(p.primary, p.outline, 0.35f)
+        val stroke = if (checked) activeBorder else p.outline
+        val fill = if (checked) UiStyle.blend(p.surfaceContainerHigh, p.primaryContainer, 0.28f) else p.surfaceContainerHigh
+        val ripple = (p.onSurface and 0x33FFFFFF)
+        row.background = UiStyle.rippleBg(fill, ripple, 18f, row.context, stroke)
+    }
+
+    fun setSwitchEnabled(enabled: Boolean) {
+        row.isEnabled = enabled
+        switchView.isEnabled = enabled
+        titleView.alpha = if (enabled) 1f else 0.5f
+        subView.alpha = if (enabled) 1f else 0.5f
+    }
+}
+
+class PillSwitchView(
+    context: Context,
+    private val p: M3Palette
+) : View(context) {
+    private val d = context.resources.displayMetrics.density
+    private val trackW = 50f * d
+    private val trackH = 28f * d
+    private val padOuter = 3f * d
+    private val thumbInset = 3.5f * d
+    private val thumbDiameter = trackH - 2f * thumbInset
+
+    var isChecked: Boolean = false
+        private set
+
+    private var animProgress: Float = 0f
+    private var animator: ValueAnimator? = null
+
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.2f * d
+    }
+    private val focusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * d
+    }
+    private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val thumbShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val trackRect = RectF()
+    private val focusRect = RectF()
+    private val thumbRect = RectF()
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = (trackW + 2f * padOuter).toInt()
+        val h = (trackH + 2f * padOuter).toInt()
+        setMeasuredDimension(resolveSize(w, widthMeasureSpec), resolveSize(h, heightMeasureSpec))
+    }
+
+    fun setChecked(checked: Boolean, animate: Boolean = true) {
+        if (isChecked == checked && (!animate || animator == null)) {
+            animProgress = if (checked) 1f else 0f
+            invalidate()
+            return
+        }
+        isChecked = checked
+        val target = if (checked) 1f else 0f
+        animator?.cancel()
+        if (!animate) {
+            animProgress = target
+            invalidate()
+            return
+        }
+        animator = ValueAnimator.ofFloat(animProgress, target).apply {
+            duration = 180L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { va ->
+                animProgress = va.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun dispatchSetPressed(pressed: Boolean) {
+        super.dispatchSetPressed(pressed)
+        invalidate()
+    }
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        invalidate()
+    }
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.className = Switch::class.java.name
+        info.isCheckable = true
+        info.isChecked = isChecked
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cxOffset = (width - trackW) / 2f
+        val cyOffset = (height - trackH) / 2f
+        trackRect.set(cxOffset, cyOffset, cxOffset + trackW, cyOffset + trackH)
+        val trackRadius = trackH / 2f
+
+        val offTrack = UiStyle.blend(p.surfaceContainerHigh, p.outline, 0.25f)
+        val onTrack = UiStyle.blend(p.primaryContainer, p.primary, 0.45f)
+        val activeTrack = UiStyle.blendArgb(offTrack, onTrack, animProgress)
+
+        val hoverHighlight = if (isPressed || isHovered) 0.10f else 0f
+        val trackColor = if (!isEnabled) {
+            UiStyle.blendArgb(p.surfaceContainerHigh, offTrack, 0.5f)
+        } else {
+            UiStyle.blend(activeTrack, Color.WHITE, hoverHighlight)
+        }
+
+        trackPaint.color = trackColor
+        canvas.drawRoundRect(trackRect, trackRadius, trackRadius, trackPaint)
+
+        if (!isChecked || !isEnabled) {
+            borderPaint.color = if (isEnabled) p.outline else UiStyle.blendArgb(p.outline, p.surface, 0.5f)
+            canvas.drawRoundRect(trackRect, trackRadius, trackRadius, borderPaint)
+        }
+
+        if ((isFocused || (parent as? View)?.isFocused == true) && isEnabled) {
+            focusRect.set(
+                trackRect.left - 2f * d,
+                trackRect.top - 2f * d,
+                trackRect.right + 2f * d,
+                trackRect.bottom + 2f * d
+            )
+            focusPaint.color = p.onSurface
+            canvas.drawRoundRect(focusRect, (trackRadius + 2f * d), (trackRadius + 2f * d), focusPaint)
+        }
+
+        val travel = trackW - 2f * thumbInset - thumbDiameter
+        val isRtl = layoutDirection == LAYOUT_DIRECTION_RTL
+        val directionalProgress = if (isRtl) 1f - animProgress else animProgress
+        val pressStretch = if (isPressed && isEnabled) 2f * d else 0f
+
+        val baseLeft = trackRect.left + thumbInset + travel * directionalProgress
+        val thumbLeft = if (directionalProgress > 0.5f) baseLeft - pressStretch else baseLeft
+        val thumbRight = if (directionalProgress > 0.5f) baseLeft + thumbDiameter else baseLeft + thumbDiameter + pressStretch
+        val thumbTop = trackRect.top + thumbInset
+        val thumbBottom = thumbTop + thumbDiameter
+
+        thumbShadowPaint.color = 0x28000000
+        canvas.drawRoundRect(
+            thumbLeft,
+            thumbTop + 1f * d,
+            thumbRight,
+            thumbBottom + 1f * d,
+            thumbDiameter / 2f,
+            thumbDiameter / 2f,
+            thumbShadowPaint
+        )
+
+        val offThumb = UiStyle.blend(p.onSurface, p.surfaceContainerHigh, 0.08f)
+        val onThumb = UiStyle.blend(p.onPrimaryContainer, Color.WHITE, 0.6f)
+        thumbPaint.color = if (!isEnabled) {
+            UiStyle.blend(p.onSurfaceVariant, p.surfaceContainerHigh, 0.45f)
+        } else {
+            UiStyle.blendArgb(offThumb, onThumb, animProgress)
+        }
+        thumbRect.set(thumbLeft, thumbTop, thumbRight, thumbBottom)
+        canvas.drawRoundRect(thumbRect, thumbDiameter / 2f, thumbDiameter / 2f, thumbPaint)
     }
 }

@@ -368,4 +368,15 @@
     <string name="settings_tab_guards">Guards</string>
     <string name="settings_tab_locks">Locks</string>
     <string name="settings_tab_reading">Reading</string>
+
+    <!-- Switch Labels -->
+    <string name="switch_safesearch_label">SafeSearch (Google, Bing, DuckDuckGo)</string>
+    <string name="switch_shield_label">Cover NSFW cards &amp; 18+ toggles</string>
+    <string name="switch_vpn_guard_label">Delay third-party VPN apps</string>
+    <string name="switch_proxy_guard_label">Block known web proxy sites</string>
+    <string name="switch_tamper_guard_label">Settings tamper guard</string>
+    <string name="switch_bedtime_label">Enable Bedtime strict mode</string>
+    <string name="switch_uninstall_guard_label">Uninstall guard (Device Admin)</string>
+    <string name="switch_quran_arabic_label">Arabic Quran + translation below</string>
+    <string name="switch_game_label">Quick calm games on block screen</string>
 </resources>

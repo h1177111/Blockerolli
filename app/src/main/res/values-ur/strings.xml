@@ -174,4 +174,14 @@
     <string name="settings_tab_guards">گارڈز</string>
     <string name="settings_tab_locks">لاکس</string>
     <string name="settings_tab_reading">مطالعہ</string>
+
+    <string name="switch_safesearch_label">سیف سرچ (Google, Bing, DuckDuckGo)</string>
+    <string name="switch_shield_label">حساس کارڈز اور 18+ ٹوگلز ڈھانپیں</string>
+    <string name="switch_vpn_guard_label">تھرڈ پارٹی VPN ایپس میں تاخیر</string>
+    <string name="switch_proxy_guard_label">معلوم ویب پراکسی سائٹس بلاک کریں</string>
+    <string name="switch_tamper_guard_label">سیٹنگز چھیڑ چھاڑ گارڈ</string>
+    <string name="switch_bedtime_label">سونے کے وقت کا سخت موڈ فعال کریں</string>
+    <string name="switch_uninstall_guard_label">ان انسٹال گارڈ (Device Admin)</string>
+    <string name="switch_quran_arabic_label">عربی قرآن + نیچے ترجمہ</string>
+    <string name="switch_game_label">بلاک اسکرین پر پرسکون گیمز</string>
 </resources>

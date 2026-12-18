@@ -333,4 +333,14 @@
     <string name="settings_tab_guards">الدروع</string>
     <string name="settings_tab_locks">الأقفال</string>
     <string name="settings_tab_reading">القراءة</string>
+
+    <string name="switch_safesearch_label">البحث الآمن (Google, Bing, DuckDuckGo)</string>
+    <string name="switch_shield_label">تغطية البطاقات وخيارات +18</string>
+    <string name="switch_vpn_guard_label">تأخير تطبيقات الـ VPN</string>
+    <string name="switch_proxy_guard_label">حظر مواقع البروكسي المعروفة</string>
+    <string name="switch_tamper_guard_label">حارس العبث بالإعدادات</string>
+    <string name="switch_bedtime_label">تفعيل الوضع الصارم لوقت النوم</string>
+    <string name="switch_uninstall_guard_label">حارس إزالة التثبيت (مشرف الجهاز)</string>
+    <string name="switch_quran_arabic_label">القرآن بالعربية + الترجمة أسفله</string>
+    <string name="switch_game_label">الألعاب الهادئة في شاشة الحجب</string>
 </resources>
