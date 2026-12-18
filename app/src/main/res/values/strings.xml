@@ -63,12 +63,8 @@
     <string name="allowlist_confirm_no">Keep blocked</string>
     <string name="allowlist_unlocked_in">%1$s will unlock in 5 minutes.</string>
 
-    <string name="app_rules_title">App rules</string>
-    <string name="app_rules_subtitle">Calls, contacts, and health apps always stay allowed</string>
     <string name="app_not_installed">%1$s · not installed</string>
 
-    <string name="btn_preview_block">Preview block page &amp; game</string>
-    <string name="btn_open_settings">Settings · Languages &amp; Reading</string>
 
     <string name="family_dns_title">Family DNS is already active</string>
     <string name="family_dns_private_body">This device already has Private DNS set to %1$s. Keeping the VPN off avoids routing DNS twice.</string>
@@ -100,8 +96,6 @@
     <string name="settings_done">Done</string>
     <string name="settings_safesearch_title">SafeSearch</string>
     <string name="settings_safesearch_sub">Enforce strict SafeSearch on Google, Bing, and DuckDuckGo via DNS. YouTube is left untouched.</string>
-    <string name="settings_safesearch_on">SafeSearch (Google, Bing, DuckDuckGo) · On</string>
-    <string name="settings_safesearch_off">SafeSearch (Google, Bing, DuckDuckGo) · Off</string>
     <string name="settings_safesearch_loosen_title">Turn off SafeSearch?</string>
     <string name="settings_safesearch_loosen_sub">Type this 50-character code (no paste) to turn off SafeSearch:</string>
     <string name="settings_keep_on">Keep on</string>
@@ -110,8 +104,6 @@
     <string name="settings_shield_sub">Covers sensitive posts, NSFW cards, and 18+ toggles in X, Reddit, and browsers instead of closing the whole app.</string>
     <string name="settings_accessibility_active">Accessibility service · Active</string>
     <string name="settings_accessibility_enable">Review &amp; enable Screen Shield</string>
-    <string name="settings_shield_toggle_on">Cover NSFW cards &amp; 18+ toggles · On</string>
-    <string name="settings_shield_toggle_off">Cover NSFW cards &amp; 18+ toggles · Off</string>
     <string name="settings_shield_loosen_title">Turn off Screen Shield?</string>
     <string name="settings_shield_loosen_sub">Type this 50-character code (no paste) to turn off Screen Shield:</string>
     <string name="settings_shield_note">Covers X sensitive-media toggles, warning screens, captions, and URLs. Accessibility skips password fields and reads on-screen text/labels only; it cannot inspect unlabelled images or video.</string>
@@ -140,12 +132,9 @@
     <string name="settings_languages_title">Languages</string>
     <string name="settings_languages_sub">Pick which languages appear on home and block screens</string>
     <string name="settings_languages_min">Keep at least one language selected.</string>
-    <string name="settings_selected_prefix">Selected · %1$s</string>
 
     <string name="settings_quran_title">Quran display</string>
     <string name="settings_quran_sub">By default, Quran verses show in Arabic with an English (or chosen language) translation below in smaller muted text.</string>
-    <string name="settings_quran_on">Arabic Quran + translation below · On</string>
-    <string name="settings_quran_off">Arabic Quran + translation below · Off</string>
 
     <string name="settings_reading_title">Reading sources</string>
     <string name="settings_reading_sub">Choose what appears when sites or apps are blocked</string>
@@ -153,8 +142,6 @@
 
     <string name="settings_game_title">Block screen distraction</string>
     <string name="settings_game_sub">Keep quick calm games (Memory Match &amp; Tic-Tac-Toe) available on block pages</string>
-    <string name="settings_game_on">Quick game on block screen · On</string>
-    <string name="settings_game_off">Quick game on block screen · Off</string>
 
     <string name="settings_privacy_title">On-device &amp; setup</string>
     <string name="settings_privacy_sub">All rules, allowlists, hidden words, and passages stay on your phone. Nothing is sent off-device.</string>
@@ -169,7 +156,6 @@
     <string name="setup_reading_sub">Pick one or more sources shown on block screens</string>
     <string name="setup_game_title">2. Block screen distraction</string>
     <string name="setup_game_sub">Include quick calm games on block pages to help redirect an urge</string>
-    <string name="setup_game_off_reading">Quick game on block screen · Off (Reading only)</string>
     <string name="setup_slow_unlock_title">3. Impulse delay (Slow unlock)</string>
     <string name="setup_slow_unlock_sub">Optional 24h or 48h waiting period before protection can be weakened.</string>
     <string name="setup_system_title">4. Device essentials</string>
@@ -240,8 +226,6 @@
     <string name="slow_unlock_title">Slow unlock timer</string>
     <string name="slow_unlock_sub">Add a 24h or 48h cooling-off timer before protection can be turned off or rules loosened.</string>
     <string name="slow_unlock_off">Off (50-char check only)</string>
-    <string name="slow_unlock_24h">24 hours cooldown</string>
-    <string name="slow_unlock_48h">48 hours cooldown</string>
     <string name="slow_unlock_status_off">Slow unlock is off. Weakening rules uses the 50-char check immediately.</string>
     <string name="slow_unlock_status_locked">Slow unlock active (%1$dh). Weakening rules stays locked until you start and finish the timer.</string>
     <string name="slow_unlock_status_waiting">Unlock countdown: %1$s remaining</string>
@@ -268,8 +252,6 @@
     <!-- Uninstall Guard (Device Admin) -->
     <string name="uninstall_guard_title">Uninstall guard</string>
     <string name="uninstall_guard_sub">Blocks quick one-tap uninstalls from your home screen or App Info. Deactivating inside Blockerolli requires the 50-char check.</string>
-    <string name="uninstall_guard_on">Uninstall guard (Device Admin) · Active</string>
-    <string name="uninstall_guard_off">Uninstall guard (Device Admin) · Off</string>
     <string name="uninstall_guard_limits_title">How Android limits Uninstall Guard</string>
     <string name="uninstall_guard_limits_body">Turning on Device Admin stops casual home-screen and App Info uninstalls while active, and turning it off inside Blockerolli requires the 50-char check (plus Slow Unlock if enabled).\n\nImportant Android limit: On normal non-enterprise phones, Android always lets the phone owner revoke Device Admin in Android Settings &gt; Security &gt; Device admin apps, reboot into Safe Mode, or uninstall via ADB.</string>
     <string name="uninstall_guard_continue">Continue to Device Admin</string>
@@ -291,26 +273,17 @@
     <string name="settings_bypass_title">Bypass &amp; tamper protection</string>
     <string name="settings_bypass_sub">Close common workarounds locally while keeping your Slow Unlock timer working smoothly.</string>
     <string name="settings_new_apps_label">Auto-lock newly installed apps</string>
-    <string name="settings_new_apps_delay">New apps: Delay · 15s</string>
-    <string name="settings_new_apps_block">New apps: Block</string>
-    <string name="settings_new_apps_off">New apps: Allow (Off)</string>
     <string name="settings_new_apps_loosen_title">Loosen rule for new apps?</string>
     <string name="slow_unlock_action_new_apps">loosen the default rule for newly installed apps</string>
 
-    <string name="settings_vpn_guard_on">Delay VPN apps · On</string>
-    <string name="settings_vpn_guard_off">Delay VPN apps · Off</string>
     <string name="settings_vpn_guard_loosen_title">Stop delaying VPN apps?</string>
     <string name="settings_vpn_guard_loosen_sub">Type this 50-character code (no paste) to stop automatically delaying VPN apps:</string>
     <string name="slow_unlock_action_vpn_guard">turn off VPN app delay</string>
 
-    <string name="settings_proxy_guard_on">Block web proxies · On</string>
-    <string name="settings_proxy_guard_off">Block web proxies · Off</string>
     <string name="settings_proxy_guard_loosen_title">Stop blocking web proxies?</string>
     <string name="settings_proxy_guard_loosen_sub">Type this 50-character code (no paste) to allow known web proxy sites:</string>
     <string name="slow_unlock_action_proxy_guard">turn off web proxy blocking</string>
 
-    <string name="settings_tamper_guard_on">Settings tamper guard · On</string>
-    <string name="settings_tamper_guard_off">Settings tamper guard · Off</string>
     <string name="settings_tamper_guard_loosen_title">Turn off Settings tamper guard?</string>
     <string name="settings_tamper_guard_loosen_sub">Type this 50-character code (no paste) to turn off Settings tamper protection:</string>
     <string name="slow_unlock_action_settings_guard">turn off Settings tamper guard</string>
@@ -326,8 +299,6 @@
 
     <string name="settings_bedtime_title">Bedtime hours</string>
     <string name="settings_bedtime_sub">During bedtime, delayed apps switch to strict Block and 10-minute passes stay disabled.</string>
-    <string name="settings_bedtime_on">Bedtime mode · On</string>
-    <string name="settings_bedtime_off">Bedtime mode · Off</string>
     <string name="settings_bedtime_start">Start · %1$s</string>
     <string name="settings_bedtime_end">End · %1$s</string>
     <string name="settings_bedtime_status_on">Window: %1$s – %2$s (active right now: %3$s)</string>

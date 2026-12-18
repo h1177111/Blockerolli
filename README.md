@@ -33,6 +33,14 @@ Blockerolli is a native Android content and habit-control app (`io.github.h11771
    gradle assembleRelease
    ```
    Or pass environment variables `BLOCKEROLLI_STORE_FILE`, `BLOCKEROLLI_STORE_PASSWORD`, `BLOCKEROLLI_KEY_ALIAS`, `BLOCKEROLLI_KEY_PASSWORD`.
+5. **Developer / Contributor Debug Logging**:
+   Debug builds (`app-debug.apk`, `BuildConfig.DEBUG = true`) emit structured operational diagnostics via `BlockerLog` while still strictly never logging Accessibility screen contents, passwords, or personal keywords. Watch live debug traces with:
+   ```bash
+   adb logcat -s BlockerVPN BlockerAppGuard BlockerAccessibility BlockerBoot BlockerInstall BlockerSlowUnlock AdultHostsIndex
+   ```
+   Release builds (`assembleRelease`) strip all `BlockerLog.d` debug traces.
+6. **Publishing a GitHub Release**:
+   Push a `v*` tag (e.g., `git tag v1.0.0 && git push origin v1.0.0`) or run the **Release APK** workflow manually in GitHub Actions to attach both debug and release APKs plus `SHA256SUMS.txt` using [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Current Android Limits
 - **Uninstall Guard & Settings Tamper Guard** add strong friction inside normal Android usage, but on non-root / non-Device-Owner phones the phone owner can still bypass any user-space blocker by rebooting into Android Safe Mode, uninstalling via `adb uninstall`, or flashing/factory-resetting via recovery.

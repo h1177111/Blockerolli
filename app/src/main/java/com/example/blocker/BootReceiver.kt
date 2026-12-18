@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
-import android.util.Log
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
@@ -16,21 +15,24 @@ class BootReceiver : BroadcastReceiver() {
         ) {
             return
         }
+        BlockerLog.d("BlockerBoot") { "Received action=$action protectionEnabled=${AppRules.isProtectionEnabled(context)}" }
 
         if (AppRules.isProtectionEnabled(context) && VpnService.prepare(context) == null) {
             try {
                 BlockVpnService.start(context)
+                BlockerLog.d("BlockerBoot") { "Restarted BlockVpnService" }
                 return
             } catch (e: Exception) {
-                Log.w("BlockerBoot", "Unable to restart VPN protection after boot", e)
+                BlockerLog.w("BlockerBoot", "Unable to restart VPN protection after boot", e)
             }
         }
 
         if (AppRules.hasRestrictedApps(context) && AppRules.hasUsageAccess(context)) {
             try {
                 AppBlockerEngine.syncServices(context)
+                BlockerLog.d("BlockerBoot") { "Synced AppGuardService after boot" }
             } catch (e: Exception) {
-                Log.w("BlockerBoot", "Unable to restart app guard after boot", e)
+                BlockerLog.w("BlockerBoot", "Unable to restart app guard after boot", e)
             }
         }
     }

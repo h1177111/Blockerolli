@@ -20,6 +20,7 @@ object SlowUnlockManager {
     }
 
     fun setDuration(context: Context, duration: SlowUnlockDuration) {
+        BlockerLog.d("BlockerSlowUnlock") { "Slow Unlock duration set to $duration" }
         val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putInt(KEY_DURATION_HOURS, duration.hours)
@@ -37,6 +38,7 @@ object SlowUnlockManager {
     }
 
     fun requestUnlock(context: Context, now: Long = System.currentTimeMillis()) {
+        BlockerLog.d("BlockerSlowUnlock") { "Slow Unlock timer started at $now (${getDuration(context)})" }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putLong(KEY_REQUESTED_AT, now)
@@ -44,6 +46,7 @@ object SlowUnlockManager {
     }
 
     fun cancelUnlock(context: Context) {
+        BlockerLog.d("BlockerSlowUnlock") { "Slow Unlock timer cleared" }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .remove(KEY_REQUESTED_AT)

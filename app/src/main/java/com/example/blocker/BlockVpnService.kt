@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
-import android.util.Log
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
@@ -87,6 +86,7 @@ class BlockVpnService : VpnService() {
 
         when (intent?.action) {
             ACTION_STOP -> {
+                BlockerLog.d(TAG) { "Stopping VPN protection via ACTION_STOP" }
                 AppRules.setProtectionEnabled(this, false)
                 close(removeForeground = true)
                 stopSelf()
@@ -94,13 +94,14 @@ class BlockVpnService : VpnService() {
                 return START_NOT_STICKY
             }
             ACTION_RELOAD -> {
+                BlockerLog.d(TAG) { "Reloading VPN tunnel routes and rules" }
                 close(removeForeground = false)
             }
         }
         if (tun != null) return START_STICKY
 
         val fd = establishTun() ?: run {
-            Log.w(TAG, "Builder.establish() returned null")
+            BlockerLog.w(TAG, "Builder.establish() returned null")
             close(removeForeground = true)
             stopSelf()
             return START_NOT_STICKY
@@ -109,6 +110,7 @@ class BlockVpnService : VpnService() {
         isRunning = true
         AppRules.setProtectionEnabled(this, true)
         AppBlockerEngine.syncServices(this)
+        BlockerLog.d(TAG) { "VPN tunnel established; disallowedPackages=${AppRules.disallowedPackages(this).size}" }
         Thread { run(fd) }.start()
         startAppWatcher()
         return START_STICKY
@@ -118,12 +120,12 @@ class BlockVpnService : VpnService() {
         return try {
             configureBuilder(includeIpv6 = true).establish()
         } catch (e: Exception) {
-            Log.w(TAG, "IPv6 VPN setup unavailable, falling back to IPv4 DNS", e)
+            BlockerLog.w(TAG, "IPv6 VPN setup unavailable, falling back to IPv4 DNS", e)
             null
         } ?: try {
             configureBuilder(includeIpv6 = false).establish()
         } catch (e: Exception) {
-            Log.w(TAG, "VPN establish failed", e)
+            BlockerLog.w(TAG, "VPN establish failed", e)
             null
         }
     }
@@ -224,13 +226,14 @@ class BlockVpnService : VpnService() {
         }
 
         return if (isLocalBlocked) {
-            Log.d(TAG, "Blocked DNS query locally: $host")
+            BlockerLog.d(TAG) { "Blocked DNS locally: host=$host" }
             val suppress = host == "example.com" && System.currentTimeMillis() < suppressExampleRedirectUntil
             if (!suppress) {
                 redirectBlocked(host)
             }
             query.copyOf().also { it[2] = 0x81.toByte(); it[3] = 0x83.toByte() } // "no such domain"
         } else if (safeTarget != null) {
+            BlockerLog.d(TAG) { "SafeSearch DNS rewrite: host=$host target=$safeTarget" }
             when (ProtectionPolicy.extractDnsQuestionType(query)) {
                 1 -> {
                     val ipv4 = resolveSafeSearchIpv4(safeTarget)
@@ -242,9 +245,12 @@ class BlockVpnService : VpnService() {
                 else -> forwardOrNull(query) ?: ProtectionPolicy.buildDnsServFailReply(query)
             }
         } else {
-            val forwarded = forwardOrNull(query) ?: return ProtectionPolicy.buildDnsServFailReply(query)
+            val forwarded = forwardOrNull(query) ?: run {
+                BlockerLog.d(TAG) { "All Cloudflare Family upstreams unreachable -> SERVFAIL for host=$host" }
+                return ProtectionPolicy.buildDnsServFailReply(query)
+            }
             if (!protectedOrAllowed && isZeroAddressAnswer(forwarded)) {
-                Log.d(TAG, "Blocked upstream by 1.1.1.3: $host")
+                BlockerLog.d(TAG) { "Blocked upstream by 1.1.1.3: host=$host" }
                 redirectBlocked(host)
             }
             forwarded
@@ -373,7 +379,7 @@ class BlockVpnService : VpnService() {
         try {
             startActivity(intent)
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to launch BlockActivity from background; grant overlay permission", e)
+            BlockerLog.w(TAG, "Unable to launch BlockActivity from background; grant overlay permission", e)
         }
     }
 
@@ -389,6 +395,7 @@ class BlockVpnService : VpnService() {
     }
 
     override fun onRevoke() {
+        BlockerLog.d(TAG) { "VPN revoked by system or another VPN" }
         AppRules.setProtectionEnabled(this, false)
         close(removeForeground = true)
         stopSelf()

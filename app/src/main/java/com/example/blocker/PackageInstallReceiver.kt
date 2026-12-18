@@ -11,6 +11,7 @@ class PackageInstallReceiver : BroadcastReceiver() {
         val pkg = intent.data?.schemeSpecificPart?.trim().orEmpty()
         if (pkg.isEmpty()) return
 
+        BlockerLog.d("BlockerInstall") { "New package installed: $pkg (newAppMode=${SetupPrefs.getNewAppLockMode(context)})" }
         SetupPrefs.handleNewlyInstalledPackage(context, pkg)
         AppBlockerEngine.syncServices(context)
         if (BlockVpnService.isRunning) {

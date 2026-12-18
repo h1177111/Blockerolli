@@ -2,7 +2,7 @@
 
 See `AGENTS.md` for full rules. Key context for reviewers and assistants (including claude.ai and coding agents):
 
-- **Real codebase**: Native Android Kotlin app (`app/src/main/java/com/example/blocker/`, AGP 9.5.0, Gradle 9.6.0, `compileSdk = 35`, `minSdk = 26`, `targetSdk = 33`).
+- **Real codebase**: Native Android Kotlin app (`app/src/main/java/com/example/blocker/`, applicationId `io.github.h1177111.blockerolli`, AGP 9.5.0, Gradle 9.6.0, `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35`).
 - **Ignore `web-preview/`**: `web-preview/`, `package.json`, `vite.config.ts`, `tsconfig.json`, and `metadata.json` are only a preview stub for the AI Studio container; never rewrite the Android app into React/web.
 - **Core invariants**:
   - **Rule strictness (`Block > Delay > Allow`)**: Tightening applies directly; loosening (`Block -> Delay`, `Block -> Allow`, `Delay -> Allow`) or stopping protection requires the 50-character verification dialog (`ChallengeDialog` + `NoPasteEditText`, which rejects paste/drag/multi-char insertions).
@@ -15,4 +15,4 @@ See `AGENTS.md` for full rules. Key context for reviewers and assistants (includ
 - **Commands**:
   - Run unit tests: `gradle test`
   - Build APK: `gradle assembleDebug`
-  - Install & launch on emulator/device: `adb install -r app/build/outputs/apk/debug/app-debug.apk && adb shell am start -n com.example.blocker/.MainActivity`
+  - Install & launch on emulator/device: `adb install -r app/build/outputs/apk/debug/app-debug.apk && adb shell am start -n io.github.h1177111.blockerolli/com.example.blocker.MainActivity`

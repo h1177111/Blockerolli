@@ -59,12 +59,8 @@
     <string name="allowlist_confirm_no">إبقاء الحجب</string>
     <string name="allowlist_unlocked_in">سيُفتح %1$s خلال 5 دقائق.</string>
 
-    <string name="app_rules_title">قواعد التطبيقات</string>
-    <string name="app_rules_subtitle">تبقى المكالمات وجهات الاتصال وتطبيقات الصحة مسموحة دائمًا</string>
     <string name="app_not_installed">%1$s · غير مثبّت</string>
 
-    <string name="btn_preview_block">معاينة صفحة الحجب واللعبة</string>
-    <string name="btn_open_settings">الإعدادات · اللغات والقراءة</string>
 
     <string name="family_dns_title">DNS العائلي نشط بالفعل</string>
     <string name="family_dns_private_body">يستخدم هذا الجهاز حاليًا Private DNS: %1$s. إبقاء VPN متوقفًا يتجنب تمرير DNS مرتين.</string>
@@ -94,8 +90,6 @@
     <string name="settings_done">تم</string>
     <string name="settings_safesearch_title">البحث الآمن</string>
     <string name="settings_safesearch_sub">فرض البحث الآمن الصارم على Google وBing وDuckDuckGo عبر DNS. يظل YouTube دون تعديل.</string>
-    <string name="settings_safesearch_on">البحث الآمن (Google, Bing, DuckDuckGo) · مفعّل</string>
-    <string name="settings_safesearch_off">البحث الآمن (Google, Bing, DuckDuckGo) · متوقف</string>
     <string name="settings_safesearch_loosen_title">إيقاف البحث الآمن؟</string>
     <string name="settings_safesearch_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف البحث الآمن:</string>
     <string name="settings_keep_on">إبقاء التشغيل</string>
@@ -104,8 +98,6 @@
     <string name="settings_shield_sub">يغطي المنشورات الحساسة والبطاقات غير اللائقة وخيارات +18 في X وReddit والمتصفحات دون إغلاق التطبيق.</string>
     <string name="settings_accessibility_active">خدمة إمكانية الوصول · نشطة</string>
     <string name="settings_accessibility_enable">مراجعة وتفعيل درع الشاشة</string>
-    <string name="settings_shield_toggle_on">تغطية البطاقات وخيارات +18 · مفعّل</string>
-    <string name="settings_shield_toggle_off">تغطية البطاقات وخيارات +18 · متوقف</string>
     <string name="settings_shield_loosen_title">إيقاف درع الشاشة؟</string>
     <string name="settings_shield_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف درع الشاشة:</string>
     <string name="settings_shield_note">يتخطى حقول كلمات المرور ويقرأ النصوص الظاهرة فقط؛ لا يفحص الصور أو المقاطع غير المعنونة.</string>
@@ -134,12 +126,9 @@
     <string name="settings_languages_title">اللغات</string>
     <string name="settings_languages_sub">اختر اللغات التي تظهر في الشاشة الرئيسية وشاشة الحجب</string>
     <string name="settings_languages_min">أبقِ لغة واحدة محددة على الأقل.</string>
-    <string name="settings_selected_prefix">محدد · %1$s</string>
 
     <string name="settings_quran_title">عرض القرآن</string>
     <string name="settings_quran_sub">افتراضيًا تظهر الآيات بالعربية مع ترجمة أسفلها بخط أصغر وأهدأ.</string>
-    <string name="settings_quran_on">القرآن بالعربية + الترجمة أسفله · مفعّل</string>
-    <string name="settings_quran_off">القرآن بالعربية + الترجمة أسفله · متوقف</string>
 
     <string name="settings_reading_title">مصادر القراءة</string>
     <string name="settings_reading_sub">اختر ما يظهر عند حجب المواقع أو التطبيقات</string>
@@ -147,8 +136,6 @@
 
     <string name="settings_game_title">نشاط شاشة الحجب</string>
     <string name="settings_game_sub">إبقاء الألعاب الهادئة السريعة متاحة في صفحات الحجب</string>
-    <string name="settings_game_on">الألعاب السريعة في شاشة الحجب · مفعّل</string>
-    <string name="settings_game_off">الألعاب السريعة في شاشة الحجب · متوقف</string>
 
     <string name="settings_privacy_title">الخصوصية والإعداد</string>
     <string name="settings_privacy_sub">تبقى جميع القواعد والقوائم والكلمات والمقتطفات على هاتفك ولا يُرسل شيء خارجه.</string>
@@ -162,7 +149,6 @@
     <string name="setup_reading_sub">اختر مصدرًا واحدًا أو أكثر ليظهر في شاشة الحجب</string>
     <string name="setup_game_title">2. نشاط شاشة الحجب</string>
     <string name="setup_game_sub">تضمين ألعاب هادئة سريعة في صفحات الحجب للمساعدة في تجاوز الاندفاع</string>
-    <string name="setup_game_off_reading">الألعاب السريعة في شاشة الحجب · متوقف (قراءة فقط)</string>
     <string name="setup_system_title">4. أساسيات الجهاز</string>
     <string name="setup_system_sub">اضبط Private DNS على إيقاف/تلقائي في إعدادات أندرويد وعطّل Secure DNS في Chrome</string>
     <string name="setup_overlay_allowed">التحويل الفوري · مسموح</string>
@@ -230,8 +216,6 @@
     <string name="slow_unlock_title">مؤقت الفتح البطيء</string>
     <string name="slow_unlock_sub">أضف مهلة 24 أو 48 ساعة قبل إمكانية إيقاف الحماية أو تخفيف القواعد.</string>
     <string name="slow_unlock_off">متوقف (تحقق 50 حرفًا فقط)</string>
-    <string name="slow_unlock_24h">مهلة 24 ساعة</string>
-    <string name="slow_unlock_48h">مهلة 48 ساعة</string>
     <string name="slow_unlock_status_off">الفتح البطيء متوقف. يتطلب تخفيف القواعد رمز 50 حرفًا فورًا.</string>
     <string name="slow_unlock_status_locked">الفتح البطيء نشط (%1$d ساعة). تبقى التغييرات مقفلة حتى بدء المؤقت وإنهائه.</string>
     <string name="slow_unlock_status_waiting">العد التنازلي للفتح: متبقٍ %1$s</string>
@@ -257,8 +241,6 @@
 
     <string name="uninstall_guard_title">حارس إزالة التثبيت</string>
     <string name="uninstall_guard_sub">يمنع الإزالة السريعة بضغطة واحدة من الشاشة الرئيسية أو معلومات التطبيق. إيقافه من داخل Blockerolli يتطلب رمز 50 حرفًا.</string>
-    <string name="uninstall_guard_on">حارس إزالة التثبيت (مشرف الجهاز) · نشط</string>
-    <string name="uninstall_guard_off">حارس إزالة التثبيت (مشرف الجهاز) · متوقف</string>
     <string name="uninstall_guard_limits_title">حدود أندرويد لحارس إزالة التثبيت</string>
     <string name="uninstall_guard_limits_body">تفعيل مشرف الجهاز يمنع الحذف السريع من الشاشة الرئيسية ومعلومات التطبيق، وإيقافه داخل Blockerolli يتطلب رمز 50 حرفًا (ومؤقت الفتح البطيء إن كان مفعّلاً).\n\nحد مهم في أندرويد: على الهواتف العادية غير المدارة مؤسسيًا، يتيح أندرويد لمالك الجهاز دائمًا إلغاء مشرف الجهاز من إعدادات أندرويد &gt; الأمان &gt; تطبيقات مشرف الجهاز، أو عبر الوضع الآمن، أو عبر ADB.</string>
     <string name="uninstall_guard_continue">المتابعة إلى مشرف الجهاز</string>
@@ -279,26 +261,17 @@
     <string name="settings_bypass_title">الحماية من التحايل والعبث</string>
     <string name="settings_bypass_sub">إغلاق طرق التحايل الشائعة محليًا مع إبقاء مؤقت الفتح البطيء يعمل بسلاسة.</string>
     <string name="settings_new_apps_label">قفل التطبيقات المثبتة حديثًا تلقائيًا</string>
-    <string name="settings_new_apps_delay">التطبيقات الجديدة: تأخير · 15ث</string>
-    <string name="settings_new_apps_block">التطبيقات الجديدة: حظر</string>
-    <string name="settings_new_apps_off">التطبيقات الجديدة: سماح (متوقف)</string>
     <string name="settings_new_apps_loosen_title">تخفيف قاعدة التطبيقات الجديدة؟</string>
     <string name="slow_unlock_action_new_apps">تخفيف القاعدة الافتراضية للتطبيقات الجديدة</string>
 
-    <string name="settings_vpn_guard_on">تأخير تطبيقات VPN · مفعّل</string>
-    <string name="settings_vpn_guard_off">تأخير تطبيقات VPN · متوقف</string>
     <string name="settings_vpn_guard_loosen_title">إيقاف تأخير تطبيقات VPN؟</string>
     <string name="settings_vpn_guard_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف التأخير التلقائي لتطبيقات VPN:</string>
     <string name="slow_unlock_action_vpn_guard">إيقاف تأخير تطبيقات VPN</string>
 
-    <string name="settings_proxy_guard_on">حظر بروكسيات الويب · مفعّل</string>
-    <string name="settings_proxy_guard_off">حظر بروكسيات الويب · متوقف</string>
     <string name="settings_proxy_guard_loosen_title">إيقاف حظر بروكسيات الويب؟</string>
     <string name="settings_proxy_guard_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) للسماح بمواقع البروكسي المعروفة:</string>
     <string name="slow_unlock_action_proxy_guard">إيقاف حظر بروكسيات الويب</string>
 
-    <string name="settings_tamper_guard_on">حارس العبث بالإعدادات · مفعّل</string>
-    <string name="settings_tamper_guard_off">حارس العبث بالإعدادات · متوقف</string>
     <string name="settings_tamper_guard_loosen_title">إيقاف حارس العبث بالإعدادات؟</string>
     <string name="settings_tamper_guard_loosen_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لإيقاف حماية الإعدادات:</string>
     <string name="slow_unlock_action_settings_guard">إيقاف حارس العبث بالإعدادات</string>
@@ -314,8 +287,6 @@
 
     <string name="settings_bedtime_title">ساعات وقت النوم</string>
     <string name="settings_bedtime_sub">أثناء وقت النوم، تتحول التطبيقات المؤجلة إلى حظر صارم وتتوقف تصاريح 10 دقائق.</string>
-    <string name="settings_bedtime_on">وضع وقت النوم · مفعّل</string>
-    <string name="settings_bedtime_off">وضع وقت النوم · متوقف</string>
     <string name="settings_bedtime_start">البداية · %1$s</string>
     <string name="settings_bedtime_end">النهاية · %1$s</string>
     <string name="settings_bedtime_status_on">الفترة: %1$s – %2$s (نشط الآن: %3$s)</string>

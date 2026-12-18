@@ -1,7 +1,6 @@
 package com.example.blocker
 
 import android.content.Context
-import android.util.Log
 import java.util.zip.GZIPInputStream
 
 object AdultHostsIndex {
@@ -28,19 +27,19 @@ object AdultHostsIndex {
         cached?.let { return it }
         synchronized(lock) {
             cached?.let { return it }
+            val startNs = System.nanoTime()
             val loaded = try {
                 GZIPInputStream(context.assets.open(ASSET_NAME)).use { gz ->
                     HostBlockIndex.fromStream(gz)
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Unable to load $ASSET_NAME", e)
+                BlockerLog.w(TAG, "Unable to load $ASSET_NAME", e)
                 HostBlockIndex.EMPTY
             }
             cached = loaded
+            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+            BlockerLog.d(TAG) { "Loaded ${loaded.size} adult hosts from $ASSET_NAME in ${elapsedMs}ms" }
             return loaded
         }
     }
-
-    fun isAdultHost(context: Context, host: String): Boolean =
-        ensureLoaded(context).containsHostOrParent(host)
 }

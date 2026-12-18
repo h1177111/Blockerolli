@@ -1,6 +1,6 @@
 # Note to Future Assistants / Agents (see also `CLAUDE.md`)
 
-- **Primary project**: `Blockerolli` (`com.example.blocker`) is a **native Android app written in Kotlin** (`app/src/main/java/com/example/blocker/`), built with AGP 9.5.0, Gradle 9.6.0, Java 17 bytecode, `compileSdk = 35`, `minSdk = 26`, `targetSdk = 33`.
+- **Primary project**: `Blockerolli` (`io.github.h1177111.blockerolli`, Kotlin namespace `com.example.blocker`) is a **native Android app written in Kotlin** (`app/src/main/java/com/example/blocker/`), built with AGP 9.5.0, Gradle 9.6.0, Java 17 bytecode, `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35`.
 - **Do NOT replace or delete the Kotlin/Android code**: Keep all Android source, test, and Gradle files intact.
 - **About `web-preview/` and Node files**: `web-preview/`, `package.json`, `vite.config.ts`, `tsconfig.json`, and `metadata.json` exist only to satisfy the AI Studio browser preview container on port 3000. Do not confuse them with the Android app, and do not overwrite the Kotlin codebase with a web rewrite.
 

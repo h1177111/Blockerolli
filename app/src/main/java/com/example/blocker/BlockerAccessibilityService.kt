@@ -18,6 +18,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class BlockerAccessibilityService : AccessibilityService() {
+    companion object {
+        private const val TAG = "BlockerAccessibility"
+    }
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private var wm: WindowManager? = null
     private var overlayView: View? = null
@@ -28,6 +32,7 @@ class BlockerAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         wm = getSystemService(WindowManager::class.java)
+        BlockerLog.d(TAG) { "Accessibility service connected" }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -55,6 +60,7 @@ class BlockerAccessibilityService : AccessibilityService() {
                 val now = System.currentTimeMillis()
                 if (now - lastSettingsBounceAt > 900L) {
                     lastSettingsBounceAt = now
+                    BlockerLog.d(TAG) { "Settings tamper guard bounced pkg=$pkg" }
                     performGlobalAction(GLOBAL_ACTION_BACK)
                     val intent = Intent(this, BlockActivity::class.java).apply {
                         putExtra(BlockActivity.EXTRA_HOST, getString(R.string.settings_guard_reason))
@@ -90,6 +96,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
 
         val now = System.currentTimeMillis()
+        BlockerLog.d(TAG) { "Screen Shield action=${match.decision.action} pkg=$pkg reason=${match.decision.reason}" }
         when (match.decision.action) {
             GuardActionType.COVER_SETTINGS_TOGGLE -> {
                 if (now - lastSettingsBounceAt > 1500L) {

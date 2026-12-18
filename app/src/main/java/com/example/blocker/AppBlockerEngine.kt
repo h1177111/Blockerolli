@@ -5,7 +5,6 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 
 object AppBlockerEngine {
     private const val TAG = "BlockerAppGuard"
@@ -37,19 +36,10 @@ object AppBlockerEngine {
                     context,
                     Intent(context, AppGuardService::class.java)
                 )
+                BlockerLog.d(TAG) { "Started AppGuardService (VPN inactive, restricted apps active)" }
             } catch (e: Exception) {
-                Log.w(TAG, "Unable to start AppGuardService", e)
+                BlockerLog.w(TAG, "Unable to start AppGuardService", e)
             }
-        }
-    }
-
-    fun reset() {
-        synchronized(lock) {
-            activeForegroundPackage = null
-            lastEventQueryAt = 0L
-            tempAllowActiveFor = null
-            lastHandledPackage = ""
-            lastHandledAt = 0L
         }
     }
 
@@ -138,6 +128,7 @@ object AppBlockerEngine {
         if (!shouldLaunch) return
 
         val bedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
+        BlockerLog.d(TAG) { "Enforcing mode=$mode bedtime=$bedtimeActive on package=$pkg" }
         val intent = Intent(context, BlockActivity::class.java).apply {
             putExtra(BlockActivity.EXTRA_PACKAGE, pkg)
             putExtra(BlockActivity.EXTRA_DELAY_MODE, mode == AppMode.DELAY)
@@ -151,7 +142,7 @@ object AppBlockerEngine {
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to launch BlockActivity from background; grant overlay permission", e)
+            BlockerLog.w(TAG, "Unable to launch BlockActivity from background; grant overlay permission", e)
         }
     }
 }

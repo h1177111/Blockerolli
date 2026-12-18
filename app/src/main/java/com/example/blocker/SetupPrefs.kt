@@ -177,9 +177,6 @@ object SetupPrefs {
     fun labelForTopic(topic: String): String =
         allCategories.firstOrNull { it.first == topic }?.second ?: topic
 
-    fun labelForLanguage(code: String): String =
-        allLanguages.firstOrNull { it.first == code }?.second ?: code
-
     fun isRtlLanguage(code: String): Boolean = code == "ar" || code == "ur"
 
     fun isGuardVpnAppsEnabled(context: Context): Boolean =

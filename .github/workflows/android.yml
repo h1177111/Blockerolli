@@ -37,3 +37,9 @@ jobs:
         with:
           name: blockerolli-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: blockerolli-release-apk
+          path: app/build/outputs/apk/release/*.apk
