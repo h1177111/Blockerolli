@@ -32,6 +32,7 @@ data class M3Palette(
     val onSecondaryContainer: Int,
     val tertiaryContainer: Int,
     val onTertiaryContainer: Int,
+    val error: Int = Color.parseColor("#FFB4AB"),
     val errorContainer: Int,
     val onErrorContainer: Int
 )
@@ -59,6 +60,7 @@ object UiStyle {
                 onSecondaryContainer = context.getColor(android.R.color.system_accent2_100),
                 tertiaryContainer = context.getColor(android.R.color.system_accent3_700),
                 onTertiaryContainer = context.getColor(android.R.color.system_accent3_100),
+                error = Color.parseColor("#FFB4AB"),
                 errorContainer = Color.parseColor("#6B1D1B"),
                 onErrorContainer = Color.parseColor("#FFDAD6")
             )
@@ -78,6 +80,7 @@ object UiStyle {
             onSecondaryContainer = Color.parseColor("#DAE2F9"),
             tertiaryContainer = Color.parseColor("#573E5C"),
             onTertiaryContainer = Color.parseColor("#FAD8FD"),
+            error = Color.parseColor("#FFB4AB"),
             errorContainer = Color.parseColor("#6B1D1B"),
             onErrorContainer = Color.parseColor("#FFDAD6")
         )
