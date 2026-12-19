@@ -16,7 +16,7 @@ class PackageInstallReceiver : BroadcastReceiver() {
         BlockerLog.d("BlockerInstall") { "New package installed: $pkg (newAppMode=${SetupPrefs.getNewAppLockMode(context)})" }
         SetupPrefs.handleNewlyInstalledPackage(context, pkg)
         AppBlockerEngine.syncServices(context)
-        if (BlockVpnService.isRunning) {
+        if (BlockVpnService.isRunning && AppRules.isProtectedApp(context, pkg)) {
             BlockVpnService.reload(context)
         }
     }
@@ -30,7 +30,7 @@ object PackageInstallMonitor {
         }
         return try {
             if (Build.VERSION.SDK_INT >= 33) {
-                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 @Suppress("DEPRECATION")
                 context.registerReceiver(receiver, filter)

@@ -24,8 +24,10 @@ object SetupPrefs {
     private const val KEY_BEDTIME_ENABLED = "bedtime_enabled"
     private const val KEY_BEDTIME_START = "bedtime_start_min"
     private const val KEY_BEDTIME_END = "bedtime_end_min"
+    private const val KEY_DEVICE_ADMIN_ACTIVATE_UNTIL = "device_admin_activate_until"
 
     private const val SETTINGS_PAUSE_MILLIS = 5 * 60_000L
+    private const val DEVICE_ADMIN_ACTIVATE_GRACE_MILLIS = 90_000L
     private val installLock = Any()
 
     val allCategories = listOf(
@@ -241,6 +243,25 @@ object SetupPrefs {
             .edit()
             .remove(KEY_SETTINGS_PAUSE_UNTIL)
             .apply()
+    }
+
+    fun markDeviceAdminActivationPending(
+        context: Context,
+        now: Long = System.currentTimeMillis()
+    ) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_DEVICE_ADMIN_ACTIVATE_UNTIL, now + DEVICE_ADMIN_ACTIVATE_GRACE_MILLIS)
+            .apply()
+    }
+
+    fun isDeviceAdminActivationPending(
+        context: Context,
+        now: Long = System.currentTimeMillis()
+    ): Boolean {
+        val until = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(KEY_DEVICE_ADMIN_ACTIVATE_UNTIL, 0L)
+        return until > now
     }
 
     fun getNewAppLockMode(context: Context): AppMode {

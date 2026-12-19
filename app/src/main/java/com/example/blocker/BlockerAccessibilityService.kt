@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -48,31 +49,36 @@ class BlockerAccessibilityService : AccessibilityService() {
             val slowState = SlowUnlockManager.getState(this)
             val isSlowReady = slowState.duration != SlowUnlockDuration.OFF &&
                 slowState.status == SlowUnlockStatus.READY
+            val isDeviceAdminActivating = !UninstallGuard.isActive(this) &&
+                SetupPrefs.isDeviceAdminActivationPending(this)
             val action = SettingsGuardPolicy.evaluateSettingsWindow(
                 packageName = pkg,
                 windowTexts = texts,
                 guardEnabled = SetupPrefs.isSettingsGuardEnabled(this),
                 isSlowUnlockReady = isSlowReady,
-                isMaintenancePauseActive = SetupPrefs.isSettingsMaintenancePauseActive(this)
+                isMaintenancePauseActive = SetupPrefs.isSettingsMaintenancePauseActive(this),
+                isDeviceAdminActivationPending = isDeviceAdminActivating
             )
             if (action == SettingsGuardAction.BLOCK_SETTINGS_TAMPER) {
                 removeOverlay()
                 val now = System.currentTimeMillis()
-                if (now - lastSettingsBounceAt > 900L) {
+                if (now - lastSettingsBounceAt > 1800L) {
                     lastSettingsBounceAt = now
                     BlockerLog.d(TAG) { "Settings tamper guard bounced pkg=$pkg" }
                     performGlobalAction(GLOBAL_ACTION_BACK)
-                    val intent = Intent(this, BlockActivity::class.java).apply {
-                        putExtra(BlockActivity.EXTRA_HOST, getString(R.string.settings_guard_reason))
-                        addFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        )
-                    }
-                    try {
-                        startActivity(intent)
-                    } catch (_: Exception) {
+                    if (Settings.canDrawOverlays(this)) {
+                        val intent = Intent(this, BlockActivity::class.java).apply {
+                            putExtra(BlockActivity.EXTRA_HOST, getString(R.string.settings_guard_reason))
+                            addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            )
+                        }
+                        try {
+                            startActivity(intent)
+                        } catch (_: Exception) {
+                        }
                     }
                 }
                 return

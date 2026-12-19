@@ -1,10 +1,13 @@
 package com.example.blocker
 
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
+import android.provider.Settings
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
@@ -171,7 +174,7 @@ class BlockVpnService : VpnService() {
                 AppBlockerEngine.checkUsageStats(this)
             } catch (_: Exception) {
             }
-        }, 1000L, 1000L, TimeUnit.MILLISECONDS)
+        }, 1500L, 1500L, TimeUnit.MILLISECONDS)
     }
 
     private fun run(fd: ParcelFileDescriptor) {
@@ -371,8 +374,14 @@ class BlockVpnService : VpnService() {
     }
 
     private fun redirectBlocked(host: String) {
+        val pm = getSystemService(PowerManager::class.java)
+        if (pm != null && !pm.isInteractive) return
+        val km = getSystemService(KeyguardManager::class.java)
+        if (km != null && km.isKeyguardLocked) return
+        if (!Settings.canDrawOverlays(this)) return
+
         val now = System.currentTimeMillis()
-        if (host == lastRedirectHost && now - lastRedirectAt < 2500L) return
+        if (host == lastRedirectHost && now - lastRedirectAt < 3500L) return
         lastRedirectHost = host
         lastRedirectAt = now
         val intent = Intent(this, BlockActivity::class.java).apply {

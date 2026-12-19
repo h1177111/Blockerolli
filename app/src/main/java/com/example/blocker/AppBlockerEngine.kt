@@ -5,6 +5,8 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 
 object AppBlockerEngine {
     private const val TAG = "BlockerAppGuard"
@@ -15,7 +17,6 @@ object AppBlockerEngine {
     private var tempAllowActiveFor: String? = null
     private var lastHandledPackage: String = ""
     private var lastHandledAt: Long = 0L
-    private var lastInstallScanAt: Long = 0L
 
     fun isMonitoringActive(context: Context): Boolean =
         BlockVpnService.isRunning ||
@@ -44,14 +45,9 @@ object AppBlockerEngine {
     }
 
     fun checkUsageStats(context: Context) {
+        val pm = context.getSystemService(PowerManager::class.java)
+        if (pm != null && !pm.isInteractive) return
         val now = System.currentTimeMillis()
-        if (now - lastInstallScanAt >= 5000L) {
-            lastInstallScanAt = now
-            try {
-                SetupPrefs.syncNewInstalledApps(context)
-            } catch (_: Exception) {
-            }
-        }
         if (!AppRules.hasRestrictedApps(context) || !AppRules.hasUsageAccess(context)) return
         val usm = context.getSystemService(UsageStatsManager::class.java) ?: return
         val pkgToCheck: String? = synchronized(lock) {
@@ -129,6 +125,10 @@ object AppBlockerEngine {
 
         val bedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
         BlockerLog.d(TAG) { "Enforcing mode=$mode bedtime=$bedtimeActive on package=$pkg" }
+        if (!Settings.canDrawOverlays(context)) {
+            BlockerLog.w(TAG, "Overlay permission missing; skipping background BlockActivity launch")
+            return
+        }
         val intent = Intent(context, BlockActivity::class.java).apply {
             putExtra(BlockActivity.EXTRA_PACKAGE, pkg)
             putExtra(BlockActivity.EXTRA_DELAY_MODE, mode == AppMode.DELAY)

@@ -33,5 +33,4 @@ Enabling **Blocker Screen Shield** is completely optional and requires your expl
 - Scoped `<queries>` (`MAIN`/`LAUNCHER` and explicit target/VPN/browser packages): Display installed non-protected apps cleanly in the App Rules list without requesting `QUERY_ALL_PACKAGES`.
 - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_SPECIAL_USE`: Keep VPN filtering and App Guard running reliably without silent OS termination.
 - `RECEIVE_BOOT_COMPLETED`: Restart active protection after reboot.
-- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Prevent aggressive background killing of protection services.
 - `POST_NOTIFICATIONS`: Show low-priority ongoing status notification for active foreground services.

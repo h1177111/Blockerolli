@@ -26,14 +26,16 @@ object UninstallGuard {
         return dpm.isAdminActive(componentName(context))
     }
 
-    fun buildActivateIntent(context: Context): Intent =
-        Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+    fun buildActivateIntent(context: Context): Intent {
+        SetupPrefs.markDeviceAdminActivationPending(context)
+        return Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
             putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, componentName(context))
             putExtra(
                 DevicePolicyManager.EXTRA_ADD_EXPLANATION,
                 context.getString(R.string.device_admin_description)
             )
         }
+    }
 
     fun deactivate(context: Context) {
         val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager

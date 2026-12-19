@@ -330,9 +330,8 @@ object SettingsGuardPolicy {
         "io.github.h1177111.blockerolli"
     )
 
-    private val tamperTriggers: List<String> = listOf(
+    private val hardTamperTriggers: List<String> = listOf(
         "force stop",
-        "uninstall",
         "deactivate this device admin",
         "deactivate",
         "remove active admin",
@@ -346,7 +345,6 @@ object SettingsGuardPolicy {
         // Arabic
         "فرض الإيقاف",
         "إيقاف إجباري",
-        "إلغاء التثبيت",
         "إلغاء التفعيل",
         "تعطيل",
         "مسح البيانات",
@@ -354,35 +352,80 @@ object SettingsGuardPolicy {
         "قطع الاتصال",
         // Spanish
         "forzar detención",
-        "desinstalar",
         "desactivar",
         "borrar datos",
         "desconectar",
         // Russian
         "остановить",
-        "удалить",
         "отключить",
         "очистить данные",
         // Indonesian & Malay
         "paksa berhenti",
-        "copot pemasangan",
-        "nyahpasang",
         "nonaktifkan",
         "hapus data",
         "padam data",
         // Urdu
         "جبراً روکیں",
-        "ان انسٹال",
         "غیر فعال کریں",
         "ڈیٹا صاف کریں"
     )
+
+    private val uninstallTriggers: List<String> = listOf(
+        "uninstall",
+        "إلغاء التثبيت",
+        "desinstalar",
+        "удалить",
+        "copot pemasangan",
+        "nyahpasang",
+        "ان انسٹال"
+    )
+
+    private val activationAllowPhrases: List<String> = listOf(
+        "activate this device admin",
+        "activate device admin",
+        "activate admin",
+        "add device admin",
+        // Arabic
+        "تفعيل تطبيق مشرف",
+        "تفعيل مشرف الجهاز",
+        // Spanish
+        "activar esta aplicación de administración",
+        "activar administrador",
+        // Russian
+        "включить администратора",
+        // Indonesian & Malay
+        "aktifkan aplikasi admin",
+        "aktifkan admin",
+        // Urdu
+        "ڈیوائس ایڈمن ایپ کو فعال",
+        "ایڈمن کو فعال"
+    )
+
+    private val selfLabelNoise: List<String> = listOf(
+        "uninstall guard",
+        "حارس إزالة التثبيت",
+        "ان انسٹال گارڈ"
+    )
+
+    private fun matchesWholeWordOrPhrase(text: String, phrase: String): Boolean {
+        var index = text.indexOf(phrase)
+        while (index >= 0) {
+            val beforeOk = index == 0 || !text[index - 1].isLetterOrDigit()
+            val afterIdx = index + phrase.length
+            val afterOk = afterIdx >= text.length || !text[afterIdx].isLetterOrDigit()
+            if (beforeOk && afterOk) return true
+            index = text.indexOf(phrase, index + 1)
+        }
+        return false
+    }
 
     fun evaluateSettingsWindow(
         packageName: String,
         windowTexts: Collection<String>,
         guardEnabled: Boolean,
         isSlowUnlockReady: Boolean,
-        isMaintenancePauseActive: Boolean
+        isMaintenancePauseActive: Boolean,
+        isDeviceAdminActivationPending: Boolean = false
     ): SettingsGuardAction {
         if (!guardEnabled || isSlowUnlockReady || isMaintenancePauseActive) {
             return SettingsGuardAction.ALLOW
@@ -390,12 +433,33 @@ object SettingsGuardPolicy {
         val pkg = packageName.trim().lowercase()
         if (pkg !in settingsAndInstallerPackages) return SettingsGuardAction.ALLOW
 
-        val joined = windowTexts.joinToString(" \n ").lowercase()
-        if (joined.isEmpty()) return SettingsGuardAction.ALLOW
-        if (blockerIdentifiers.none { joined.contains(it) }) {
+        val rawJoined = windowTexts.joinToString(" \n ").lowercase()
+        if (rawJoined.isEmpty()) return SettingsGuardAction.ALLOW
+        if (blockerIdentifiers.none { rawJoined.contains(it) }) {
             return SettingsGuardAction.ALLOW
         }
-        return if (tamperTriggers.any { joined.contains(it) }) {
+
+        // Strip our own feature label before checking tamper triggers so self-labels never bounce.
+        var joined = rawJoined
+        for (noise in selfLabelNoise) {
+            joined = joined.replace(noise, " ")
+        }
+
+        // Hard tampering actions (Force Stop, Deactivate Admin, Clear Data, Disconnect VPN, etc.)
+        // are always blocked — even during a pending Device Admin activation window.
+        if (hardTamperTriggers.any { joined.contains(it) }) {
+            return SettingsGuardAction.BLOCK_SETTINGS_TAMPER
+        }
+
+        // Allow Android's own "Activate this device admin app" screen (including OEM prompts that
+        // also show a secondary "Uninstall app" link alongside "Activate") while activating.
+        val isActivationScreen = isDeviceAdminActivationPending ||
+            activationAllowPhrases.any { joined.contains(it) }
+        if (isActivationScreen) {
+            return SettingsGuardAction.ALLOW
+        }
+
+        return if (uninstallTriggers.any { matchesWholeWordOrPhrase(joined, it) }) {
             SettingsGuardAction.BLOCK_SETTINGS_TAMPER
         } else {
             SettingsGuardAction.ALLOW

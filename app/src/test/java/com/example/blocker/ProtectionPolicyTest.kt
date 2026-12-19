@@ -829,4 +829,72 @@ class ProtectionPolicyTest {
             )
         )
     }
+
+    @Test
+    fun deviceAdminActivationPromptIsAllowedWhileTamperingRemainsBlocked() {
+        // Android / OnePlus Device Admin activation prompt (even if it mentions Uninstall Guard or Uninstall app)
+        assertEquals(
+            SettingsGuardAction.ALLOW,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf(
+                    "Activate device admin app?",
+                    "Blockerolli Protection",
+                    "Keeps Blockerolli active on your device and prevents accidental one-tap removal.",
+                    "Activate this device admin app",
+                    "Cancel",
+                    "Uninstall app"
+                ),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+        // Pending activation flag allows localized OEM prompts without English phrase
+        assertEquals(
+            SettingsGuardAction.ALLOW,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("Blockerolli", "Activate", "Cancel", "Uninstall"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false,
+                isDeviceAdminActivationPending = true
+            )
+        )
+        // Hard tampering (Deactivate, Force stop, Clear data) STILL blocks even during pending activation
+        assertEquals(
+            SettingsGuardAction.BLOCK_SETTINGS_TAMPER,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("Blockerolli", "Deactivate this device admin app", "Cancel"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false,
+                isDeviceAdminActivationPending = true
+            )
+        )
+        assertEquals(
+            SettingsGuardAction.BLOCK_SETTINGS_TAMPER,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("App info", "Blockerolli", "Force stop", "Uninstall"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false,
+                isDeviceAdminActivationPending = true
+            )
+        )
+        // Standalone "uninstallation" text without whole-word "uninstall" action doesn't self-trigger
+        assertEquals(
+            SettingsGuardAction.ALLOW,
+            SettingsGuardPolicy.evaluateSettingsWindow(
+                packageName = "com.android.settings",
+                windowTexts = listOf("Blockerolli", "Uninstall Guard", "Prevents accidental uninstallation"),
+                guardEnabled = true,
+                isSlowUnlockReady = false,
+                isMaintenancePauseActive = false
+            )
+        )
+    }
 }

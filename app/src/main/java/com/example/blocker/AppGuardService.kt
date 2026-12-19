@@ -55,7 +55,7 @@ class AppGuardService : Service() {
                     }
                 } catch (_: Exception) {
                 }
-            }, 1000L, 1000L, TimeUnit.MILLISECONDS)
+            }, 1500L, 1500L, TimeUnit.MILLISECONDS)
         }
         return START_STICKY
     }

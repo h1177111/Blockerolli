@@ -248,7 +248,8 @@
     <string name="uninstall_guard_disable_sub">اكتب هذا الرمز المكون من 50 حرفًا (دون لصق) لتعطيل مشرف الجهاز من Blockerolli:</string>
     <string name="uninstall_guard_disabled_toast">تم إيقاف حارس إزالة التثبيت.</string>
     <string name="uninstall_guard_unavailable_toast">تعذر فتح إعدادات مشرف الجهاز.</string>
-    <string name="device_admin_description">يحمي Blockerolli من الإزالة السريعة المندفعة على جهازك.</string>
+    <string name="device_admin_label">حماية Blockerolli</string>
+    <string name="device_admin_description">يبقي Blockerolli نشطًا على جهازك ويمنع الإزالة السريعة غير المقصودة.</string>
     <string name="device_admin_disable_warning">إيقاف مشرف الجهاز يضعف التزامك في Blockerolli. إذا كان اندفاعًا مؤقتًا، اضغط إلغاء واستمر.</string>
 
     <string name="block_bedtime_app">حظر وقت النوم · %1$s</string>

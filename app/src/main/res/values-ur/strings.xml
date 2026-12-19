@@ -247,7 +247,8 @@
     <string name="uninstall_guard_disable_sub">Blockerolli سے Device Admin بند کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ کیے) لکھیں:</string>
     <string name="uninstall_guard_disabled_toast">ان انسٹال گارڈ بند کر دیا گیا۔</string>
     <string name="uninstall_guard_unavailable_toast">اینڈرائیڈ Device Admin سیٹنگز نہ کھل سکیں۔</string>
-    <string name="device_admin_description">آپ کے آلے پر جذباتی طور پر فوری ان انسٹال ہونے سے Blockerolli کی حفاظت کرتا ہے۔</string>
+    <string name="device_admin_label">Blockerolli تحفظ</string>
+    <string name="device_admin_description">آپ کے آلے پر Blockerolli کو فعال رکھتا ہے اور فوری غیر ارادی حذف ہونے سے بچاتا ہے۔</string>
     <string name="device_admin_disable_warning">Device Admin بند کرنے سے آپ کا Blockerolli عزم کمزور ہوتا ہے۔ اگر یہ وقتی جذبہ ہے تو Cancel دبائیں۔</string>
 
     <string name="block_bedtime_app">سونے کے وقت کا بلاک · %1$s</string>

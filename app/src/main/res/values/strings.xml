@@ -259,7 +259,8 @@
     <string name="uninstall_guard_disable_sub">Type this 50-character code (no paste) to deactivate Device Admin from Blockerolli:</string>
     <string name="uninstall_guard_disabled_toast">Uninstall Guard turned off.</string>
     <string name="uninstall_guard_unavailable_toast">Could not open Android Device Admin settings.</string>
-    <string name="device_admin_description">Protects Blockerolli against impulsive one-tap uninstallation on your device.</string>
+    <string name="device_admin_label">Blockerolli Protection</string>
+    <string name="device_admin_description">Keeps Blockerolli active on your device and prevents accidental one-tap removal.</string>
     <string name="device_admin_disable_warning">Turning off Device Admin weakens your Blockerolli commitment. If this is an impulse, tap Cancel and keep going.</string>
 
     <!-- Stage 4: Closing Bypasses & Bedtime -->
