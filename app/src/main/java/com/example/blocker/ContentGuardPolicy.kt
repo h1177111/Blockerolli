@@ -112,19 +112,99 @@ object ContentGuardPolicy {
         "you must be 18+"
     )
 
-    private val adultKeywords: List<String> = listOf(
-        "porn",
+    // Unambiguous adult brands/terms (always trigger outside health/protected contexts).
+    private val unambiguousAdultKeywords: List<String> = listOf(
         "pornhub",
         "xvideos",
         "xnxx",
         "xhamster",
         "redtube",
+        "youporn",
+        "spankbang",
+        "eporner",
+        "brazzers",
         "onlyfans",
         "chaturbate",
         "camgirl",
         "hentai",
         "nsfw",
-        "xxx"
+        "xxx",
+        "pornstar",
+        "porntube"
+    )
+
+    // Safe non-sexual metaphorical prefixes commonly paired with "porn" (e.g. "food porn", "earth porn").
+    // Deliberately excludes verbs/adjectives like "watch", "free", "hot", "real", "amateur", etc.
+    private val safePornCompounds: List<String> = listOf(
+        "food", "earth", "room", "city", "architecture", "design", "map", "cable",
+        "powerwashing", "power washing", "data", "book", "word", "car", "bike", "motorcycle",
+        "tech", "pc", "setup", "desk", "space", "sky", "water", "nature", "history",
+        "coffee", "tea", "dessert", "cake", "pizza", "pasta", "burger", "sushi", "bread",
+        "baking", "cheese", "chocolate", "steak", "bbq", "ramen", "noodle", "snack",
+        "taco", "donut", "pastry", "brunch", "dinner", "breakfast", "lunch", "culinary",
+        "gourmet", "recipe", "cabin", "house", "garden", "plant", "interior", "kitchen",
+        "craft", "woodworking", "tool", "knife", "pen", "stationery", "font", "typography",
+        "code", "hardware", "battlestation", "weather", "cloud", "mountain", "ocean",
+        "forest", "winter", "autumn", "sunset", "sunrise", "macro", "astro", "mineral",
+        "geology", "fossil", "wildlife", "train", "plane", "aviation", "ship", "bridge",
+        "infrastructure", "transit", "engineering", "science", "math", "chart", "graph",
+        "poverty", "inspiration", "trauma", "grief", "disaster", "ruin", "rage", "outrage",
+        "doom", "gear", "synth", "guitar", "horology", "timepiece", "sneaker", "watchmaking",
+        "travel", "landscape", "scenery", "furniture", "decor", "ceramic", "pottery",
+        "origami", "lego", "pixel", "shader", "audio", "vinyl", "camera", "lens"
+    )
+
+    private val safePornCompoundRegex: Regex by lazy {
+        val alternation = safePornCompounds.joinToString("|") { Regex.escape(it) }
+        Regex("""(?<![a-z0-9])(?:$alternation)(?:[\s\-+_]|%20)+porn(?![a-z0-9])""")
+    }
+
+    // Recovery, educational, and blocker-tool phrases mentioning "porn" in a non-explicit way.
+    private val recoveryAntiPornPhrases: List<String> = listOf(
+        "quit porn",
+        "quitting porn",
+        "stop porn",
+        "stop watching porn",
+        "stopping porn",
+        "overcome porn",
+        "overcoming porn",
+        "porn addiction",
+        "pornography addiction",
+        "porn recovery",
+        "no porn",
+        "noporn",
+        "anti-porn",
+        "antiporn",
+        "porn blocker",
+        "block porn",
+        "blocks porn",
+        "blocking porn",
+        "porn filter",
+        "porn free",
+        "porn-free",
+        "pornfree",
+        "nofap",
+        "fight the new drug",
+        "your brain on porn",
+        "effects of porn",
+        "harms of porn",
+        "dangers of porn",
+        "addicted to porn",
+        "free from porn",
+        "give up porn",
+        "giving up porn",
+        "beat porn",
+        "beating porn",
+        "break free from porn",
+        "avoid porn",
+        "avoiding porn",
+        "without porn",
+        "zero porn",
+        "hate porn",
+        "against porn",
+        "why porn is bad",
+        "porn is harmful",
+        "porn ruins"
     )
 
     private val nudityPhrases: List<String> = listOf(
@@ -196,6 +276,22 @@ object ContentGuardPolicy {
     fun isSafeHealthContext(text: String): Boolean {
         val lower = text.lowercase()
         return safeHealthContexts.any { lower.contains(it) }
+    }
+
+    fun isRecoveryOrAntiPornContext(text: String): Boolean {
+        val normalized = text.lowercase()
+            .replace("%20", " ")
+            .replace('+', ' ')
+            .replace('_', ' ')
+        return recoveryAntiPornPhrases.any { matchesWordOrHost(normalized, it) }
+    }
+
+    internal fun containsExplicitPornTerm(lowerText: String): Boolean {
+        if (!matchesWordOrHost(lowerText, "porn")) return false
+        if (isRecoveryOrAntiPornContext(lowerText)) return false
+        val normalized = lowerText.replace("%20", " ")
+        val scrubbed = safePornCompoundRegex.replace(normalized, " ")
+        return matchesWordOrHost(scrubbed, "porn")
     }
 
     fun isPasswordInputType(inputType: Int): Boolean {
@@ -285,7 +381,9 @@ object ContentGuardPolicy {
             }
         }
 
-        if (adultKeywords.any { matchesWordOrHost(text, it) }) {
+        val hasAdultHit = unambiguousAdultKeywords.any { matchesWordOrHost(text, it) } ||
+            containsExplicitPornTerm(text)
+        if (hasAdultHit) {
             return if (pkg in browserPackages) {
                 GuardDecision(GuardActionType.REDIRECT_BLOCK, "Blocked adult content")
             } else {
@@ -318,31 +416,67 @@ object ContentGuardPolicy {
 object VisualNudityDetector {
     private const val GRID_COLS = 16
     private const val GRID_ROWS = 20
+    private const val GRID_SIZE = GRID_COLS * GRID_ROWS
+
+    // Reusable work buffers so background visual scans allocate zero heap arrays per frame.
+    class ScratchBuffer(maxPixels: Int) {
+        val lum = FloatArray(maxPixels)
+        val skinMask = ByteArray(maxPixels)
+        val cellSkin = IntArray(GRID_SIZE)
+        val cellTotal = IntArray(GRID_SIZE)
+        val cellSmooth = IntArray(GRID_SIZE)
+        val cellLumSum = DoubleArray(GRID_SIZE)
+        val cellLumSqSum = DoubleArray(GRID_SIZE)
+        val activeCells = BooleanArray(GRID_SIZE)
+        val visited = BooleanArray(GRID_SIZE)
+        val queue = IntArray(GRID_SIZE)
+
+        fun resetGrid() {
+            cellSkin.fill(0)
+            cellTotal.fill(0)
+            cellSmooth.fill(0)
+            cellLumSum.fill(0.0)
+            cellLumSqSum.fill(0.0)
+            activeCells.fill(false)
+            visited.fill(false)
+        }
+    }
 
     fun isSkinPixel(argb: Int): Boolean {
         val r = (argb ushr 16) and 0xFF
         val g = (argb ushr 8) and 0xFF
         val b = argb and 0xFF
+        if (!(r > g && r > b)) return false
+
+        val minGb = if (g < b) g else b
+        val diffRg = r - g
+        val delta = r - minGb
+        if (delta <= 0) return false
+
+        // HSV hue & saturation check: human skin spans warm red-peach (hue <= 34 deg or >= 348 deg);
+        // golden/yellow food (pizza, fries, pasta, cheese) sits > 35 deg and is filtered out cleanly.
+        val sat = delta.toFloat() / r.toFloat()
+        if (sat < 0.13f || sat > 0.68f) return false
+        var hue = 60f * ((g - b).toFloat() / delta.toFloat())
+        if (hue < 0f) hue += 360f
+        if (hue > 34f && hue < 348f) return false
+
         val y = 0.299f * r + 0.587f * g + 0.114f * b
         val cb = 128f - 0.168736f * r - 0.331264f * g + 0.5f * b
         val cr = 128f + 0.5f * r - 0.418688f * g - 0.081312f * b
 
-        val minGb = if (g < b) g else b
-        val diffRg = kotlin.math.abs(r - g)
-
         // Light-to-tan skin tones
-        val lightMedium = r > 80 && g > 40 && b > 20 &&
-            r > g && r > b &&
-            (r - minGb) > 15 && diffRg > 10 &&
-            cb in 77f..127f && cr in 133f..173f &&
-            y in 45f..242f
+        val lightMedium = r > 85 && g > 42 && b > 22 &&
+            delta > 15 && diffRg >= 10 &&
+            cb in 78f..126f && cr in 135f..172f &&
+            y in 48f..240f
         if (lightMedium) return true
 
         // Deeper brown / dark skin tones
-        return r in 45..135 && g in 26..95 && b in 15..75 &&
-            r > g && g > b &&
-            (r - b) in 12..65 && (r - g) in 6..40 &&
-            cb in 82f..126f && cr in 132f..168f &&
+        return r in 46..135 && g in 26..95 && b in 16..74 &&
+            g > b &&
+            (r - b) in 12..65 && diffRg in 6..40 &&
+            cb in 84f..124f && cr in 133f..165f &&
             y in 30f..110f
     }
 
@@ -350,9 +484,12 @@ object VisualNudityDetector {
         pixels: IntArray,
         width: Int,
         height: Int,
-        sensitivity: VisualNuditySensitivity = VisualNuditySensitivity.MEDIUM
+        sensitivity: VisualNuditySensitivity = VisualNuditySensitivity.MEDIUM,
+        excludedFaceBoxes: List<NormalizedRect> = emptyList(),
+        scratch: ScratchBuffer? = null
     ): VisualNudityResult {
-        if (width < 8 || height < 8 || pixels.size < width * height) {
+        val totalSize = width * height
+        if (width < 8 || height < 8 || pixels.size < totalSize) {
             return VisualNudityResult(false, 0f, 0f, null)
         }
 
@@ -368,49 +505,100 @@ object VisualNudityDetector {
             return VisualNudityResult(false, 0f, 0f, null)
         }
 
-        val cellSkin = IntArray(GRID_COLS * GRID_ROWS)
-        val cellTotal = IntArray(GRID_COLS * GRID_ROWS)
-        val cellLumSum = DoubleArray(GRID_COLS * GRID_ROWS)
-        val cellLumSqSum = DoubleArray(GRID_COLS * GRID_ROWS)
+        val buf = if (scratch != null && scratch.lum.size >= totalSize) {
+            scratch.also { it.resetGrid() }
+        } else {
+            ScratchBuffer(totalSize)
+        }
+
+        val faceCount = excludedFaceBoxes.size
+        val faceX0 = if (faceCount > 0) IntArray(faceCount) { (excludedFaceBoxes[it].left * width).toInt() } else null
+        val faceY0 = if (faceCount > 0) IntArray(faceCount) { (excludedFaceBoxes[it].top * height).toInt() } else null
+        val faceX1 = if (faceCount > 0) IntArray(faceCount) { (excludedFaceBoxes[it].right * width).toInt() } else null
+        val faceY1 = if (faceCount > 0) IntArray(faceCount) { (excludedFaceBoxes[it].bottom * height).toInt() } else null
+
+        val lumArr = buf.lum
+        val skinMask = buf.skinMask
+
+        // Pass 1: compute luminance & classify skin pixels (0 = non-skin, 1 = non-face skin, 2 = face/neck skin)
+        for (y in startY until endY) {
+            val rowOffset = y * width
+            for (x in startX until endX) {
+                val pIdx = rowOffset + x
+                val px = pixels[pIdx]
+                val r = (px ushr 16) and 0xFF
+                val g = (px ushr 8) and 0xFF
+                val b = px and 0xFF
+                lumArr[pIdx] = 0.299f * r + 0.587f * g + 0.114f * b
+                if (isSkinPixel(px)) {
+                    var inFace = false
+                    if (faceCount > 0 && faceX0 != null && faceY0 != null && faceX1 != null && faceY1 != null) {
+                        for (f in 0 until faceCount) {
+                            if (x in faceX0[f]..faceX1[f] && y in faceY0[f]..faceY1[f]) {
+                                inFace = true
+                                break
+                            }
+                        }
+                    }
+                    skinMask[pIdx] = if (inFace) 2 else 1
+                } else {
+                    skinMask[pIdx] = 0
+                }
+            }
+        }
+
+        val cellSkin = buf.cellSkin
+        val cellTotal = buf.cellTotal
+        val cellSmooth = buf.cellSmooth
+        val cellLumSum = buf.cellLumSum
+        val cellLumSqSum = buf.cellLumSqSum
 
         var totalPixels = 0
-        var totalSkin = 0
+        var nonFaceSkin = 0
+        var faceSkin = 0
 
+        // Pass 2: aggregate cell statistics + local smoothness (rejects textured food, wood grain, brick, text)
         for (y in startY until endY) {
             val gy = (((y - startY) * GRID_ROWS) / cropH).coerceIn(0, GRID_ROWS - 1)
             val rowOffset = y * width
             for (x in startX until endX) {
                 val gx = (((x - startX) * GRID_COLS) / cropW).coerceIn(0, GRID_COLS - 1)
                 val idx = gy * GRID_COLS + gx
-                val px = pixels[rowOffset + x]
                 cellTotal[idx]++
                 totalPixels++
-                if (isSkinPixel(px)) {
+                val pIdx = rowOffset + x
+                val maskVal = skinMask[pIdx].toInt()
+                if (maskVal == 2) {
+                    faceSkin++
+                } else if (maskVal == 1) {
                     cellSkin[idx]++
-                    totalSkin++
-                    val r = (px ushr 16) and 0xFF
-                    val g = (px ushr 8) and 0xFF
-                    val b = px and 0xFF
-                    val lum = 0.299 * r + 0.587 * g + 0.114 * b
-                    cellLumSum[idx] += lum
-                    cellLumSqSum[idx] += lum * lum
+                    nonFaceSkin++
+                    val lum = lumArr[pIdx]
+                    cellLumSum[idx] += lum.toDouble()
+                    cellLumSqSum[idx] += lum.toDouble() * lum.toDouble()
+                    var grad = 0f
+                    if (x + 1 < endX) grad += kotlin.math.abs(lum - lumArr[pIdx + 1])
+                    if (y + 1 < endY) grad += kotlin.math.abs(lum - lumArr[pIdx + width])
+                    if (grad <= 28f) {
+                        cellSmooth[idx]++
+                    }
                 }
             }
         }
 
         if (totalPixels == 0) return VisualNudityResult(false, 0f, 0f, null)
-        val overallSkinRatio = totalSkin.toFloat() / totalPixels.toFloat()
+        val overallSkinRatio = nonFaceSkin.toFloat() / totalPixels.toFloat()
 
-        val activeCells = BooleanArray(GRID_COLS * GRID_ROWS)
-        for (i in activeCells.indices) {
+        val activeCells = buf.activeCells
+        for (i in 0 until GRID_SIZE) {
             val tot = cellTotal[i]
-            if (tot > 0 && cellSkin[i].toFloat() / tot.toFloat() >= 0.42f) {
+            if (tot > 0 && cellSkin[i].toFloat() / tot.toFloat() >= 0.45f) {
                 activeCells[i] = true
             }
         }
 
-        val visited = BooleanArray(GRID_COLS * GRID_ROWS)
-        val queue = IntArray(GRID_COLS * GRID_ROWS)
+        val visited = buf.visited
+        val queue = buf.queue
         var bestCellCount = 0
         var bestMinX = GRID_COLS
         var bestMaxX = -1
@@ -419,8 +607,9 @@ object VisualNudityDetector {
         var bestLumSum = 0.0
         var bestLumSqSum = 0.0
         var bestSkinPixels = 0
+        var bestSmoothPixels = 0
 
-        for (i in activeCells.indices) {
+        for (i in 0 until GRID_SIZE) {
             if (!activeCells[i] || visited[i]) continue
             var head = 0
             var tail = 0
@@ -435,6 +624,7 @@ object VisualNudityDetector {
             var lumSum = 0.0
             var lumSqSum = 0.0
             var skinPx = 0
+            var smoothPx = 0
 
             while (head < tail) {
                 val cur = queue[head++]
@@ -448,6 +638,7 @@ object VisualNudityDetector {
                 lumSum += cellLumSum[cur]
                 lumSqSum += cellLumSqSum[cur]
                 skinPx += cellSkin[cur]
+                smoothPx += cellSmooth[cur]
 
                 if (cx > 0) {
                     val n = cur - 1
@@ -476,27 +667,134 @@ object VisualNudityDetector {
                 bestLumSum = lumSum
                 bestLumSqSum = lumSqSum
                 bestSkinPixels = skinPx
+                bestSmoothPixels = smoothPx
             }
         }
 
-        val totalCells = (GRID_COLS * GRID_ROWS).toFloat()
-        val clusterRatio = bestCellCount.toFloat() / totalCells
-        if (bestCellCount == 0 || bestSkinPixels < 8) {
+        val clusterRatio = bestCellCount.toFloat() / GRID_SIZE.toFloat()
+        if (bestCellCount == 0 || bestSkinPixels < 16) {
             return VisualNudityResult(false, overallSkinRatio, clusterRatio, null)
         }
 
-        // Reject solid flat UI backgrounds (e.g. beige/peach themes with zero natural photographic shading)
+        // 1. Reject flat solid UI backgrounds (e.g. beige/peach themes with zero natural photographic shading)
         val meanLum = bestLumSum / bestSkinPixels.toDouble()
         val variance = ((bestLumSqSum / bestSkinPixels.toDouble()) - (meanLum * meanLum)).coerceAtLeast(0.0)
         val stdDev = kotlin.math.sqrt(variance)
-        if (stdDev < 4.2) {
+        if (stdDev < 4.5) {
             return VisualNudityResult(false, overallSkinRatio, clusterRatio, null)
         }
 
-        val (minCluster, minOverall) = when (sensitivity) {
-            VisualNuditySensitivity.HIGH -> 0.16f to 0.18f
-            VisualNuditySensitivity.MEDIUM -> 0.24f to 0.25f
-            VisualNuditySensitivity.LOW -> 0.34f to 0.34f
+        // 2. Reject rough/busy textures (food toppings, bread crust, wood grain, brick, text overlays)
+        val smoothRatio = bestSmoothPixels.toFloat() / bestSkinPixels.toFloat()
+        if (smoothRatio < 0.72f) {
+            return VisualNudityResult(false, overallSkinRatio, clusterRatio, null)
+        }
+
+        // 3. Intrinsic close-up face / portrait veto (fallback when Android FaceDetector misses tilted/glasses faces)
+        val bx0 = (startX + ((bestMinX.toFloat() / GRID_COLS) * cropW).toInt()).coerceIn(startX, endX - 1)
+        val bx1 = (startX + (((bestMaxX + 1).toFloat() / GRID_COLS) * cropW).toInt()).coerceIn(bx0 + 1, endX)
+        val by0 = (startY + ((bestMinY.toFloat() / GRID_ROWS) * cropH).toInt()).coerceIn(startY, endY - 1)
+        val by1 = (startY + (((bestMaxY + 1).toFloat() / GRID_ROWS) * cropH).toInt()).coerceIn(by0 + 1, endY)
+        val bw = (bx1 - bx0).coerceAtLeast(1)
+        val bh = (by1 - by0).coerceAtLeast(1)
+
+        val darkFeatureThresh = (meanLum * 0.72).toFloat()
+        val brightFeatureThresh = (meanLum * 1.22).toFloat()
+
+        val inX0 = (bx0 + (bw * 0.16f).toInt()).coerceIn(bx0, bx1 - 1)
+        val inX1 = (bx1 - (bw * 0.16f).toInt()).coerceIn(inX0 + 1, bx1)
+        val inY0 = (by0 + (bh * 0.16f).toInt()).coerceIn(by0, by1 - 1)
+        val inY1 = (by1 - (bh * 0.16f).toInt()).coerceIn(inY0 + 1, by1)
+        var innerTotal = 0
+        var innerFeatureNonSkin = 0
+        for (y in inY0 until inY1) {
+            val row = y * width
+            for (x in inX0 until inX1) {
+                innerTotal++
+                val pIdx = row + x
+                if (skinMask[pIdx].toInt() == 0) {
+                    val l = lumArr[pIdx]
+                    if (l < darkFeatureThresh || l > brightFeatureThresh) {
+                        innerFeatureNonSkin++
+                    }
+                }
+            }
+        }
+        val interiorFeatureRatio = innerFeatureNonSkin.toFloat() / innerTotal.coerceAtLeast(1).toFloat()
+
+        // Symmetric left/right eye-band check (upper-mid 22%..56% of skin cluster)
+        val eyeY0 = (by0 + (bh * 0.22f).toInt()).coerceIn(by0, by1 - 1)
+        val eyeY1 = (by0 + (bh * 0.56f).toInt()).coerceIn(eyeY0 + 1, by1)
+        val leftX0 = (bx0 + (bw * 0.15f).toInt()).coerceIn(bx0, bx1 - 1)
+        val leftX1 = (bx0 + (bw * 0.48f).toInt()).coerceIn(leftX0 + 1, bx1)
+        val rightX0 = (bx0 + (bw * 0.52f).toInt()).coerceIn(bx0, bx1 - 1)
+        val rightX1 = (bx0 + (bw * 0.85f).toInt()).coerceIn(rightX0 + 1, bx1)
+        var leftFeat = 0
+        var leftTot = 0
+        var rightFeat = 0
+        var rightTot = 0
+        for (y in eyeY0 until eyeY1) {
+            val row = y * width
+            for (x in leftX0 until leftX1) {
+                leftTot++
+                val pIdx = row + x
+                if (skinMask[pIdx].toInt() == 0 && (lumArr[pIdx] < darkFeatureThresh || lumArr[pIdx] > brightFeatureThresh)) {
+                    leftFeat++
+                }
+            }
+            for (x in rightX0 until rightX1) {
+                rightTot++
+                val pIdx = row + x
+                if (skinMask[pIdx].toInt() == 0 && (lumArr[pIdx] < darkFeatureThresh || lumArr[pIdx] > brightFeatureThresh)) {
+                    rightFeat++
+                }
+            }
+        }
+        val leftEyeRatio = leftFeat.toFloat() / leftTot.coerceAtLeast(1).toFloat()
+        val rightEyeRatio = rightFeat.toFloat() / rightTot.coerceAtLeast(1).toFloat()
+        val hasEyePair = leftEyeRatio >= 0.045f && rightEyeRatio >= 0.045f
+
+        // Mouth-band check (lower-mid 60%..84% of skin cluster, center 28%..72%)
+        val mouthY0 = (by0 + (bh * 0.60f).toInt()).coerceIn(by0, by1 - 1)
+        val mouthY1 = (by0 + (bh * 0.84f).toInt()).coerceIn(mouthY0 + 1, by1)
+        val mouthX0 = (bx0 + (bw * 0.28f).toInt()).coerceIn(bx0, bx1 - 1)
+        val mouthX1 = (bx0 + (bw * 0.72f).toInt()).coerceIn(mouthX0 + 1, bx1)
+        val mouthThresh = (meanLum * 0.78).toFloat()
+        var mouthFeat = 0
+        var mouthTot = 0
+        for (y in mouthY0 until mouthY1) {
+            val row = y * width
+            for (x in mouthX0 until mouthX1) {
+                mouthTot++
+                val pIdx = row + x
+                if (skinMask[pIdx].toInt() == 0 && (lumArr[pIdx] < mouthThresh || lumArr[pIdx] > brightFeatureThresh)) {
+                    mouthFeat++
+                }
+            }
+        }
+        val mouthRatio = mouthFeat.toFloat() / mouthTot.coerceAtLeast(1).toFloat()
+
+        // Veto close-up faces / portraits / text-covered cards
+        if (hasEyePair && (mouthRatio >= 0.03f || interiorFeatureRatio >= 0.055f)) {
+            return VisualNudityResult(false, overallSkinRatio, clusterRatio, null)
+        }
+        if (interiorFeatureRatio >= 0.11f) {
+            return VisualNudityResult(false, overallSkinRatio, clusterRatio, null)
+        }
+
+        // 4. Face dominance calibration: when FaceDetector found faces accounting for >= 40% of all skin,
+        // require a substantially larger non-face body expanse so portraits & selfies with bare arms stay allowed.
+        val totalAllSkin = faceSkin + nonFaceSkin
+        val faceDominance = if (totalAllSkin > 0) faceSkin.toFloat() / totalAllSkin.toFloat() else 0f
+
+        var (minCluster, minOverall) = when (sensitivity) {
+            VisualNuditySensitivity.HIGH -> 0.20f to 0.22f
+            VisualNuditySensitivity.MEDIUM -> 0.28f to 0.28f
+            VisualNuditySensitivity.LOW -> 0.38f to 0.36f
+        }
+        if (faceDominance >= 0.40f) {
+            minCluster += 0.08f
+            minOverall += 0.06f
         }
 
         val normLeft = ((startX + (bestMinX.toFloat() / GRID_COLS) * cropW) / width - 0.04f).coerceIn(0f, 1f)
@@ -508,8 +806,8 @@ object VisualNudityDetector {
         val boxH = normBottom - normTop
         val detected = clusterRatio >= minCluster &&
             overallSkinRatio >= minOverall &&
-            boxW >= 0.22f &&
-            boxH >= 0.18f
+            boxW >= 0.26f &&
+            boxH >= 0.22f
 
         return VisualNudityResult(
             detected = detected,

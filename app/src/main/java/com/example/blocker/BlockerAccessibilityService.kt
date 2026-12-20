@@ -9,9 +9,11 @@ import android.graphics.Bitmap
 import android.graphics.HardwareRenderer
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RenderNode
 import android.graphics.Typeface
+import android.media.FaceDetector
 import android.media.ImageReader
 import android.os.Build
 import android.os.Handler
@@ -33,8 +35,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class BlockerAccessibilityService : AccessibilityService() {
     companion object {
         private const val TAG = "BlockerAccessibility"
-        private const val VISUAL_SCAN_WIDTH = 64
-        private const val VISUAL_SCAN_HEIGHT = 96
+        private const val VISUAL_SCAN_WIDTH = 128
+        private const val VISUAL_SCAN_HEIGHT = 256
+        private const val VISUAL_MAX_FACES = 4
         private const val VISUAL_SCAN_INTERVAL_MS = 2500L
         private const val VISUAL_DISMISS_COOLDOWN_MS = 6000L
 
@@ -88,11 +91,17 @@ class BlockerAccessibilityService : AccessibilityService() {
 
     // Accessed strictly on visualExecutor (single thread) so zero per-scan allocations occur.
     private val visualPixelBuffer = IntArray(VISUAL_SCAN_WIDTH * VISUAL_SCAN_HEIGHT)
+    private val visualScratch = VisualNudityDetector.ScratchBuffer(VISUAL_SCAN_WIDTH * VISUAL_SCAN_HEIGHT)
+    private val visualFaceResults = arrayOfNulls<FaceDetector.Face>(VISUAL_MAX_FACES)
+    private val visualFaceMidPoint = PointF()
+    private val visualFaceBoxes = ArrayList<NormalizedRect>(VISUAL_MAX_FACES)
     private val visualDstRect = Rect(0, 0, VISUAL_SCAN_WIDTH, VISUAL_SCAN_HEIGHT)
     private val visualScalePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private var visualImageReader: ImageReader? = null
     private var visualHardwareRenderer: Any? = null
     private var visualRenderNode: Any? = null
+    private var visualFaceBitmap: Bitmap? = null
+    private var visualFaceDetector: FaceDetector? = null
     @Volatile
     private var visualRendererAllocated: Boolean = false
 
@@ -269,11 +278,14 @@ class BlockerAccessibilityService : AccessibilityService() {
                             if (serviceDestroyed) return
                             hwBitmap = Bitmap.wrapHardwareBuffer(hwBuffer, screenshot.colorSpace)
                             if (hwBitmap != null && downscaleIntoVisualBuffer(hwBitmap)) {
+                                val faceBoxes = detectFaceExclusionBoxes()
                                 val analysis = VisualNudityDetector.analyzePixels(
                                     pixels = visualPixelBuffer,
                                     width = VISUAL_SCAN_WIDTH,
                                     height = VISUAL_SCAN_HEIGHT,
-                                    sensitivity = sensitivity
+                                    sensitivity = sensitivity,
+                                    excludedFaceBoxes = faceBoxes,
+                                    scratch = visualScratch
                                 )
                                 val normBounds = analysis.bounds
                                 if (analysis.detected && normBounds != null &&
@@ -322,8 +334,65 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
     }
 
+    // Runs strictly on visualExecutor. Uses Android's built-in offline FaceDetector on a tiny
+    // reusable 128x256 RGB_565 bitmap (~64 KB) so human faces/selfies/portraits are masked out.
+    private fun detectFaceExclusionBoxes(): List<NormalizedRect> {
+        visualFaceBoxes.clear()
+        return try {
+            val faceBmp = visualFaceBitmap ?: Bitmap.createBitmap(
+                VISUAL_SCAN_WIDTH,
+                VISUAL_SCAN_HEIGHT,
+                Bitmap.Config.RGB_565
+            ).also {
+                visualFaceBitmap = it
+                visualRendererAllocated = true
+            }
+            val detector = visualFaceDetector ?: FaceDetector(
+                VISUAL_SCAN_WIDTH,
+                VISUAL_SCAN_HEIGHT,
+                VISUAL_MAX_FACES
+            ).also {
+                visualFaceDetector = it
+                visualRendererAllocated = true
+            }
+            faceBmp.setPixels(
+                visualPixelBuffer,
+                0,
+                VISUAL_SCAN_WIDTH,
+                0,
+                0,
+                VISUAL_SCAN_WIDTH,
+                VISUAL_SCAN_HEIGHT
+            )
+            visualFaceResults.fill(null)
+            val found = detector.findFaces(faceBmp, visualFaceResults)
+            val invW = 1f / VISUAL_SCAN_WIDTH.toFloat()
+            val invH = 1f / VISUAL_SCAN_HEIGHT.toFloat()
+            for (i in 0 until found.coerceAtMost(visualFaceResults.size)) {
+                val face = visualFaceResults[i] ?: continue
+                if (face.confidence() < 0.35f) continue
+                val eyesDist = face.eyesDistance()
+                if (eyesDist <= 0f) continue
+                face.getMidPoint(visualFaceMidPoint)
+                val left = ((visualFaceMidPoint.x - eyesDist * 1.60f) * invW).coerceIn(0f, 1f)
+                val right = ((visualFaceMidPoint.x + eyesDist * 1.60f) * invW).coerceIn(0f, 1f)
+                val top = ((visualFaceMidPoint.y - eyesDist * 1.50f) * invH).coerceIn(0f, 1f)
+                val bottom = ((visualFaceMidPoint.y + eyesDist * 2.20f) * invH).coerceIn(0f, 1f)
+                if (right > left && bottom > top) {
+                    visualFaceBoxes.add(NormalizedRect(left, top, right, bottom))
+                }
+            }
+            visualFaceResults.fill(null)
+            visualFaceBoxes
+        } catch (_: Exception) {
+            visualFaceResults.fill(null)
+            visualFaceBoxes.clear()
+            visualFaceBoxes
+        }
+    }
+
     // Runs strictly on visualExecutor. Downscales the hardware bitmap on the GPU directly into a
-    // 64x96 ImageReader (~24 KB) so we never allocate a 15-18 MB full-res software bitmap.
+    // 128x256 ImageReader (~128 KB) so we never allocate a 15-18 MB full-res software bitmap.
     @TargetApi(30)
     private fun downscaleIntoVisualBuffer(hwBitmap: Bitmap): Boolean {
         if (downscaleViaGpu(hwBitmap)) return true
@@ -445,6 +514,14 @@ class BlockerAccessibilityService : AccessibilityService() {
         } catch (_: Exception) {
         }
         visualImageReader = null
+        try {
+            visualFaceBitmap?.recycle()
+        } catch (_: Exception) {
+        }
+        visualFaceBitmap = null
+        visualFaceDetector = null
+        visualFaceResults.fill(null)
+        visualFaceBoxes.clear()
     }
 
     private data class NodeMatch(

@@ -1072,4 +1072,227 @@ class ProtectionPolicyTest {
         assertTrue(bounds!!.left < bounds.right)
         assertTrue(bounds.top < bounds.bottom)
     }
+
+    @Test
+    fun contentGuardAllowsBenignPornMetaphorsAndRecoveryWhileBlockingExplicitPorn() {
+        // Benign metaphorical compounds ("food porn", "earth porn", URL-encoded searches, subreddits) stay allowed
+        val benignCases = listOf(
+            "com.android.chrome" to "Best food porn recipes for dinner",
+            "com.android.chrome" to "https://www.google.com/search?q=food+porn+recipes",
+            "com.android.chrome" to "https://www.google.com/search?q=earth%20porn%20wallpapers",
+            "com.android.chrome" to "https://www.google.com/search?q=power%20washing%20porn",
+            "com.reddit.frontpage" to "r/FoodPorn · Homemade tonkotsu ramen",
+            "com.twitter.android" to "Pure architecture porn and coffee porn today",
+            // Recovery, anti-porn, and blocker queries stay allowed
+            "com.android.chrome" to "How to quit porn addiction step by step",
+            "com.android.chrome" to "https://www.google.com/search?q=best+porn+blocker+android",
+            "com.reddit.frontpage" to "30 days porn-free recovery milestone"
+        )
+        for ((pkg, text) in benignCases) {
+            assertEquals(
+                "Expected NONE for benign text: $text",
+                GuardActionType.NONE,
+                ContentGuardPolicy.evaluateNodeText(pkg, text, emptySet()).action
+            )
+        }
+
+        // Explicit porn URLs, searches, boundary traps, and explicit brands remain blocked
+        val explicitBrowserCases = listOf(
+            "https://example.com/porn",
+            "watch porn online free",
+            "free porn videos",
+            "nonstop porn stream",
+            "casino porn videos",
+            "food porn on pornhub.com",
+            "https://example.com/porn?q=food+porn"
+        )
+        for (text in explicitBrowserCases) {
+            assertEquals(
+                "Expected REDIRECT_BLOCK for explicit browser text: $text",
+                GuardActionType.REDIRECT_BLOCK,
+                ContentGuardPolicy.evaluateNodeText("com.android.chrome", text, emptySet()).action
+            )
+        }
+
+        assertEquals(
+            GuardActionType.COVER_NODE,
+            ContentGuardPolicy.evaluateNodeText("com.twitter.android", "free porn link in bio", emptySet()).action
+        )
+    }
+
+    @Test
+    fun visualNudityDetectorIgnoresFacesPortraitsAndFoodWhileDetectingExposedBody() {
+        val w = 128
+        val h = 256
+        val scratch = VisualNudityDetector.ScratchBuffer(w * h)
+
+        fun argb(r: Int, g: Int, b: Int): Int =
+            (0xFF shl 24) or ((r.coerceIn(0, 255)) shl 16) or ((g.coerceIn(0, 255)) shl 8) or (b.coerceIn(0, 255))
+
+        fun fillEllipse(
+            buf: IntArray,
+            cx: Double,
+            cy: Double,
+            rx: Double,
+            ry: Double,
+            colorFn: (Double, Double) -> Int
+        ) {
+            val y0 = (cy - ry).toInt().coerceAtLeast(0)
+            val y1 = (cy + ry).toInt().coerceAtMost(h - 1)
+            val x0 = (cx - rx).toInt().coerceAtLeast(0)
+            val x1 = (cx + rx).toInt().coerceAtMost(w - 1)
+            for (y in y0..y1) {
+                val dy = (y - cy) / ry
+                for (x in x0..x1) {
+                    val dx = (x - cx) / rx
+                    if (dx * dx + dy * dy <= 1.0) {
+                        buf[y * w + x] = colorFn(dx, dy)
+                    }
+                }
+            }
+        }
+
+        fun makeCloseUpFace(baseR: Int, baseG: Int, baseB: Int): IntArray {
+            val img = IntArray(w * h) { argb(30, 34, 42) }
+            // Head hair behind forehead
+            fillEllipse(img, 64.0, 108.0, 46.0, 62.0) { _, _ -> argb(26, 20, 18) }
+            // Face oval with natural lighting gradient
+            fillEllipse(img, 64.0, 128.0, 42.0, 60.0) { dx, dy ->
+                val f = (1.0 - 0.28 * (dx * dx + dy * dy)).coerceIn(0.68, 1.0)
+                argb((baseR * f).toInt(), (baseG * f).toInt(), (baseB * f).toInt())
+            }
+            // Eyebrows
+            fillEllipse(img, 46.0, 106.0, 11.0, 3.0) { _, _ -> argb(34, 24, 20) }
+            fillEllipse(img, 82.0, 106.0, 11.0, 3.0) { _, _ -> argb(34, 24, 20) }
+            // Left & right eyes (white sclera + dark iris)
+            fillEllipse(img, 46.0, 118.0, 9.5, 5.5) { _, _ -> argb(235, 232, 228) }
+            fillEllipse(img, 46.0, 118.0, 4.5, 4.5) { _, _ -> argb(28, 22, 18) }
+            fillEllipse(img, 82.0, 118.0, 9.5, 5.5) { _, _ -> argb(235, 232, 228) }
+            fillEllipse(img, 82.0, 118.0, 4.5, 4.5) { _, _ -> argb(28, 22, 18) }
+            // Mouth
+            fillEllipse(img, 64.0, 158.0, 15.0, 4.5) { _, _ -> argb(115, 52, 54) }
+            return img
+        }
+
+        // 1. Close-up human face WITH FaceDetector exclusion box -> NOT detected even on HIGH
+        val lightFace = makeCloseUpFace(220, 170, 138)
+        val faceBox = listOf(NormalizedRect(0.14f, 0.22f, 0.86f, 0.78f))
+        assertFalse(
+            VisualNudityDetector.analyzePixels(
+                lightFace, w, h, VisualNuditySensitivity.HIGH, excludedFaceBoxes = faceBox, scratch = scratch
+            ).detected
+        )
+
+        // 2. Close-up human face WITHOUT FaceDetector box (intrinsic eye/mouth fallback) -> NOT detected
+        assertFalse(
+            VisualNudityDetector.analyzePixels(
+                lightFace, w, h, VisualNuditySensitivity.HIGH, excludedFaceBoxes = emptyList(), scratch = scratch
+            ).detected
+        )
+        val darkFace = makeCloseUpFace(116, 78, 56)
+        assertFalse(
+            VisualNudityDetector.analyzePixels(
+                darkFace, w, h, VisualNuditySensitivity.HIGH, excludedFaceBoxes = emptyList(), scratch = scratch
+            ).detected
+        )
+
+        // 3. Talking-head portrait with clothes and hands -> NOT detected
+        val talkingHead = IntArray(w * h) { argb(38, 46, 62) }
+        fillEllipse(talkingHead, 64.0, 96.0, 24.0, 32.0) { dx, dy ->
+            val f = (1.0 - 0.25 * (dx * dx + dy * dy)).coerceIn(0.7, 1.0)
+            argb((215 * f).toInt(), (166 * f).toInt(), (134 * f).toInt())
+        }
+        // Shirt/jacket across torso
+        for (y in 132 until 220) {
+            for (x in 22 until 106) {
+                talkingHead[y * w + x] = argb(42, 68, 108)
+            }
+        }
+        // Two gesturing hands
+        fillEllipse(talkingHead, 36.0, 178.0, 10.0, 12.0) { _, _ -> argb(206, 158, 126) }
+        fillEllipse(talkingHead, 92.0, 182.0, 10.0, 12.0) { _, _ -> argb(206, 158, 126) }
+        val headBox = listOf(NormalizedRect(0.28f, 0.22f, 0.72f, 0.56f))
+        assertFalse(
+            VisualNudityDetector.analyzePixels(
+                talkingHead, w, h, VisualNuditySensitivity.HIGH, excludedFaceBoxes = headBox, scratch = scratch
+            ).detected
+        )
+
+        // 4. Golden-orange textured pizza / food photo -> NOT detected
+        val pizzaFood = IntArray(w * h) { i ->
+            val x = i % w
+            val y = i / w
+            if ((x + y) % 5 == 0) argb(196, 48, 36) // tomato/pepperoni
+            else if ((x * 3 + y * 7) % 11 == 0) argb(62, 118, 44) // herbs
+            else argb(232 - ((x * 13 + y * 7) % 24), 184 - ((x * 7 + y * 11) % 22), 78) // melted cheese/crust
+        }
+        assertFalse(
+            VisualNudityDetector.analyzePixels(
+                pizzaFood, w, h, VisualNuditySensitivity.HIGH, scratch = scratch
+            ).detected
+        )
+
+        // 5. Rough warm wood grain texture -> NOT detected
+        val woodGrain = IntArray(w * h) { i ->
+            val x = i % w
+            val y = i / w
+            val stripe = if (((x + (y / 4)) % 3) == 0) -42 else 22
+            argb(174 + stripe, 124 + stripe, 90 + stripe)
+        }
+        assertFalse(
+            VisualNudityDetector.analyzePixels(
+                woodGrain, w, h, VisualNuditySensitivity.HIGH, scratch = scratch
+            ).detected
+        )
+
+        // 6. Large smooth shaded bare torso (light skin) -> DETECTED
+        val bareTorsoLight = IntArray(w * h) { argb(24, 26, 32) }
+        for (y in 56 until 204) {
+            for (x in 22 until 106) {
+                val dx = (x - 64).toDouble() / 42.0
+                val dy = (y - 130).toDouble() / 74.0
+                val f = (1.0 - 0.30 * (dx * dx + dy * dy)).coerceIn(0.68, 1.0)
+                bareTorsoLight[y * w + x] = argb((222 * f).toInt(), (170 * f).toInt(), (136 * f).toInt())
+            }
+        }
+        val lightRes = VisualNudityDetector.analyzePixels(
+            bareTorsoLight, w, h, VisualNuditySensitivity.MEDIUM, scratch = scratch
+        )
+        assertTrue(lightRes.detected)
+        assertNotNull(lightRes.bounds)
+
+        // 7. Large smooth shaded bare torso (dark skin) -> DETECTED
+        val bareTorsoDark = IntArray(w * h) { argb(18, 22, 28) }
+        for (y in 56 until 204) {
+            for (x in 22 until 106) {
+                val dx = (x - 64).toDouble() / 42.0
+                val dy = (y - 130).toDouble() / 74.0
+                val f = (1.0 - 0.28 * (dx * dx + dy * dy)).coerceIn(0.70, 1.0)
+                bareTorsoDark[y * w + x] = argb((118 * f).toInt(), (78 * f).toInt(), (54 * f).toInt())
+            }
+        }
+        assertTrue(
+            VisualNudityDetector.analyzePixels(
+                bareTorsoDark, w, h, VisualNuditySensitivity.MEDIUM, scratch = scratch
+            ).detected
+        )
+
+        // 8. Masked face box at top + large smooth bare torso below -> still DETECTED below face
+        val faceAndBody = IntArray(w * h) { argb(24, 26, 32) }
+        fillEllipse(faceAndBody, 64.0, 56.0, 16.0, 20.0) { _, _ -> argb(215, 166, 134) }
+        for (y in 88 until 216) {
+            for (x in 22 until 106) {
+                val dx = (x - 64).toDouble() / 42.0
+                val dy = (y - 152).toDouble() / 64.0
+                val f = (1.0 - 0.30 * (dx * dx + dy * dy)).coerceIn(0.68, 1.0)
+                faceAndBody[y * w + x] = argb((220 * f).toInt(), (168 * f).toInt(), (134 * f).toInt())
+            }
+        }
+        val topFaceBox = listOf(NormalizedRect(0.32f, 0.12f, 0.68f, 0.34f))
+        val bodyBelowFace = VisualNudityDetector.analyzePixels(
+            faceAndBody, w, h, VisualNuditySensitivity.MEDIUM, excludedFaceBoxes = topFaceBox, scratch = scratch
+        )
+        assertTrue(bodyBelowFace.detected)
+        assertNotNull(bodyBelowFace.bounds)
+    }
 }
