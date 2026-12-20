@@ -29,3 +29,4 @@
 4. Do NOT add YouTube Restricted Mode (user relies on YouTube's built-in moderation).
 5. Test only with harmless domains (e.g., `example.com`).
 6. Keep changes small, focused, and verified with `gradle test && gradle assembleDebug` when JDK/Gradle/Android SDK are available.
+7. **Always bump version & prepare a release after every app update**: After any code/feature/fix change to the Android app, always increment `versionCode` by `1` and bump `versionName` by `+0.1` (`1.4 -> 1.5 -> ... -> 1.9 -> 2.0 -> 2.1`) in `app/build.gradle.kts`, update the default tag in `.github/workflows/release.yml`, update `RELEASE_NOTES.md`, and surface the GitHub push/release action so the user can release immediately without having to ask.
