@@ -561,6 +561,12 @@ class PillSwitchView(
         }
     }
 
+    override fun onDetachedFromWindow() {
+        animator?.cancel()
+        animator = null
+        super.onDetachedFromWindow()
+    }
+
     override fun dispatchSetPressed(pressed: Boolean) {
         super.dispatchSetPressed(pressed)
         invalidate()

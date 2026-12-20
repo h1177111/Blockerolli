@@ -101,6 +101,11 @@ class SimpleGameView(context: Context) : LinearLayout(context) {
         startActiveGame()
     }
 
+    override fun onDetachedFromWindow() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDetachedFromWindow()
+    }
+
     private fun startActiveGame() {
         handler.removeCallbacksAndMessages(null)
         if (activeGame == 0) startMemoryGame() else startTicTacToe()

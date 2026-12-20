@@ -5,8 +5,23 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object Passages {
-    private val seenByBucket = HashMap<String, MutableSet<String>>()
+    private const val MAX_SEEN_BUCKETS = 8
+    private val seenByBucket = LinkedHashMap<String, MutableSet<String>>(MAX_SEEN_BUCKETS, 0.75f, true)
     private val deckLock = Any()
+    private val cacheLock = Any()
+
+    private sealed class RawPassageEntry {
+        data class Quran(
+            val arabic: String,
+            val translations: Map<String, String>,
+            val source: String
+        ) : RawPassageEntry()
+
+        data class Standard(val passage: Passage) : RawPassageEntry()
+    }
+
+    @Volatile
+    private var cachedRawEntries: List<RawPassageEntry>? = null
 
     private val fallback = Passage(
         text = "Keep thy heart with all diligence; for out of it are the issues of life.",
@@ -29,71 +44,102 @@ object Passages {
         quranArabicDefault = quranArabicDefault
     )
 
+    private fun loadRawEntries(context: Context): List<RawPassageEntry> {
+        cachedRawEntries?.let { return it }
+        synchronized(cacheLock) {
+            cachedRawEntries?.let { return it }
+            val parsed = try {
+                val raw = context.assets.open("passages.json").bufferedReader().use { it.readText() }
+                val arr = JSONArray(raw)
+                val list = ArrayList<RawPassageEntry>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val topic = obj.optString("topic", "bible").trim()
+                    val source = obj.optString("source").trim()
+                    if (source.isEmpty()) continue
+
+                    if (topic == "quran" && obj.has("arabic")) {
+                        val arabic = obj.optString("arabic").trim()
+                        val transObj = obj.optJSONObject("translations") ?: JSONObject()
+                        val transMap = LinkedHashMap<String, String>()
+                        val keys = transObj.keys()
+                        while (keys.hasNext()) {
+                            val langKey = keys.next()
+                            val value = transObj.optString(langKey).trim()
+                            if (value.isNotEmpty()) {
+                                transMap[langKey] = value
+                            }
+                        }
+                        if (arabic.isNotEmpty() || transMap.isNotEmpty()) {
+                            list.add(RawPassageEntry.Quran(arabic, transMap, source))
+                        }
+                    } else {
+                        val text = obj.optString("text").trim()
+                        val lang = obj.optString("language", "en").trim()
+                        val translation = obj.optString("translation", "").trim()
+                        val translationLang = obj.optString("translationLanguage", "en").trim()
+                        if (text.isNotEmpty()) {
+                            list.add(
+                                RawPassageEntry.Standard(
+                                    Passage(
+                                        text = text,
+                                        source = source,
+                                        language = lang,
+                                        topic = topic,
+                                        translation = translation,
+                                        translationLanguage = translationLang
+                                    )
+                                )
+                            )
+                        }
+                    }
+                }
+                list
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (parsed.isNotEmpty()) {
+                cachedRawEntries = parsed
+            }
+            return parsed
+        }
+    }
+
     fun load(context: Context): List<Passage> {
         val selectedLanguages = SetupPrefs.getSelectedLanguages(context)
         val quranArabicDefault = SetupPrefs.isQuranArabicDefault(context)
-        return try {
-            val raw = context.assets.open("passages.json").bufferedReader().use { it.readText() }
-            val arr = JSONArray(raw)
-            val list = ArrayList<Passage>(arr.length())
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val topic = obj.optString("topic", "bible").trim()
-                val source = obj.optString("source").trim()
-                if (source.isEmpty()) continue
-
-                if (topic == "quran" && obj.has("arabic")) {
-                    val arabic = obj.optString("arabic").trim()
-                    val transObj = obj.optJSONObject("translations") ?: JSONObject()
-                    val transMap = LinkedHashMap<String, String>()
-                    val keys = transObj.keys()
-                    while (keys.hasNext()) {
-                        val langKey = keys.next()
-                        val value = transObj.optString(langKey).trim()
-                        if (value.isNotEmpty()) {
-                            transMap[langKey] = value
-                        }
-                    }
-                    if (arabic.isNotEmpty() || transMap.isNotEmpty()) {
-                        list.add(
-                            resolveQuranDisplay(
-                                arabicText = arabic,
-                                translations = transMap,
-                                source = source,
-                                selectedLanguages = selectedLanguages,
-                                quranArabicDefault = quranArabicDefault
-                            )
-                        )
-                    }
-                } else {
-                    val text = obj.optString("text").trim()
-                    val lang = obj.optString("language", "en").trim()
-                    val translation = obj.optString("translation", "").trim()
-                    val translationLang = obj.optString("translationLanguage", "en").trim()
-                    if (text.isNotEmpty()) {
-                        list.add(
-                            Passage(
-                                text = text,
-                                source = source,
-                                language = lang,
-                                topic = topic,
-                                translation = translation,
-                                translationLanguage = translationLang
-                            )
-                        )
-                    }
-                }
+        val rawEntries = loadRawEntries(context)
+        if (rawEntries.isEmpty()) return listOf(fallback)
+        val list = ArrayList<Passage>(rawEntries.size)
+        for (entry in rawEntries) {
+            when (entry) {
+                is RawPassageEntry.Quran -> list.add(
+                    resolveQuranDisplay(
+                        arabicText = entry.arabic,
+                        translations = entry.translations,
+                        source = entry.source,
+                        selectedLanguages = selectedLanguages,
+                        quranArabicDefault = quranArabicDefault
+                    )
+                )
+                is RawPassageEntry.Standard -> list.add(entry.passage)
             }
-            if (list.isEmpty()) listOf(fallback) else list
-        } catch (_: Exception) {
-            listOf(fallback)
         }
+        return if (list.isEmpty()) listOf(fallback) else list
     }
 
     private fun pickWithoutImmediateRepeat(bucketKey: String, candidates: List<Passage>): Passage {
         if (candidates.isEmpty()) return fallback
         synchronized(deckLock) {
-            val seen = seenByBucket.getOrPut(bucketKey) { HashSet() }
+            var seen = seenByBucket[bucketKey]
+            if (seen == null) {
+                if (seenByBucket.size >= MAX_SEEN_BUCKETS) {
+                    val oldestKey = seenByBucket.entries.firstOrNull()?.key
+                    if (oldestKey != null) seenByBucket.remove(oldestKey)
+                }
+                seen = HashSet()
+                seenByBucket[bucketKey] = seen
+            }
             var remaining = candidates.filter { "${it.topic}|${it.language}|${it.source}" !in seen }
             if (remaining.isEmpty()) {
                 seen.clear()

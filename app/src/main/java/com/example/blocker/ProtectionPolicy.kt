@@ -77,8 +77,38 @@ data class SlowUnlockState(
     val remainingWindowMillis: Long
 )
 
+enum class SlowUnlockScope {
+    CORE_PROTECTION,
+    APP_RULES,
+    WEB_FILTERS,
+    SCREEN_SHIELD,
+    BEDTIME,
+    TAMPER_GUARDS
+}
+
 object SlowUnlockPolicy {
     const val UNLOCK_WINDOW_MILLIS: Long = 2L * 3600_000L
+
+    // Sensible defaults: lock core protection, web filters, and tamper guards behind 24h/48h,
+    // while letting users opt-in or opt-out of any scope in Settings.
+    val defaultScopes: Set<SlowUnlockScope> = setOf(
+        SlowUnlockScope.CORE_PROTECTION,
+        SlowUnlockScope.WEB_FILTERS,
+        SlowUnlockScope.TAMPER_GUARDS
+    )
+
+    fun isScopeGated(
+        duration: SlowUnlockDuration,
+        enabledScopes: Set<SlowUnlockScope>,
+        scope: SlowUnlockScope?
+    ): Boolean {
+        if (duration == SlowUnlockDuration.OFF) return false
+        if (scope == null) return true
+        return scope in enabledScopes
+    }
+
+    fun isScopeWeakening(wasEnabled: Boolean, willBeEnabled: Boolean): Boolean =
+        wasEnabled && !willBeEnabled
 
     fun cooldownMillis(duration: SlowUnlockDuration): Long =
         duration.hours.toLong() * 3600_000L
@@ -123,6 +153,45 @@ object SlowUnlockPolicy {
     }
 }
 
+object TempBlockPolicy {
+    const val MIN_MINUTES: Int = 1
+    const val MAX_MINUTES: Int = 1440
+    val quickPresetMinutes: List<Int> = listOf(15, 30, 60, 120)
+
+    fun clampMinutes(minutes: Int): Int = minutes.coerceIn(MIN_MINUTES, MAX_MINUTES)
+
+    fun parseMinutesInput(raw: String): Int? {
+        val parsed = raw.trim().toIntOrNull() ?: return null
+        if (parsed < MIN_MINUTES) return null
+        return clampMinutes(parsed)
+    }
+
+    fun computeExpiryMillis(nowMillis: Long, minutes: Int): Long =
+        nowMillis + clampMinutes(minutes).toLong() * 60_000L
+
+    fun remainingMillis(expiryMillis: Long, nowMillis: Long): Long =
+        (expiryMillis - nowMillis).coerceAtLeast(0L)
+
+    fun isActive(expiryMillis: Long, nowMillis: Long): Boolean =
+        expiryMillis > nowMillis
+
+    fun formatShortRemaining(remainingMillis: Long): String {
+        if (remainingMillis <= 0L) return "0m"
+        if (remainingMillis < 60_000L) {
+            val secs = (remainingMillis + 999L) / 1000L
+            return "${secs}s"
+        }
+        val totalMins = (remainingMillis + 59_999L) / 60_000L
+        val hours = totalMins / 60L
+        val mins = totalMins % 60L
+        return when {
+            hours > 0L && mins > 0L -> "${hours}h ${mins}m"
+            hours > 0L -> "${hours}h"
+            else -> "${mins}m"
+        }
+    }
+}
+
 class HostBlockIndex(private val hosts: HashSet<String>) {
     val size: Int get() = hosts.size
 
@@ -142,6 +211,7 @@ class HostBlockIndex(private val hosts: HashSet<String>) {
 
     companion object {
         val EMPTY = HostBlockIndex(HashSet(0))
+        private val WHITESPACE_REGEX = Regex("\\s+")
 
         fun fromStream(input: InputStream, initialCapacity: Int = 85_000): HostBlockIndex {
             val set = HashSet<String>(initialCapacity)
@@ -153,7 +223,7 @@ class HostBlockIndex(private val hosts: HashSet<String>) {
                     val token = trimmed.substringBefore('#').trim()
                     if (token.isEmpty()) continue
                     val candidate = if (token.any { it.isWhitespace() }) {
-                        val parts = token.split(Regex("\\s+"))
+                        val parts = token.split(WHITESPACE_REGEX)
                         if (parts.size >= 2 && (parts[0] == "0.0.0.0" || parts[0] == "127.0.0.1" || parts[0] == "::" || parts[0] == "::1")) {
                             parts[1]
                         } else {
@@ -244,14 +314,17 @@ object BypassGuardPolicy {
         isProtected: Boolean,
         isKnownVpn: Boolean,
         guardVpnApps: Boolean,
-        isBedtimeActive: Boolean
+        isBedtimeActive: Boolean,
+        isTempBlocked: Boolean = false,
+        isFocusTempBlockActive: Boolean = false
     ): AppMode {
         if (isProtected) return AppMode.ALLOW
+        if (isTempBlocked) return AppMode.BLOCK
         var resolved = baseMode
         if (guardVpnApps && isKnownVpn && resolved.strictness < AppMode.DELAY.strictness) {
             resolved = AppMode.DELAY
         }
-        if (isBedtimeActive && resolved == AppMode.DELAY) {
+        if ((isBedtimeActive || isFocusTempBlockActive) && resolved == AppMode.DELAY) {
             resolved = AppMode.BLOCK
         }
         return resolved

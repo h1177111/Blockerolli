@@ -44,7 +44,9 @@ class AppGuardService : Service() {
         }
         isRunning = true
         if (watcher == null) {
-            val sched = Executors.newSingleThreadScheduledExecutor()
+            val sched = Executors.newSingleThreadScheduledExecutor { runnable ->
+                Thread(runnable, "blockerolli-app-guard").apply { isDaemon = true }
+            }
             watcher = sched
             sched.scheduleWithFixedDelay({
                 try {

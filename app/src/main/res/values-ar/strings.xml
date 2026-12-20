@@ -14,7 +14,7 @@
     <string name="disclosure_title">كيف يعمل درع الشاشة</string>
     <string name="disclosure_intro">يستخدم درع الشاشة خدمة إمكانية الوصول فقط عند تشغيلها. يبقى كل شيء على جهازك ولا يتم تسجيل أو تخزين أو إرسال أي نص من الشاشة.</string>
     <string name="disclosure_reads_heading">ما يقرأه على الشاشة</string>
-    <string name="disclosure_reads_body">العناوين والنصوص والروابط الظاهرة داخل X وReddit والمتصفحات المدعومة لتغطية المنشورات الحساسة، إخفاء البطاقات غير اللائقة، قفل خيارات +18، أو إعادة توجيه الصفحات المخالفة.</string>
+    <string name="disclosure_reads_body">العناوين والنصوص والروابط الظاهرة، وبشكل اختياري على أندرويد 11+ إطارات مصغرة داخل الذاكرة فقط في المتصفحات والتطبيقات الاجتماعية، لتغطية المنشورات الحساسة أو العري المكتشف وخيارات +18، أو إعادة توجيه الصفحات المخالفة.</string>
     <string name="disclosure_skips_heading">ما يتخطاه دائمًا</string>
     <string name="disclosure_skips_body">يتم تخطي حقول كلمات المرور وأرقام التعريف، وتطبيقات الاتصال والطوارئ، وجهات الاتصال، والرسائل النصية، وتطبيقات الصحة والدعم الطبي، ولا تُحظر أبدًا.</string>
     <string name="disclosure_local_heading">مفتاح تحكم اختياري</string>
@@ -339,4 +339,78 @@
     <string name="switch_uninstall_guard_label">حارس إزالة التثبيت (مشرف الجهاز)</string>
     <string name="switch_quran_arabic_label">القرآن بالعربية + الترجمة أسفله</string>
     <string name="switch_game_label">الألعاب الهادئة في شاشة الحجب</string>
+
+    <!-- الإنهاء الإجباري والحظر المؤقت -->
+    <string name="block_force_end">إنهاء إجباري وإيقاف النوافذ</string>
+    <string name="block_force_end_toast">تم إنهاء المهمة. ستبقى الروابط اللاحقة محجوبة بهدوء.</string>
+    <string name="block_temp_block_app">حظر مؤقت · %1$s (متبقي %2$s)</string>
+    <string name="apps_sub_temp_block"> · حظر مؤقت (%1$s)</string>
+    <string name="mode_subtitle_temp_block">الحالي: %1$s · حظر مؤقت متبقي %2$s</string>
+
+    <string name="temp_block_home_idle_title">حظر مؤقت</string>
+    <string name="temp_block_home_idle_sub">احظر التطبيقات المؤجلة أو المختارة لعدد الدقائق الذي تحدده.</string>
+    <string name="temp_block_home_btn">حظر مؤقت</string>
+    <string name="temp_block_extend_btn">تمديد</string>
+    <string name="temp_block_end_early_short">إنهاء مبكر</string>
+    <string name="temp_block_home_active_title">الحظر المؤقت نشط · متبقي %1$s</string>
+    <string name="temp_block_home_active_focus_sub">جميع التطبيقات المؤجلة محجوبة بصرامة حتى انتهاء المؤقت.</string>
+    <string name="temp_block_home_active_both_sub">جميع التطبيقات المؤجلة + %1$d مؤقت تطبيق محجوبة بصرامة.</string>
+    <string name="temp_block_home_apps_active_title">الحظر المؤقت نشط · %1$d تطبيق</string>
+    <string name="temp_block_home_apps_active_sub">تبقى التطبيقات المختارة محجوبة بصرامة حتى انتهاء المؤقت.</string>
+
+    <string name="temp_block_launcher_title">بدء حظر مؤقت</string>
+    <string name="temp_block_launcher_sub">اختر قفل جميع التطبيقات المؤجلة أو اختيار تطبيقات محددة للمدة التي تريدها بالدقائق.</string>
+    <string name="temp_block_mode_focus_btn">حظر جميع التطبيقات المؤجلة</string>
+    <string name="temp_block_mode_pick_apps_btn">اختيار تطبيقات محددة</string>
+    <string name="temp_block_pick_apps_title">اختر تطبيقات للحظر المؤقت</string>
+    <string name="temp_block_next_minutes_btn">اختيار الدقائق</string>
+    <string name="temp_block_pick_at_least_one">اختر تطبيقاً واحداً على الأقل أولاً.</string>
+    <string name="temp_block_selected_title">حظر مؤقت لـ %1$d تطبيق</string>
+    <string name="temp_block_focus_title">حظر تركيز مؤقت</string>
+    <string name="temp_block_focus_sub">اختر أو اكتب عدد الدقائق (1–1440) لقفل جميع التطبيقات المؤجلة بحظر صارم.</string>
+    <string name="temp_block_app_title">حظر مؤقت لـ %1$s</string>
+    <string name="temp_block_app_sub">اختر أو اكتب عدد الدقائق (1–1440). تبقى المكالمات والرسائل والصحة غير متأثرة.</string>
+    <string name="temp_block_app_btn">حظر مؤقت (اختر الدقائق)</string>
+    <string name="temp_block_app_extend_btn">تغيير مدة الحظر المؤقت</string>
+    <string name="temp_block_minutes_hint">الدقائق (1–1440)</string>
+    <string name="temp_block_preset_mins">%1$d د</string>
+    <string name="temp_block_start_btn">بدء الحظر المؤقت</string>
+    <string name="temp_block_cancel">إلغاء</string>
+    <string name="temp_block_invalid_minutes">أدخل عدداً من الدقائق بين 1 و1440.</string>
+    <string name="temp_block_focus_started_toast">تم تفعيل الحظر المؤقت لمدة %1$d دقيقة.</string>
+    <string name="temp_block_app_started_toast">تم حظر %1$s مؤقتاً لمدة %2$d دقيقة.</string>
+    <string name="temp_block_multi_started_toast">تم حظر %1$d تطبيق مؤقتاً لمدة %2$d دقيقة.</string>
+    <string name="temp_block_end_early_btn">إنهاء الحظر المؤقت مبكراً</string>
+    <string name="temp_block_end_title">إنهاء الحظر المؤقت مبكراً؟</string>
+    <string name="temp_block_end_focus_sub">اكتب هذا الرمز المكوّن من 50 حرفاً (دون لصق) لإنهاء حظر التركيز المؤقت مبكراً:</string>
+    <string name="temp_block_end_app_sub">اكتب هذا الرمز المكوّن من 50 حرفاً (دون لصق) لإنهاء الحظر المؤقت عن %1$s مبكراً:</string>
+    <string name="temp_block_end_confirm">إنهاء مبكر</string>
+    <string name="temp_block_ended_toast">انتهى الحظر المؤقت.</string>
+    <string name="slow_unlock_action_end_temp_block">إنهاء حظر مؤقت مبكراً</string>
+
+    <!-- تخصيص نطاق القفل البطيء -->
+    <string name="slow_unlock_scopes_label">ما يقفله مؤقت 24 / 48 ساعة</string>
+    <string name="slow_unlock_scopes_sub">اختر الإعدادات التي تتطلب انتظار مؤقت فتح القفل البطيء. العناصر غير المحددة تستخدم رمز 50 حرفاً فقط دون انتظار 24 ساعة.</string>
+    <string name="slow_scope_core">حماية VPN</string>
+    <string name="slow_scope_apps">قواعد التطبيقات</string>
+    <string name="slow_scope_web">فلاتر الويب</string>
+    <string name="slow_scope_shield">درع الشاشة</string>
+    <string name="slow_scope_bedtime">وقت النوم</string>
+    <string name="slow_scope_tamper">حراس العبث</string>
+    <string name="slow_unlock_action_scope">إزالة %1$s من قفل 24/48 ساعة</string>
+    <string name="slow_unlock_scope_loosen_title">إلغاء قفل %1$s من القفل البطيء؟</string>
+    <string name="slow_unlock_scope_loosen_sub">اكتب هذا الرمز المكوّن من 50 حرفاً (دون لصق) لإيقاف اشتراط القفل البطيء على %1$s:</string>
+
+    <!-- درع اكتشاف العري -->
+    <string name="shield_nudity_reason">تم اكتشاف عري</string>
+    <string name="switch_visual_nudity_label">اكتشاف العري على الجهاز (أندرويد 11+)</string>
+    <string name="settings_visual_nudity_sensitivity_label">حساسية اكتشاف العري</string>
+    <string name="visual_sens_low">منخفضة</string>
+    <string name="visual_sens_medium">متوسطة</string>
+    <string name="visual_sens_high">عالية</string>
+    <string name="settings_visual_nudity_note">يفحص إطارات مصغّرة داخل الذاكرة فقط على أندرويد 11+ لتغطية العري المكتشف في المتصفحات والتطبيقات الاجتماعية. لا يُحفظ أو يُسجّل أو يُرفع أبداً، ويتخطى المكالمات والصحة وكلمات المرور.</string>
+    <string name="settings_visual_nudity_android11_only">يتطلب الفحص البصري للعري نظام أندرويد 11 أو أحدث. لا تزال حماية النصوص والكلمات في درع الشاشة تعمل على هذا الجهاز.</string>
+    <string name="slow_unlock_action_visual_nudity">إضعاف أو إيقاف اكتشاف العري على الجهاز</string>
+    <string name="settings_visual_nudity_loosen_title">إضعاف اكتشاف العري؟</string>
+    <string name="settings_visual_nudity_loosen_sub">اكتب هذا الرمز المكوّن من 50 حرفاً (دون لصق) لإيقاف أو خفض اكتشاف العري على الجهاز:</string>
 </resources>

@@ -12,6 +12,7 @@ object SlowUnlockManager {
     private const val PREFS = "blocker_prefs"
     private const val KEY_DURATION_HOURS = "slow_unlock_hours"
     private const val KEY_REQUESTED_AT = "slow_unlock_requested_at"
+    private const val KEY_LOCKED_SCOPES = "slow_unlock_scopes"
 
     fun getDuration(context: Context): SlowUnlockDuration {
         val hours = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -28,6 +29,34 @@ object SlowUnlockManager {
             editor.remove(KEY_REQUESTED_AT)
         }
         editor.apply()
+    }
+
+    fun getLockedScopes(context: Context): Set<SlowUnlockScope> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.contains(KEY_LOCKED_SCOPES)) {
+            return SlowUnlockPolicy.defaultScopes
+        }
+        val raw = prefs.getStringSet(KEY_LOCKED_SCOPES, emptySet()) ?: emptySet()
+        return raw.mapNotNull { name ->
+            try {
+                SlowUnlockScope.valueOf(name)
+            } catch (_: Exception) {
+                null
+            }
+        }.toSet()
+    }
+
+    fun isScopeLocked(context: Context, scope: SlowUnlockScope): Boolean =
+        scope in getLockedScopes(context)
+
+    fun setScopeLocked(context: Context, scope: SlowUnlockScope, locked: Boolean) {
+        val next = getLockedScopes(context).toMutableSet()
+        if (locked) next.add(scope) else next.remove(scope)
+        BlockerLog.d("BlockerSlowUnlock") { "Slow Unlock scope $scope locked=$locked" }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet(KEY_LOCKED_SCOPES, HashSet(next.map { it.name }))
+            .apply()
     }
 
     fun getState(context: Context, now: Long = System.currentTimeMillis()): SlowUnlockState {
@@ -57,10 +86,15 @@ object SlowUnlockManager {
         activity: Activity,
         p: M3Palette,
         actionLabel: String,
+        scope: SlowUnlockScope? = null,
         onStateChanged: () -> Unit = {},
         onReadyToProceed: () -> Unit
     ) {
         val state = getState(activity)
+        if (!SlowUnlockPolicy.isScopeGated(state.duration, getLockedScopes(activity), scope)) {
+            onReadyToProceed()
+            return
+        }
         when (state.status) {
             SlowUnlockStatus.DISABLED,
             SlowUnlockStatus.READY -> onReadyToProceed()

@@ -25,6 +25,8 @@ object SetupPrefs {
     private const val KEY_BEDTIME_START = "bedtime_start_min"
     private const val KEY_BEDTIME_END = "bedtime_end_min"
     private const val KEY_DEVICE_ADMIN_ACTIVATE_UNTIL = "device_admin_activate_until"
+    private const val KEY_VISUAL_NUDITY_SHIELD = "visual_nudity_shield_enabled"
+    private const val KEY_VISUAL_NUDITY_SENSITIVITY = "visual_nudity_sensitivity"
 
     private const val SETTINGS_PAUSE_MILLIS = 5 * 60_000L
     private const val DEVICE_ADMIN_ACTIVATE_GRACE_MILLIS = 90_000L
@@ -137,6 +139,30 @@ object SetupPrefs {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_SCREEN_SHIELD, enabled)
+            .apply()
+    }
+
+    fun isVisualNudityShieldEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_VISUAL_NUDITY_SHIELD, true)
+
+    fun setVisualNudityShieldEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_VISUAL_NUDITY_SHIELD, enabled)
+            .apply()
+    }
+
+    fun getVisualNuditySensitivity(context: Context): VisualNuditySensitivity {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_VISUAL_NUDITY_SENSITIVITY, VisualNuditySensitivity.MEDIUM.name)
+        return VisualNuditySensitivity.fromName(raw)
+    }
+
+    fun setVisualNuditySensitivity(context: Context, sensitivity: VisualNuditySensitivity) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_VISUAL_NUDITY_SENSITIVITY, sensitivity.name)
             .apply()
     }
 

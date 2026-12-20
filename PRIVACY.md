@@ -4,7 +4,7 @@ Blockerolli is designed to keep all personal data strictly on your device.
 
 ## 1. Data Stored on Your Device
 All settings and state are stored locally in Android `SharedPreferences` (with `android:allowBackup="false"`, `backup_rules.xml`, and `data_extraction_rules.xml` excluding `sharedpref` and `file` domains so Android Auto Backup, cloud backup, and device-to-device transfer do not copy them off-device):
-- App rules (`Allow`, `Delay`, `Block`), new-app default lock preference, known-app baseline package names, Bedtime hours window, Slow Unlock (`24h`/`48h`) timer state, maintenance pause timestamps, and temporary 10-minute pass timestamps
+- App rules (`Allow`, `Delay`, `Block`), temporary block expiries, new-app default lock preference, known-app baseline package names, Bedtime hours window, Slow Unlock (`24h`/`48h`) timer state & chosen lock scopes, maintenance pause timestamps, and temporary 10-minute pass timestamps
 - Allowlisted domains and their 5-minute cooling-off timers
 - Reading language, category, and Quran display preferences
 - Masked personal hidden keywords (never uploaded or shown back in plaintext)
@@ -21,9 +21,10 @@ When the local VPN filter is active:
 ## 3. Screen Shield (`AccessibilityService`)
 Enabling **Blocker Screen Shield** is completely optional and requires your explicit confirmation on the in-app Accessibility disclosure screen first. When enabled:
 - It scans visible on-screen text/content descriptions **only** in memory on your device to cover sensitive/NSFW cards, lock 18+ settings toggles in supported social apps (X, Reddit), redirect explicit or web-proxy browser pages, guard Blockerolli's own Force-Stop/Uninstall/VPN/Accessibility Settings screens against impulsive tampering (unless Slow Unlock is ready or maintenance pause is active), and support app block/delay rules.
-- **Password and PIN fields** (`isPassword` or password `inputType` flags) are always skipped before reading node text.
+- When optional **On-device nudity detection** is enabled on Android 11+, it analyzes a tiny downscaled frame (`64×96`) strictly in RAM for browsers and social feeds, immediately closes/recycles the buffer, and covers only the detected region.
+- **Password and PIN fields** (`isPassword` or password `inputType` flags) are always skipped before reading node text or running visual checks.
 - **Protected apps** (the default dialer, telecom, emergency, contacts, default SMS app, health/fitness apps, and Blockerolli itself) and **health/crisis contexts** are always skipped.
-- Screen contents are never written to disk, logged, or sent off your device.
+- Screen contents and frames are never written to disk, logged, or sent off your device.
 
 ## 4. Permissions Overview
 - `BIND_VPN_SERVICE`: Run the on-device DNS filter.

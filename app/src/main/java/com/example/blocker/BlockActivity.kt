@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class BlockActivity : Activity() {
     companion object {
@@ -18,6 +19,11 @@ class BlockActivity : Activity() {
         const val EXTRA_PACKAGE = "blocked_package"
         const val EXTRA_DELAY_MODE = "delay_mode"
         const val EXTRA_BEDTIME = "bedtime_mode"
+        const val EXTRA_TEMP_BLOCK_REMAINING_MS = "temp_block_remaining_ms"
+
+        @Volatile
+        var isVisible: Boolean = false
+            private set
     }
 
     private lateinit var p: M3Palette
@@ -34,24 +40,32 @@ class BlockActivity : Activity() {
     private lateinit var gameView: SimpleGameView
 
     private val handler = Handler(Looper.getMainLooper())
+    private var activeBlockedPackage: String = ""
     private var delayedPackage: String = ""
     private var secondsLeft: Int = 0
     private var activeTab = 0 // 0 = Passages, 1 = Stories, 2 = Games
+    private var delayBtnStyle: Int = -1 // 0 = waiting, 1 = ready
 
     private val delayTick = object : Runnable {
         override fun run() {
             if (secondsLeft > 0) {
                 delayButton.text = getString(R.string.block_wait_seconds, secondsLeft)
-                delayButton.isEnabled = false
-                delayButton.background = UiStyle.roundedBg(p.surfaceContainerHigh, 26f, this@BlockActivity, p.outline)
-                delayButton.setTextColor(p.onSurfaceVariant)
+                if (delayBtnStyle != 0) {
+                    delayBtnStyle = 0
+                    delayButton.isEnabled = false
+                    delayButton.background = UiStyle.roundedBg(p.surfaceContainerHigh, 26f, this@BlockActivity, p.outline)
+                    delayButton.setTextColor(p.onSurfaceVariant)
+                }
                 secondsLeft--
                 handler.postDelayed(this, 1000L)
             } else {
                 delayButton.text = getString(R.string.block_continue_10m)
-                delayButton.isEnabled = true
-                delayButton.background = UiStyle.rippleBg(p.primary, (p.onPrimary and 0x33FFFFFF), 26f, this@BlockActivity)
-                delayButton.setTextColor(p.onPrimary)
+                if (delayBtnStyle != 1) {
+                    delayBtnStyle = 1
+                    delayButton.isEnabled = true
+                    delayButton.background = UiStyle.rippleBg(p.primary, (p.onPrimary and 0x33FFFFFF), 26f, this@BlockActivity)
+                    delayButton.setTextColor(p.onPrimary)
+                }
             }
         }
     }
@@ -122,6 +136,14 @@ class BlockActivity : Activity() {
             visibility = View.GONE
             setOnClickListener { continueToDelayedApp() }
         }
+        val forceEndBtn = UiStyle.button(
+            this,
+            getString(R.string.block_force_end),
+            p.errorContainer,
+            p.onErrorContainer
+        ).apply {
+            setOnClickListener { forceEndBlockedTask() }
+        }
         val openApp = UiStyle.button(this, getString(R.string.block_open_app), p.surfaceContainerHigh, p.onSurface, strokeColor = p.outline).apply {
             setOnClickListener {
                 startActivity(Intent(this@BlockActivity, MainActivity::class.java))
@@ -130,6 +152,7 @@ class BlockActivity : Activity() {
         }
         val close = UiStyle.button(this, getString(R.string.block_go_home), p.primary, p.onPrimary).apply {
             setOnClickListener {
+                BlockVpnService.suppressRedirectsFor(12_000L)
                 startActivity(
                     Intent(Intent.ACTION_MAIN)
                         .addCategory(Intent.CATEGORY_HOME)
@@ -146,7 +169,8 @@ class BlockActivity : Activity() {
             addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(gameView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
             addView(delayButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp20 })
-            addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(forceEndBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp16 })
+            addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp10 })
             addView(openApp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp10 })
         }
         UiStyle.applyEdgeToEdgeInsets(root)
@@ -157,6 +181,16 @@ class BlockActivity : Activity() {
         bind(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        isVisible = true
+    }
+
+    override fun onPause() {
+        isVisible = false
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -164,8 +198,33 @@ class BlockActivity : Activity() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(delayTick)
+        isVisible = false
+        handler.removeCallbacksAndMessages(null)
         super.onDestroy()
+    }
+
+    private fun forceEndBlockedTask() {
+        // Silence follow-up BlockActivity pop-ups from background sub-links/retries
+        // while keeping every blocked DNS request silently dropped with NXDOMAIN.
+        BlockVpnService.suppressRedirectsFor(30_000L)
+        BlockerAccessibilityService.suppressRedirectsFor(8_000L)
+        if (activeBlockedPackage.isNotEmpty()) {
+            AppRules.revokeTempAllow(this, activeBlockedPackage)
+            AppBlockerEngine.suppressPackageBriefly(activeBlockedPackage, 6_000L)
+        }
+        Toast.makeText(this, getString(R.string.block_force_end_toast), Toast.LENGTH_SHORT).show()
+        val handledByAccessibility = BlockerAccessibilityService.requestGoHome()
+        if (!handledByAccessibility) {
+            try {
+                startActivity(
+                    Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_HOME)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (_: Exception) {
+            }
+        }
+        finishAndRemoveTask()
     }
 
     private fun selectTab(tab: Int) {
@@ -209,8 +268,15 @@ class BlockActivity : Activity() {
         val pkg = intent?.getStringExtra(EXTRA_PACKAGE).orEmpty().trim()
         val isDelay = intent?.getBooleanExtra(EXTRA_DELAY_MODE, false) == true
         val isBedtime = intent?.getBooleanExtra(EXTRA_BEDTIME, false) == true
+        val tempBlockRem = intent?.getLongExtra(EXTRA_TEMP_BLOCK_REMAINING_MS, 0L) ?: 0L
+        activeBlockedPackage = pkg
 
         headingBadge.text = when {
+            tempBlockRem > 0L && pkg.isNotEmpty() -> getString(
+                R.string.block_temp_block_app,
+                AppRules.labelForPackage(this, pkg),
+                TempBlockPolicy.formatShortRemaining(tempBlockRem)
+            )
             isBedtime && pkg.isNotEmpty() -> getString(R.string.block_bedtime_app, AppRules.labelForPackage(this, pkg))
             isDelay && pkg.isNotEmpty() -> getString(R.string.block_pause_app, AppRules.labelForPackage(this, pkg))
             pkg.isNotEmpty() -> getString(R.string.block_blocked_target, AppRules.labelForPackage(this, pkg))

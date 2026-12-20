@@ -6,6 +6,7 @@ import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -53,6 +54,7 @@ class SettingsActivity : Activity() {
     private lateinit var gameToggleSwitch: SwitchRowViews
     private lateinit var safeSearchSwitch: SwitchRowViews
     private lateinit var slowUnlockButtonsContainer: LinearLayout
+    private lateinit var slowUnlockScopesContainer: LinearLayout
     private lateinit var slowUnlockStatusView: TextView
     private lateinit var slowUnlockCancelBtn: Button
     private lateinit var uninstallGuardSwitch: SwitchRowViews
@@ -67,15 +69,22 @@ class SettingsActivity : Activity() {
     private lateinit var bedtimeStatusView: TextView
     private lateinit var accessibilityStatusBtn: Button
     private lateinit var screenShieldSwitch: SwitchRowViews
+    private lateinit var visualNuditySwitch: SwitchRowViews
+    private lateinit var visualSensitivityContainer: LinearLayout
     private lateinit var keywordInput: EditText
     private lateinit var keywordCountView: TextView
+
+    private var lastSlowUnlockDuration: SlowUnlockDuration? = null
+    private var lastPauseBtnStyle: Int = -1 // 0 = idle, 1 = active
 
     private val ticker = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
         override fun run() {
-            renderSlowUnlockSection()
-            renderPauseSettingsGuardButton()
-            renderBedtimeControls()
+            if (currentTab == SettingsTab.LOCKS) {
+                renderSlowUnlockTick()
+                renderPauseSettingsGuardButton()
+                renderBedtimeControls()
+            }
             ticker.postDelayed(this, 1000L)
         }
     }
@@ -149,6 +158,7 @@ class SettingsActivity : Activity() {
                     activity = this@SettingsActivity,
                     p = p,
                     actionLabel = getString(R.string.slow_unlock_action_safesearch),
+                    scope = SlowUnlockScope.WEB_FILTERS,
                     onStateChanged = { renderSlowUnlockSection() }
                 ) {
                     ChallengeDialog.confirm50CharCode(
@@ -201,6 +211,7 @@ class SettingsActivity : Activity() {
                     activity = this@SettingsActivity,
                     p = p,
                     actionLabel = getString(R.string.slow_unlock_action_shield),
+                    scope = SlowUnlockScope.SCREEN_SHIELD,
                     onStateChanged = { renderSlowUnlockSection() }
                 ) {
                     ChallengeDialog.confirm50CharCode(
@@ -220,12 +231,70 @@ class SettingsActivity : Activity() {
                 renderScreenShieldControls(animate = true)
             }
         }
+        visualNuditySwitch = UiStyle.switchRow(
+            context = this,
+            p = p,
+            label = getString(R.string.switch_visual_nudity_label)
+        ) { next ->
+            if (Build.VERSION.SDK_INT < 30) {
+                Toast.makeText(this@SettingsActivity, getString(R.string.settings_visual_nudity_android11_only), Toast.LENGTH_SHORT).show()
+                renderScreenShieldControls(animate = false)
+                return@switchRow
+            }
+            val current = SetupPrefs.isVisualNudityShieldEnabled(this@SettingsActivity)
+            if (next == current) return@switchRow
+            if (ProtectionPolicy.isToggleLoosening(current, next)) {
+                SlowUnlockManager.requireSlowUnlockOrProceed(
+                    activity = this@SettingsActivity,
+                    p = p,
+                    actionLabel = getString(R.string.slow_unlock_action_visual_nudity),
+                    scope = SlowUnlockScope.SCREEN_SHIELD,
+                    onStateChanged = { renderSlowUnlockSection() }
+                ) {
+                    ChallengeDialog.confirm50CharCode(
+                        activity = this@SettingsActivity,
+                        p = p,
+                        title = getString(R.string.settings_visual_nudity_loosen_title),
+                        subtitle = getString(R.string.settings_visual_nudity_loosen_sub),
+                        confirmLabel = getString(R.string.stop_confirm_yes),
+                        cancelLabel = getString(R.string.settings_keep_on)
+                    ) {
+                        SetupPrefs.setVisualNudityShieldEnabled(this@SettingsActivity, false)
+                        renderScreenShieldControls(animate = true)
+                    }
+                }
+            } else {
+                SetupPrefs.setVisualNudityShieldEnabled(this@SettingsActivity, true)
+                renderScreenShieldControls(animate = true)
+            }
+        }
+        val visualSensLabel = TextView(this).apply {
+            text = getString(R.string.settings_visual_nudity_sensitivity_label)
+            textSize = 13f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(0, dp8, 0, dp8 / 2)
+        }
+        visualSensitivityContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val visualNote = TextView(this).apply {
+            text = if (Build.VERSION.SDK_INT >= 30) {
+                getString(R.string.settings_visual_nudity_note)
+            } else {
+                getString(R.string.settings_visual_nudity_android11_only)
+            }
+            textSize = 12f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp8, 0, dp8)
+        }
         val xNote = TextView(this).apply {
             text = getString(R.string.settings_shield_note)
             textSize = 12f
             setTextColor(p.onSurfaceVariant)
             setLineSpacing(0f, 1.25f)
-            setPadding(0, dp10, 0, dp10)
+            setPadding(0, dp8 / 2, 0, dp10)
         }
         val kwTitle = TextView(this).apply {
             text = getString(R.string.settings_kw_title)
@@ -265,6 +334,7 @@ class SettingsActivity : Activity() {
                     activity = this@SettingsActivity,
                     p = p,
                     actionLabel = getString(R.string.slow_unlock_action_clear_kw),
+                    scope = SlowUnlockScope.SCREEN_SHIELD,
                     onStateChanged = { renderSlowUnlockSection() }
                 ) {
                     ChallengeDialog.confirm50CharCode(
@@ -303,6 +373,10 @@ class SettingsActivity : Activity() {
             addView(shieldSub)
             addView(accessibilityStatusBtn)
             addView(screenShieldSwitch.row, topMarginParams(dp8))
+            addView(visualNuditySwitch.row, topMarginParams(dp8))
+            addView(visualSensLabel)
+            addView(visualSensitivityContainer)
+            addView(visualNote)
             addView(xNote)
             addView(kwTitle)
             addView(keywordInput)
@@ -368,12 +442,32 @@ class SettingsActivity : Activity() {
                 renderSlowUnlockSection()
             }
         }
+        val slowScopesLabel = TextView(this).apply {
+            text = getString(R.string.slow_unlock_scopes_label)
+            textSize = 13f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(0, dp10, 0, dp8 / 2)
+        }
+        val slowScopesSub = TextView(this).apply {
+            text = getString(R.string.slow_unlock_scopes_sub)
+            textSize = 12f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, 0, 0, dp8)
+        }
+        slowUnlockScopesContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
         val slowUnlockCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 18f).apply {
             addView(slowTitle)
             addView(slowSub)
             addView(slowUnlockButtonsContainer)
             addView(slowUnlockStatusView)
             addView(slowUnlockCancelBtn)
+            addView(slowScopesLabel)
+            addView(slowScopesSub)
+            addView(slowUnlockScopesContainer)
         }
 
         val bedtimeTitle = cardTitle(getString(R.string.settings_bedtime_title))
@@ -686,6 +780,11 @@ class SettingsActivity : Activity() {
                 Typeface.NORMAL
             )
         }
+        if (tab == SettingsTab.LOCKS && ::slowUnlockStatusView.isInitialized) {
+            renderSlowUnlockTick()
+            renderPauseSettingsGuardButton()
+            renderBedtimeControls()
+        }
         if (scrollToTop) {
             contentScroll.post { contentScroll.scrollTo(0, 0) }
         }
@@ -713,8 +812,53 @@ class SettingsActivity : Activity() {
         ticker.removeCallbacks(tickRunnable)
     }
 
+    override fun onDestroy() {
+        ticker.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    private fun renderSlowUnlockTick() {
+        val state = SlowUnlockManager.getState(this)
+        if (lastSlowUnlockDuration != state.duration) {
+            renderSlowUnlockSection()
+            return
+        }
+        renderSlowUnlockStatusOnly(state)
+    }
+
+    private fun renderSlowUnlockStatusOnly(state: SlowUnlockState) {
+        when (state.status) {
+            SlowUnlockStatus.DISABLED -> {
+                slowUnlockStatusView.text = getString(R.string.slow_unlock_status_off)
+                slowUnlockCancelBtn.visibility = View.GONE
+            }
+            SlowUnlockStatus.LOCKED,
+            SlowUnlockStatus.EXPIRED -> {
+                slowUnlockStatusView.text = getString(R.string.slow_unlock_status_locked, state.duration.hours)
+                slowUnlockCancelBtn.visibility = View.GONE
+            }
+            SlowUnlockStatus.WAITING -> {
+                slowUnlockStatusView.text = getString(
+                    R.string.slow_unlock_status_waiting,
+                    SlowUnlockPolicy.formatDurationExact(state.remainingWaitMillis)
+                )
+                slowUnlockCancelBtn.text = getString(R.string.slow_unlock_cancel)
+                slowUnlockCancelBtn.visibility = View.VISIBLE
+            }
+            SlowUnlockStatus.READY -> {
+                slowUnlockStatusView.text = getString(
+                    R.string.slow_unlock_status_ready,
+                    SlowUnlockPolicy.formatDurationExact(state.remainingWindowMillis)
+                )
+                slowUnlockCancelBtn.text = getString(R.string.slow_unlock_lock_now)
+                slowUnlockCancelBtn.visibility = View.VISIBLE
+            }
+        }
+    }
+
     private fun renderSlowUnlockSection() {
         val state = SlowUnlockManager.getState(this)
+        lastSlowUnlockDuration = state.duration
         slowUnlockButtonsContainer.removeAllViews()
         val gap = UiStyle.dp(this, 6f)
         val options = listOf(
@@ -760,33 +904,57 @@ class SettingsActivity : Activity() {
             slowUnlockButtonsContainer.addView(btn, lp)
         }
 
-        when (state.status) {
-            SlowUnlockStatus.DISABLED -> {
-                slowUnlockStatusView.text = getString(R.string.slow_unlock_status_off)
-                slowUnlockCancelBtn.visibility = View.GONE
+        renderSlowUnlockStatusOnly(state)
+        renderSlowUnlockScopes()
+    }
+
+    private fun renderSlowUnlockScopes() {
+        slowUnlockScopesContainer.removeAllViews()
+        val lockedScopes = SlowUnlockManager.getLockedScopes(this)
+        val duration = SlowUnlockManager.getDuration(this)
+        val items = listOf(
+            SlowUnlockScope.CORE_PROTECTION.name to getString(R.string.slow_scope_core),
+            SlowUnlockScope.APP_RULES.name to getString(R.string.slow_scope_apps),
+            SlowUnlockScope.WEB_FILTERS.name to getString(R.string.slow_scope_web),
+            SlowUnlockScope.SCREEN_SHIELD.name to getString(R.string.slow_scope_shield),
+            SlowUnlockScope.BEDTIME.name to getString(R.string.slow_scope_bedtime),
+            SlowUnlockScope.TAMPER_GUARDS.name to getString(R.string.slow_scope_tamper)
+        )
+        renderTwoColumnChips(
+            container = slowUnlockScopesContainer,
+            items = items,
+            isSelected = { key -> SlowUnlockScope.valueOf(key) in lockedScopes },
+            onToggle = { key ->
+                val scope = SlowUnlockScope.valueOf(key)
+                val currentlyLocked = scope in lockedScopes
+                val nextLocked = !currentlyLocked
+                if (duration != SlowUnlockDuration.OFF && SlowUnlockPolicy.isScopeWeakening(currentlyLocked, nextLocked)) {
+                    val label = items.firstOrNull { it.first == key }?.second ?: key
+                    SlowUnlockManager.requireSlowUnlockOrProceed(
+                        activity = this,
+                        p = p,
+                        actionLabel = getString(R.string.slow_unlock_action_scope, label),
+                        scope = null,
+                        onStateChanged = { renderSlowUnlockSection() }
+                    ) {
+                        ChallengeDialog.confirm50CharCode(
+                            activity = this,
+                            p = p,
+                            title = getString(R.string.slow_unlock_scope_loosen_title, label),
+                            subtitle = getString(R.string.slow_unlock_scope_loosen_sub, label),
+                            confirmLabel = getString(R.string.mode_loosen_confirm),
+                            cancelLabel = getString(R.string.slow_unlock_keep_locked)
+                        ) {
+                            SlowUnlockManager.setScopeLocked(this, scope, false)
+                            renderSlowUnlockScopes()
+                        }
+                    }
+                } else {
+                    SlowUnlockManager.setScopeLocked(this, scope, nextLocked)
+                    renderSlowUnlockScopes()
+                }
             }
-            SlowUnlockStatus.LOCKED,
-            SlowUnlockStatus.EXPIRED -> {
-                slowUnlockStatusView.text = getString(R.string.slow_unlock_status_locked, state.duration.hours)
-                slowUnlockCancelBtn.visibility = View.GONE
-            }
-            SlowUnlockStatus.WAITING -> {
-                slowUnlockStatusView.text = getString(
-                    R.string.slow_unlock_status_waiting,
-                    SlowUnlockPolicy.formatDurationExact(state.remainingWaitMillis)
-                )
-                slowUnlockCancelBtn.text = getString(R.string.slow_unlock_cancel)
-                slowUnlockCancelBtn.visibility = View.VISIBLE
-            }
-            SlowUnlockStatus.READY -> {
-                slowUnlockStatusView.text = getString(
-                    R.string.slow_unlock_status_ready,
-                    SlowUnlockPolicy.formatDurationExact(state.remainingWindowMillis)
-                )
-                slowUnlockCancelBtn.text = getString(R.string.slow_unlock_lock_now)
-                slowUnlockCancelBtn.visibility = View.VISIBLE
-            }
-        }
+        )
     }
 
     private fun renderUninstallGuardButton(animate: Boolean = false) {
@@ -807,6 +975,7 @@ class SettingsActivity : Activity() {
                 activity = this,
                 p = p,
                 actionLabel = getString(R.string.slow_unlock_action_admin_off),
+                scope = SlowUnlockScope.TAMPER_GUARDS,
                 onStateChanged = { renderSlowUnlockSection() }
             ) {
                 ChallengeDialog.confirm50CharCode(
@@ -855,6 +1024,7 @@ class SettingsActivity : Activity() {
                             activity = this@SettingsActivity,
                             p = p,
                             actionLabel = getString(R.string.slow_unlock_action_new_apps),
+                            scope = SlowUnlockScope.APP_RULES,
                             onStateChanged = { renderSlowUnlockSection() }
                         ) {
                             ChallengeDialog.confirm50CharCode(
@@ -889,6 +1059,7 @@ class SettingsActivity : Activity() {
                 activity = this,
                 p = p,
                 actionLabel = getString(R.string.slow_unlock_action_vpn_guard),
+                scope = SlowUnlockScope.APP_RULES,
                 onStateChanged = { renderSlowUnlockSection() }
             ) {
                 ChallengeDialog.confirm50CharCode(
@@ -919,6 +1090,7 @@ class SettingsActivity : Activity() {
                 activity = this,
                 p = p,
                 actionLabel = getString(R.string.slow_unlock_action_proxy_guard),
+                scope = SlowUnlockScope.WEB_FILTERS,
                 onStateChanged = { renderSlowUnlockSection() }
             ) {
                 ChallengeDialog.confirm50CharCode(
@@ -949,6 +1121,7 @@ class SettingsActivity : Activity() {
                 activity = this,
                 p = p,
                 actionLabel = getString(R.string.slow_unlock_action_settings_guard),
+                scope = SlowUnlockScope.TAMPER_GUARDS,
                 onStateChanged = { renderSlowUnlockSection() }
             ) {
                 ChallengeDialog.confirm50CharCode(
@@ -982,12 +1155,18 @@ class SettingsActivity : Activity() {
                 R.string.settings_tamper_pause_active,
                 SlowUnlockPolicy.formatDurationExact(rem)
             )
-            pauseSettingsGuardBtn.background = UiStyle.rippleBg(p.tertiaryContainer, (p.onTertiaryContainer and 0x33FFFFFF), 20f, this)
-            pauseSettingsGuardBtn.setTextColor(p.onTertiaryContainer)
+            if (lastPauseBtnStyle != 1) {
+                lastPauseBtnStyle = 1
+                pauseSettingsGuardBtn.background = UiStyle.rippleBg(p.tertiaryContainer, (p.onTertiaryContainer and 0x33FFFFFF), 20f, this)
+                pauseSettingsGuardBtn.setTextColor(p.onTertiaryContainer)
+            }
         } else {
-            pauseSettingsGuardBtn.text = getString(R.string.settings_tamper_pause_btn)
-            pauseSettingsGuardBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurface and 0x33FFFFFF), 20f, this, p.outline)
-            pauseSettingsGuardBtn.setTextColor(p.onSurface)
+            if (lastPauseBtnStyle != 0) {
+                lastPauseBtnStyle = 0
+                pauseSettingsGuardBtn.text = getString(R.string.settings_tamper_pause_btn)
+                pauseSettingsGuardBtn.background = UiStyle.rippleBg(p.surfaceContainerHigh, (p.onSurface and 0x33FFFFFF), 20f, this, p.outline)
+                pauseSettingsGuardBtn.setTextColor(p.onSurface)
+            }
         }
     }
 
@@ -1002,6 +1181,7 @@ class SettingsActivity : Activity() {
             activity = this,
             p = p,
             actionLabel = getString(R.string.slow_unlock_action_settings_pause),
+            scope = SlowUnlockScope.TAMPER_GUARDS,
             onStateChanged = { renderSlowUnlockSection() }
         ) {
             ChallengeDialog.confirm50CharCode(
@@ -1049,6 +1229,7 @@ class SettingsActivity : Activity() {
                 activity = this,
                 p = p,
                 actionLabel = getString(R.string.slow_unlock_action_bedtime),
+                scope = SlowUnlockScope.BEDTIME,
                 onStateChanged = { renderSlowUnlockSection() }
             ) {
                 ChallengeDialog.confirm50CharCode(
@@ -1089,6 +1270,7 @@ class SettingsActivity : Activity() {
                         activity = this,
                         p = p,
                         actionLabel = getString(R.string.slow_unlock_action_bedtime),
+                        scope = SlowUnlockScope.BEDTIME,
                         onStateChanged = { renderSlowUnlockSection() }
                     ) {
                         ChallengeDialog.confirm50CharCode(
@@ -1135,6 +1317,60 @@ class SettingsActivity : Activity() {
         }
 
         screenShieldSwitch.setChecked(SetupPrefs.isScreenShieldEnabled(this), animate)
+        visualNuditySwitch.setChecked(
+            Build.VERSION.SDK_INT >= 30 && SetupPrefs.isVisualNudityShieldEnabled(this),
+            animate
+        )
+        renderVisualSensitivityButtons()
+    }
+
+    private fun renderVisualSensitivityButtons() {
+        visualSensitivityContainer.removeAllViews()
+        val current = SetupPrefs.getVisualNuditySensitivity(this)
+        val gap = UiStyle.dp(this, 6f)
+        val options = listOf(
+            VisualNuditySensitivity.LOW to getString(R.string.visual_sens_low),
+            VisualNuditySensitivity.MEDIUM to getString(R.string.visual_sens_medium),
+            VisualNuditySensitivity.HIGH to getString(R.string.visual_sens_high)
+        )
+        options.forEachIndexed { idx, (sens, label) ->
+            val active = sens == current
+            val fill = if (active) p.primaryContainer else p.surfaceContainerHigh
+            val fg = if (active) p.onPrimaryContainer else p.onSurfaceVariant
+            val stroke = if (active) null else p.outline
+            val btn = UiStyle.chipButton(this, label, fill, fg, stroke).apply {
+                setOnClickListener {
+                    if (sens == current) return@setOnClickListener
+                    if (sens.level < current.level) {
+                        SlowUnlockManager.requireSlowUnlockOrProceed(
+                            activity = this@SettingsActivity,
+                            p = p,
+                            actionLabel = getString(R.string.slow_unlock_action_visual_nudity),
+                            scope = SlowUnlockScope.SCREEN_SHIELD,
+                            onStateChanged = { renderSlowUnlockSection() }
+                        ) {
+                            ChallengeDialog.confirm50CharCode(
+                                activity = this@SettingsActivity,
+                                p = p,
+                                title = getString(R.string.settings_visual_nudity_loosen_title),
+                                subtitle = getString(R.string.settings_visual_nudity_loosen_sub),
+                                confirmLabel = getString(R.string.mode_loosen_confirm),
+                                cancelLabel = getString(R.string.settings_keep_on)
+                            ) {
+                                SetupPrefs.setVisualNuditySensitivity(this@SettingsActivity, sens)
+                                renderVisualSensitivityButtons()
+                            }
+                        }
+                    } else {
+                        SetupPrefs.setVisualNuditySensitivity(this@SettingsActivity, sens)
+                        renderVisualSensitivityButtons()
+                    }
+                }
+            }
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            if (idx > 0) lp.marginStart = gap
+            visualSensitivityContainer.addView(btn, lp)
+        }
     }
 
     private fun renderKeywordCount() {

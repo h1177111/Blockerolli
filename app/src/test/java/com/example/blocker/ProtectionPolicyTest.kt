@@ -2,6 +2,7 @@ package com.example.blocker
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -896,5 +897,179 @@ class ProtectionPolicyTest {
                 isMaintenancePauseActive = false
             )
         )
+    }
+
+    @Test
+    fun tempBlockPolicyAndEffectiveModesWorkCleanly() {
+        assertNull(TempBlockPolicy.parseMinutesInput(""))
+        assertNull(TempBlockPolicy.parseMinutesInput("0"))
+        assertNull(TempBlockPolicy.parseMinutesInput("-10"))
+        assertEquals(45, TempBlockPolicy.parseMinutesInput(" 45 "))
+        assertEquals(TempBlockPolicy.MAX_MINUTES, TempBlockPolicy.parseMinutesInput("5000"))
+
+        val now = 1_700_000_000_000L
+        val expiry = TempBlockPolicy.computeExpiryMillis(now, 30)
+        assertTrue(TempBlockPolicy.isActive(expiry, now + 10_000L))
+        assertFalse(TempBlockPolicy.isActive(expiry, expiry))
+        assertEquals("30m", TempBlockPolicy.formatShortRemaining(30 * 60_000L))
+        assertEquals("1h 30m", TempBlockPolicy.formatShortRemaining(90 * 60_000L))
+        assertEquals("45s", TempBlockPolicy.formatShortRemaining(45_000L))
+
+        // Per-app temp block overrides ALLOW -> BLOCK, but never touches protected apps
+        assertEquals(
+            AppMode.BLOCK,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.ALLOW,
+                isProtected = false,
+                isKnownVpn = false,
+                guardVpnApps = false,
+                isBedtimeActive = false,
+                isTempBlocked = true
+            )
+        )
+        assertEquals(
+            AppMode.ALLOW,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.ALLOW,
+                isProtected = true,
+                isKnownVpn = false,
+                guardVpnApps = false,
+                isBedtimeActive = false,
+                isTempBlocked = true
+            )
+        )
+
+        // Global focus temp block upgrades DELAY -> BLOCK, leaves ALLOW untouched
+        assertEquals(
+            AppMode.BLOCK,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.DELAY,
+                isProtected = false,
+                isKnownVpn = false,
+                guardVpnApps = false,
+                isBedtimeActive = false,
+                isFocusTempBlockActive = true
+            )
+        )
+        assertEquals(
+            AppMode.ALLOW,
+            BypassGuardPolicy.effectiveAppMode(
+                baseMode = AppMode.ALLOW,
+                isProtected = false,
+                isKnownVpn = false,
+                guardVpnApps = false,
+                isBedtimeActive = false,
+                isFocusTempBlockActive = true
+            )
+        )
+    }
+
+    @Test
+    fun slowUnlockScopeSelectionGatesOnlyChosenFeatures() {
+        val defaults = SlowUnlockPolicy.defaultScopes
+        assertTrue(SlowUnlockScope.CORE_PROTECTION in defaults)
+        assertTrue(SlowUnlockScope.TAMPER_GUARDS in defaults)
+        assertTrue(SlowUnlockScope.WEB_FILTERS in defaults)
+        assertFalse(SlowUnlockScope.BEDTIME in defaults)
+
+        // When Slow Unlock is OFF, nothing is gated
+        assertFalse(SlowUnlockPolicy.isScopeGated(SlowUnlockDuration.OFF, defaults, SlowUnlockScope.CORE_PROTECTION))
+        assertFalse(SlowUnlockPolicy.isScopeGated(SlowUnlockDuration.OFF, defaults, null))
+
+        // When 24h is active, only enabled scopes (and null self-lock changes) are gated
+        assertTrue(SlowUnlockPolicy.isScopeGated(SlowUnlockDuration.HOURS_24, defaults, SlowUnlockScope.CORE_PROTECTION))
+        assertFalse(SlowUnlockPolicy.isScopeGated(SlowUnlockDuration.HOURS_24, defaults, SlowUnlockScope.BEDTIME))
+        assertFalse(SlowUnlockPolicy.isScopeGated(SlowUnlockDuration.HOURS_24, defaults, SlowUnlockScope.APP_RULES))
+        assertTrue(SlowUnlockPolicy.isScopeGated(SlowUnlockDuration.HOURS_24, defaults, null))
+
+        assertTrue(SlowUnlockPolicy.isScopeWeakening(wasEnabled = true, willBeEnabled = false))
+        assertFalse(SlowUnlockPolicy.isScopeWeakening(wasEnabled = false, willBeEnabled = true))
+    }
+
+    @Test
+    fun contentGuardDetectsNudityPhrasesWhileSkippingHealthAndProtectedApps() {
+        val socialNudity = ContentGuardPolicy.evaluateNode(
+            packageName = "com.twitter.android",
+            rawText = "Content warning: explicit nudity in this post",
+            isPassword = false,
+            inputType = 0,
+            personalKeywords = emptySet()
+        )
+        assertEquals(GuardActionType.COVER_NODE, socialNudity.action)
+
+        val browserNudity = ContentGuardPolicy.evaluateNode(
+            packageName = "com.android.chrome",
+            rawText = "Watch leaked nudes online",
+            isPassword = false,
+            inputType = 0,
+            personalKeywords = emptySet()
+        )
+        assertEquals(GuardActionType.REDIRECT_BLOCK, browserNudity.action)
+
+        // Medical / anatomy pages stay allowed
+        val medicalPage = ContentGuardPolicy.evaluateNode(
+            packageName = "com.android.chrome",
+            rawText = "Dermatology clinic breastfeeding and mammogram anatomy guide",
+            isPassword = false,
+            inputType = 0,
+            personalKeywords = emptySet()
+        )
+        assertEquals(GuardActionType.NONE, medicalPage.action)
+
+        // Visual scan scoping skips protected, system, and settings packages
+        assertTrue(ContentGuardPolicy.shouldVisualScan("com.android.chrome"))
+        assertTrue(ContentGuardPolicy.shouldVisualScan("com.instagram.android"))
+        assertTrue(ContentGuardPolicy.shouldVisualScan("com.example.custom", isUserRestrictedApp = true))
+        assertFalse(ContentGuardPolicy.shouldVisualScan("com.example.custom", isUserRestrictedApp = false))
+        assertFalse(ContentGuardPolicy.shouldVisualScan("com.android.settings", isUserRestrictedApp = true))
+        assertFalse(ContentGuardPolicy.shouldVisualScan("com.android.systemui", isUserRestrictedApp = true))
+        assertFalse(ContentGuardPolicy.shouldVisualScan("com.google.android.dialer", isUserRestrictedApp = true))
+    }
+
+    @Test
+    fun visualNudityDetectorDetectsShadedSkinClustersAndRejectsFlatUiAndDarkScreens() {
+        val w = 64
+        val h = 96
+
+        fun argb(r: Int, g: Int, b: Int): Int =
+            (0xFF shl 24) or ((r and 0xFF) shl 16) or ((g and 0xFF) shl 8) or (b and 0xFF)
+
+        // 1. Dark/blue neutral screen -> NOT detected
+        val darkScreen = IntArray(w * h) { argb(24, 32, 48) }
+        assertFalse(VisualNudityDetector.analyzePixels(darkScreen, w, h, VisualNuditySensitivity.HIGH).detected)
+
+        // 2. Solid flat peach UI theme (zero shading variance) -> NOT detected
+        val flatPeach = IntArray(w * h) { argb(225, 178, 146) }
+        assertFalse(VisualNudityDetector.analyzePixels(flatPeach, w, h, VisualNuditySensitivity.HIGH).detected)
+
+        // 3. Tiny profile avatar with shaded skin (only ~3% of frame) -> NOT detected
+        val tinyAvatar = IntArray(w * h) { argb(240, 240, 240) }
+        for (y in 20 until 32) {
+            for (x in 10 until 22) {
+                val shade = ((x - 10) * 3) + ((y - 20) * 2)
+                tinyAvatar[y * w + x] = argb(215 - shade, 165 - shade, 132 - shade)
+            }
+        }
+        assertFalse(VisualNudityDetector.analyzePixels(tinyAvatar, w, h, VisualNuditySensitivity.MEDIUM).detected)
+
+        // 4. Large shaded skin-tone photo occupying middle ~40% of viewport -> DETECTED with bounds
+        val shadedPhoto = IntArray(w * h) { argb(20, 22, 26) }
+        for (y in 22 until 74) {
+            for (x in 12 until 52) {
+                val dx = (x - 32).toDouble() / 20.0
+                val dy = (y - 48).toDouble() / 26.0
+                val factor = (1.0 - 0.35 * (dx * dx + dy * dy)).coerceIn(0.65, 1.0)
+                val r = (224 * factor).toInt()
+                val g = (172 * factor).toInt()
+                val b = (138 * factor).toInt()
+                shadedPhoto[y * w + x] = argb(r, g, b)
+            }
+        }
+        val detected = VisualNudityDetector.analyzePixels(shadedPhoto, w, h, VisualNuditySensitivity.MEDIUM)
+        assertTrue(detected.detected)
+        val bounds = detected.bounds
+        assertNotNull(bounds)
+        assertTrue(bounds!!.left < bounds.right)
+        assertTrue(bounds.top < bounds.bottom)
     }
 }

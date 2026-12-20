@@ -17,6 +17,16 @@ object AppBlockerEngine {
     private var tempAllowActiveFor: String? = null
     private var lastHandledPackage: String = ""
     private var lastHandledAt: Long = 0L
+    private var suppressedPackage: String = ""
+    private var suppressedUntil: Long = 0L
+
+    fun suppressPackageBriefly(pkg: String, durationMillis: Long) {
+        if (pkg.isEmpty()) return
+        synchronized(lock) {
+            suppressedPackage = pkg
+            suppressedUntil = System.currentTimeMillis() + durationMillis.coerceAtLeast(0L)
+        }
+    }
 
     fun isMonitoringActive(context: Context): Boolean =
         BlockVpnService.isRunning ||
@@ -104,6 +114,9 @@ object AppBlockerEngine {
         if (mode == AppMode.ALLOW) return
 
         val shouldLaunch = synchronized(lock) {
+            if (pkg == suppressedPackage && now < suppressedUntil) {
+                return@synchronized false
+            }
             if (mode == AppMode.DELAY && AppRules.hasTempAllow(context, pkg, now)) {
                 tempAllowActiveFor = pkg
                 if (lastHandledPackage == pkg) {
@@ -124,7 +137,8 @@ object AppBlockerEngine {
         if (!shouldLaunch) return
 
         val bedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
-        BlockerLog.d(TAG) { "Enforcing mode=$mode bedtime=$bedtimeActive on package=$pkg" }
+        val tempBlockRem = AppRules.getEffectiveTempBlockRemainingMillis(context, pkg, now)
+        BlockerLog.d(TAG) { "Enforcing mode=$mode bedtime=$bedtimeActive tempBlockRem=$tempBlockRem on package=$pkg" }
         if (!Settings.canDrawOverlays(context)) {
             BlockerLog.w(TAG, "Overlay permission missing; skipping background BlockActivity launch")
             return
@@ -133,6 +147,7 @@ object AppBlockerEngine {
             putExtra(BlockActivity.EXTRA_PACKAGE, pkg)
             putExtra(BlockActivity.EXTRA_DELAY_MODE, mode == AppMode.DELAY)
             putExtra(BlockActivity.EXTRA_BEDTIME, bedtimeActive)
+            putExtra(BlockActivity.EXTRA_TEMP_BLOCK_REMAINING_MS, tempBlockRem)
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or

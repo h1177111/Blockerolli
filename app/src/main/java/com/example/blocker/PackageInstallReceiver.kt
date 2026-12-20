@@ -14,6 +14,7 @@ class PackageInstallReceiver : BroadcastReceiver() {
         if (pkg.isEmpty()) return
 
         BlockerLog.d("BlockerInstall") { "New package installed: $pkg (newAppMode=${SetupPrefs.getNewAppLockMode(context)})" }
+        AppRules.invalidateSystemCaches()
         SetupPrefs.handleNewlyInstalledPackage(context, pkg)
         AppBlockerEngine.syncServices(context)
         if (BlockVpnService.isRunning && AppRules.isProtectedApp(context, pkg)) {

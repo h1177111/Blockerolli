@@ -7,17 +7,39 @@ import android.os.Build
 import android.provider.Telephony
 import android.telecom.TelecomManager
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicLong
 
 object AppRules {
     private const val PREFS = "blocker_prefs"
     private const val KEY_MODES = "app_modes"
     private const val KEY_TEMP_PASS = "app_temp_pass"
+    private const val KEY_TEMP_BLOCK = "app_temp_block"
+    private const val KEY_FOCUS_TEMP_BLOCK_UNTIL = "focus_temp_block_until"
     private const val KEY_PROTECTION_ENABLED = "protection_enabled"
 
     const val DELAY_SECONDS = 15
     private const val TEMP_ALLOW_MILLIS = 10 * 60 * 1000L
+    private const val SYSTEM_CACHE_TTL_MS = 30_000L
 
     private val lock = Any()
+    private val versionCounter = AtomicLong(1L)
+
+    val rulesVersion: Long
+        get() = versionCounter.get()
+
+    private var modesCache: HashMap<String, AppMode>? = null
+    private var tempPassCache: HashMap<String, Long>? = null
+    private var tempBlockCache: HashMap<String, Long>? = null
+
+    @Volatile
+    private var cachedSystemProtected: Set<String>? = null
+    @Volatile
+    private var cachedSystemProtectedAt: Long = 0L
+
+    @Volatile
+    private var cachedHasInstalledVpn: Boolean? = null
+    @Volatile
+    private var cachedHasInstalledVpnAt: Long = 0L
 
     private data class TargetSpec(
         val packageName: String,
@@ -53,8 +75,21 @@ object AppRules {
         )
     )
 
+    fun invalidateSystemCaches() {
+        cachedSystemProtected = null
+        cachedSystemProtectedAt = 0L
+        cachedHasInstalledVpn = null
+        cachedHasInstalledVpnAt = 0L
+        versionCounter.incrementAndGet()
+    }
+
     fun systemProtectedPackages(context: Context): Set<String> {
-        val pkgs = mutableSetOf<String>()
+        val now = System.currentTimeMillis()
+        val cached = cachedSystemProtected
+        if (cached != null && now - cachedSystemProtectedAt < SYSTEM_CACHE_TTL_MS) {
+            return cached
+        }
+        val pkgs = HashSet<String>(4)
         pkgs.add(context.packageName.trim().lowercase())
         try {
             context.getSystemService(TelecomManager::class.java)
@@ -73,6 +108,8 @@ object AppRules {
                 ?.let { pkgs.add(it) }
         } catch (_: Exception) {
         }
+        cachedSystemProtected = pkgs
+        cachedSystemProtectedAt = now
         return pkgs
     }
 
@@ -97,20 +134,72 @@ object AppRules {
             .apply()
     }
 
+    private fun ensureModesLocked(context: Context): HashMap<String, AppMode> {
+        modesCache?.let { return it }
+        val parsed = HashMap<String, AppMode>()
+        val obj = loadJson(context, KEY_MODES)
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val pkg = keys.next()
+            val raw = obj.optString(pkg, "")
+            if (raw.isNotEmpty()) {
+                try {
+                    parsed[pkg] = AppMode.valueOf(raw)
+                } catch (_: Exception) {
+                }
+            }
+        }
+        modesCache = parsed
+        return parsed
+    }
+
+    private fun ensureTempPassLocked(context: Context): HashMap<String, Long> {
+        tempPassCache?.let { return it }
+        val parsed = HashMap<String, Long>()
+        val obj = loadJson(context, KEY_TEMP_PASS)
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val pkg = keys.next()
+            val until = obj.optLong(pkg, 0L)
+            if (until > 0L) parsed[pkg] = until
+        }
+        tempPassCache = parsed
+        return parsed
+    }
+
+    private fun ensureTempBlockLocked(context: Context): HashMap<String, Long> {
+        tempBlockCache?.let { return it }
+        val parsed = HashMap<String, Long>()
+        val obj = loadJson(context, KEY_TEMP_BLOCK)
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val pkg = keys.next()
+            val until = obj.optLong(pkg, 0L)
+            if (until > 0L) parsed[pkg] = until
+        }
+        tempBlockCache = parsed
+        return parsed
+    }
+
+    private fun persistModesLocked(context: Context, map: Map<String, AppMode>) {
+        val obj = JSONObject()
+        for ((k, v) in map) obj.put(k, v.name)
+        saveJson(context, KEY_MODES, obj)
+    }
+
+    private fun persistLongMapLocked(context: Context, key: String, map: Map<String, Long>) {
+        val obj = JSONObject()
+        for ((k, v) in map) obj.put(k, v)
+        saveJson(context, key, obj)
+    }
+
     fun getRawStoredMode(context: Context, packageName: String): AppMode? {
         synchronized(lock) {
-            val map = loadJson(context, KEY_MODES)
-            val raw = map.optString(packageName, "")
-            if (raw.isEmpty()) return null
-            return try {
-                AppMode.valueOf(raw)
-            } catch (_: Exception) {
-                null
-            }
+            return ensureModesLocked(context)[packageName]
         }
     }
 
-    fun getMode(context: Context, packageName: String): AppMode {
+    fun getMode(context: Context, packageName: String, now: Long = System.currentTimeMillis()): AppMode {
         val protected = isProtectedApp(context, packageName)
         if (protected) return AppMode.ALLOW
         val stored = getRawStoredMode(context, packageName) ?: AppMode.ALLOW
@@ -119,69 +208,235 @@ object AppRules {
             isProtected = false,
             isKnownVpn = BypassGuardPolicy.isKnownVpnPackage(packageName),
             guardVpnApps = SetupPrefs.isGuardVpnAppsEnabled(context),
-            isBedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
+            isBedtimeActive = SetupPrefs.isBedtimeActiveNow(context),
+            isTempBlocked = isTempBlocked(context, packageName, now),
+            isFocusTempBlockActive = isFocusTempBlockActive(context, now)
         )
     }
 
     fun setMode(context: Context, packageName: String, mode: AppMode) {
         if (isProtectedApp(context, packageName)) return
         synchronized(lock) {
-            val map = loadJson(context, KEY_MODES)
+            val modes = ensureModesLocked(context)
             if (mode == AppMode.ALLOW) {
-                map.remove(packageName)
+                modes.remove(packageName)
             } else {
-                map.put(packageName, mode.name)
+                modes[packageName] = mode
             }
-            saveJson(context, KEY_MODES, map)
+            persistModesLocked(context, modes)
             if (mode != AppMode.DELAY) {
-                val passMap = loadJson(context, KEY_TEMP_PASS)
-                if (passMap.has(packageName)) {
-                    passMap.remove(packageName)
-                    saveJson(context, KEY_TEMP_PASS, passMap)
+                val passMap = ensureTempPassLocked(context)
+                if (passMap.remove(packageName) != null) {
+                    persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
                 }
+            }
+            versionCounter.incrementAndGet()
+        }
+    }
+
+    fun setTempBlock(
+        context: Context,
+        packageName: String,
+        minutes: Int,
+        now: Long = System.currentTimeMillis()
+    ) {
+        if (isProtectedApp(context, packageName)) return
+        val expiry = TempBlockPolicy.computeExpiryMillis(now, minutes)
+        synchronized(lock) {
+            val blocks = ensureTempBlockLocked(context)
+            blocks[packageName] = expiry
+            persistLongMapLocked(context, KEY_TEMP_BLOCK, blocks)
+            val passMap = ensureTempPassLocked(context)
+            if (passMap.remove(packageName) != null) {
+                persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
+            }
+            versionCounter.incrementAndGet()
+        }
+    }
+
+    fun clearTempBlock(context: Context, packageName: String) {
+        synchronized(lock) {
+            val blocks = ensureTempBlockLocked(context)
+            if (blocks.remove(packageName) != null) {
+                persistLongMapLocked(context, KEY_TEMP_BLOCK, blocks)
+                versionCounter.incrementAndGet()
             }
         }
     }
 
+    fun getTempBlockRemainingMillis(
+        context: Context,
+        packageName: String,
+        now: Long = System.currentTimeMillis()
+    ): Long {
+        synchronized(lock) {
+            val blocks = ensureTempBlockLocked(context)
+            val until = blocks[packageName] ?: return 0L
+            if (until <= now) {
+                blocks.remove(packageName)
+                persistLongMapLocked(context, KEY_TEMP_BLOCK, blocks)
+                versionCounter.incrementAndGet()
+                return 0L
+            }
+            return TempBlockPolicy.remainingMillis(until, now)
+        }
+    }
+
+    fun isTempBlocked(
+        context: Context,
+        packageName: String,
+        now: Long = System.currentTimeMillis()
+    ): Boolean = getTempBlockRemainingMillis(context, packageName, now) > 0L
+
+    fun getActiveTempBlockedCount(
+        context: Context,
+        now: Long = System.currentTimeMillis()
+    ): Int {
+        synchronized(lock) {
+            val blocks = ensureTempBlockLocked(context)
+            if (blocks.isEmpty()) return 0
+            var count = 0
+            var dirty = false
+            val it = blocks.entries.iterator()
+            while (it.hasNext()) {
+                val (pkg, until) = it.next()
+                if (until > now && !isProtectedApp(context, pkg)) {
+                    count++
+                } else {
+                    it.remove()
+                    dirty = true
+                }
+            }
+            if (dirty) {
+                persistLongMapLocked(context, KEY_TEMP_BLOCK, blocks)
+                versionCounter.incrementAndGet()
+            }
+            return count
+        }
+    }
+
+    fun setFocusTempBlock(
+        context: Context,
+        minutes: Int,
+        now: Long = System.currentTimeMillis()
+    ) {
+        val expiry = TempBlockPolicy.computeExpiryMillis(now, minutes)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_FOCUS_TEMP_BLOCK_UNTIL, expiry)
+            .apply()
+        versionCounter.incrementAndGet()
+    }
+
+    fun clearFocusTempBlock(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_FOCUS_TEMP_BLOCK_UNTIL)
+            .apply()
+        versionCounter.incrementAndGet()
+    }
+
+    fun getFocusTempBlockRemainingMillis(
+        context: Context,
+        now: Long = System.currentTimeMillis()
+    ): Long {
+        val until = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(KEY_FOCUS_TEMP_BLOCK_UNTIL, 0L)
+        return TempBlockPolicy.remainingMillis(until, now)
+    }
+
+    fun isFocusTempBlockActive(
+        context: Context,
+        now: Long = System.currentTimeMillis()
+    ): Boolean = getFocusTempBlockRemainingMillis(context, now) > 0L
+
+    fun getEffectiveTempBlockRemainingMillis(
+        context: Context,
+        packageName: String,
+        now: Long = System.currentTimeMillis()
+    ): Long {
+        val direct = getTempBlockRemainingMillis(context, packageName, now)
+        if (direct > 0L) return direct
+        val focusRem = getFocusTempBlockRemainingMillis(context, now)
+        if (focusRem <= 0L) return 0L
+        val stored = getRawStoredMode(context, packageName) ?: AppMode.ALLOW
+        val baseEffective = BypassGuardPolicy.effectiveAppMode(
+            baseMode = stored,
+            isProtected = isProtectedApp(context, packageName),
+            isKnownVpn = BypassGuardPolicy.isKnownVpnPackage(packageName),
+            guardVpnApps = SetupPrefs.isGuardVpnAppsEnabled(context),
+            isBedtimeActive = false
+        )
+        return if (baseEffective == AppMode.DELAY) focusRem else 0L
+    }
+
     fun grantTempAllow(context: Context, packageName: String, now: Long = System.currentTimeMillis()) {
         synchronized(lock) {
-            val map = loadJson(context, KEY_TEMP_PASS)
-            map.put(packageName, now + TEMP_ALLOW_MILLIS)
-            saveJson(context, KEY_TEMP_PASS, map)
+            val passMap = ensureTempPassLocked(context)
+            passMap[packageName] = now + TEMP_ALLOW_MILLIS
+            persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
+            versionCounter.incrementAndGet()
+        }
+    }
+
+    fun revokeTempAllow(context: Context, packageName: String) {
+        if (packageName.isEmpty()) return
+        synchronized(lock) {
+            val passMap = ensureTempPassLocked(context)
+            if (passMap.remove(packageName) != null) {
+                persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
+                versionCounter.incrementAndGet()
+            }
         }
     }
 
     fun hasTempAllow(context: Context, packageName: String, now: Long = System.currentTimeMillis()): Boolean {
         synchronized(lock) {
-            val map = loadJson(context, KEY_TEMP_PASS)
-            val until = map.optLong(packageName, 0L)
-            return until > now
+            val passMap = ensureTempPassLocked(context)
+            val until = passMap[packageName] ?: return false
+            if (until <= now) {
+                passMap.remove(packageName)
+                persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
+                versionCounter.incrementAndGet()
+                return false
+            }
+            return true
         }
     }
 
+    private fun hasAnyInstalledKnownVpn(context: Context, now: Long): Boolean {
+        val cached = cachedHasInstalledVpn
+        if (cached != null && now - cachedHasInstalledVpnAt < SYSTEM_CACHE_TTL_MS) {
+            return cached
+        }
+        val pm = context.packageManager
+        var found = false
+        for (vpnPkg in BypassGuardPolicy.knownVpnPackages) {
+            try {
+                pm.getPackageInfo(vpnPkg, 0)
+                found = true
+                break
+            } catch (_: Exception) {
+            }
+        }
+        cachedHasInstalledVpn = found
+        cachedHasInstalledVpnAt = now
+        return found
+    }
+
     fun hasRestrictedApps(context: Context): Boolean {
+        val now = System.currentTimeMillis()
+        if (getActiveTempBlockedCount(context, now) > 0) return true
         synchronized(lock) {
-            val map = loadJson(context, KEY_MODES)
-            val keys = map.keys()
-            while (keys.hasNext()) {
-                val pkg = keys.next()
-                if (!isProtectedApp(context, pkg)) {
-                    val mode = map.optString(pkg, AppMode.ALLOW.name)
-                    if (mode == AppMode.BLOCK.name || mode == AppMode.DELAY.name) {
-                        return true
-                    }
+            val modes = ensureModesLocked(context)
+            for ((pkg, mode) in modes) {
+                if ((mode == AppMode.BLOCK || mode == AppMode.DELAY) && !isProtectedApp(context, pkg)) {
+                    return true
                 }
             }
         }
-        if (SetupPrefs.isGuardVpnAppsEnabled(context)) {
-            val pm = context.packageManager
-            for (vpnPkg in BypassGuardPolicy.knownVpnPackages) {
-                try {
-                    pm.getPackageInfo(vpnPkg, 0)
-                    return true
-                } catch (_: Exception) {
-                }
-            }
+        if (SetupPrefs.isGuardVpnAppsEnabled(context) && hasAnyInstalledKnownVpn(context, now)) {
+            return true
         }
         return false
     }
@@ -190,11 +445,15 @@ object AppRules {
         ProtectionPolicy.protectedPackages + systemProtectedPackages(context)
 
     fun blockedDomains(context: Context): Set<String> {
-        val domains = mutableSetOf<String>()
+        val domains = HashSet<String>()
+        val now = System.currentTimeMillis()
         val bedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
+        val focusActive = isFocusTempBlockActive(context, now)
         for (spec in targets) {
-            val mode = getMode(context, spec.packageName)
-            val tempAllowed = !bedtimeActive && mode == AppMode.DELAY && hasTempAllow(context, spec.packageName)
+            val mode = getMode(context, spec.packageName, now)
+            val tempBlocked = isTempBlocked(context, spec.packageName, now)
+            val tempAllowed = !bedtimeActive && !focusActive && !tempBlocked &&
+                mode == AppMode.DELAY && hasTempAllow(context, spec.packageName, now)
             if (mode == AppMode.BLOCK || (mode == AppMode.DELAY && !tempAllowed)) {
                 domains.addAll(spec.domains)
             }

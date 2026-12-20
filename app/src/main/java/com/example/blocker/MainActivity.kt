@@ -2,11 +2,13 @@ package com.example.blocker
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.net.VpnService
+import android.util.LruCache
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -43,6 +45,11 @@ class MainActivity : Activity() {
     private lateinit var passageTranslation: TextView
     private lateinit var passageSource: TextView
     private lateinit var protectionButton: Button
+    private lateinit var tempBlockCard: LinearLayout
+    private lateinit var tempBlockTitleView: TextView
+    private lateinit var tempBlockSubView: TextView
+    private lateinit var tempBlockPrimaryBtn: Button
+    private lateinit var tempBlockEndBtn: Button
     private lateinit var slowUnlockCard: LinearLayout
     private lateinit var slowUnlockStatusView: TextView
     private lateinit var slowUnlockCancelBtn: Button
@@ -63,13 +70,15 @@ class MainActivity : Activity() {
     private lateinit var appRulesContainer: LinearLayout
     private var currentAppFilter: AppListFilter = AppListFilter.ALL
     private var allManagedApps: List<ManagedApp> = emptyList()
-    private val appIconCache = HashMap<String, Drawable?>()
+    private val appIconCache = LruCache<String, Drawable>(48)
+    private val missingAppIcons = HashSet<String>()
 
     // Sites tab
     private lateinit var allowlistContainer: LinearLayout
     private lateinit var allowInput: EditText
     private lateinit var sitesSafeSearchView: TextView
     private lateinit var sitesProxyView: TextView
+    private var hasPendingAllowlistEntry: Boolean = false
 
     // Bottom nav views
     private data class NavViews(
@@ -82,16 +91,23 @@ class MainActivity : Activity() {
     private val navTabs = mutableListOf<NavViews>()
 
     private var lastRenderedActive: Boolean? = null
+    private var lastStatusBadgeStyle: Int = -1 // 0 = off, 1 = active
+    private var lastTempBlockUiMode: Int = -1 // 0 = idle, 1 = focus, 2 = apps
+    private var cachedDnsStatus: DnsStatus? = null
+    private var cachedDnsStatusAt: Long = 0L
 
     private val ticker = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
         override fun run() {
-            if (currentTab == MainTab.SITES) {
+            if (currentTab == MainTab.SITES && hasPendingAllowlistEntry) {
                 renderAllowlist()
             }
-            renderProtectionState()
-            renderSlowUnlockCard()
-            renderStage4Banners()
+            renderProtectionState(allowDnsCache = true)
+            if (currentTab == MainTab.HOME) {
+                renderTempBlockCard()
+                renderSlowUnlockCard()
+                renderStage4Banners()
+            }
             ticker.postDelayed(this, 1000L)
         }
     }
@@ -153,6 +169,51 @@ class MainActivity : Activity() {
             setOnClickListener {
                 if (BlockVpnService.isRunning) confirmStop() else start()
             }
+        }
+
+        tempBlockTitleView = TextView(this).apply {
+            textSize = 15f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        tempBlockSubView = TextView(this).apply {
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp4, 0, dp10)
+        }
+        tempBlockPrimaryBtn = UiStyle.chipButton(
+            this,
+            getString(R.string.temp_block_home_btn),
+            p.secondaryContainer,
+            p.onSecondaryContainer
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { showTempBlockLauncherDialog() }
+        }
+        tempBlockEndBtn = UiStyle.chipButton(
+            this,
+            getString(R.string.temp_block_end_early_short),
+            p.surface,
+            p.onSurface,
+            p.outline
+        ).apply {
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = dp8
+            }
+            setOnClickListener { confirmEndFocusTempBlock() }
+        }
+        val tempBlockBtnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(tempBlockPrimaryBtn)
+            addView(tempBlockEndBtn)
+        }
+        tempBlockCard = UiStyle.card(this, p.surfaceContainer, radiusDp = 22f, paddingDp = 16f, strokeColor = p.outline).apply {
+            addView(tempBlockTitleView)
+            addView(tempBlockSubView)
+            addView(tempBlockBtnRow)
         }
 
         slowUnlockStatusView = TextView(this).apply {
@@ -307,6 +368,7 @@ class MainActivity : Activity() {
         homePane = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(protectionButton)
+            addView(tempBlockCard, topMarginParams(dp10))
             addView(slowUnlockCard, topMarginParams(dp10))
             addView(bedtimeCard, topMarginParams(dp10))
             addView(settingsPauseCard, topMarginParams(dp10))
@@ -644,7 +706,11 @@ class MainActivity : Activity() {
                 Typeface.NORMAL
             )
         }
-        if (tab == MainTab.SITES) {
+        if (tab == MainTab.HOME && ::tempBlockCard.isInitialized) {
+            renderTempBlockCard()
+            renderSlowUnlockCard()
+            renderStage4Banners()
+        } else if (tab == MainTab.SITES) {
             renderAllowlist()
             renderSitesShieldSummary()
         }
@@ -673,6 +739,7 @@ class MainActivity : Activity() {
         renderSitesShieldSummary()
         renderAllowlist()
         renderProtectionState()
+        renderTempBlockCard()
         renderSlowUnlockCard()
         renderStage4Banners()
         ticker.removeCallbacks(tickRunnable)
@@ -717,6 +784,223 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun renderTempBlockCard() {
+        val now = System.currentTimeMillis()
+        val focusRem = AppRules.getFocusTempBlockRemainingMillis(this, now)
+        val appCount = AppRules.getActiveTempBlockedCount(this, now)
+        when {
+            focusRem > 0L -> {
+                if (lastTempBlockUiMode != 1) {
+                    lastTempBlockUiMode = 1
+                    tempBlockCard.background = UiStyle.roundedBg(p.tertiaryContainer, 22f, this)
+                    tempBlockTitleView.setTextColor(p.onTertiaryContainer)
+                    tempBlockSubView.setTextColor(p.onTertiaryContainer)
+                    tempBlockPrimaryBtn.text = getString(R.string.temp_block_extend_btn)
+                    tempBlockPrimaryBtn.background = UiStyle.rippleBg(p.surface, (p.onSurface and 0x33FFFFFF), 18f, this)
+                    tempBlockPrimaryBtn.setTextColor(p.onSurface)
+                    tempBlockEndBtn.visibility = View.VISIBLE
+                }
+                tempBlockTitleView.text = getString(
+                    R.string.temp_block_home_active_title,
+                    SlowUnlockPolicy.formatDurationExact(focusRem)
+                )
+                tempBlockSubView.text = if (appCount > 0) {
+                    getString(R.string.temp_block_home_active_both_sub, appCount)
+                } else {
+                    getString(R.string.temp_block_home_active_focus_sub)
+                }
+            }
+            appCount > 0 -> {
+                if (lastTempBlockUiMode != 2) {
+                    lastTempBlockUiMode = 2
+                    tempBlockCard.background = UiStyle.roundedBg(p.secondaryContainer, 22f, this)
+                    tempBlockTitleView.setTextColor(p.onSecondaryContainer)
+                    tempBlockSubView.setTextColor(p.onSecondaryContainer)
+                    tempBlockSubView.text = getString(R.string.temp_block_home_apps_active_sub)
+                    tempBlockPrimaryBtn.text = getString(R.string.temp_block_home_btn)
+                    tempBlockPrimaryBtn.background = UiStyle.rippleBg(p.surface, (p.onSurface and 0x33FFFFFF), 18f, this)
+                    tempBlockPrimaryBtn.setTextColor(p.onSurface)
+                    tempBlockEndBtn.visibility = View.GONE
+                }
+                tempBlockTitleView.text = getString(R.string.temp_block_home_apps_active_title, appCount)
+            }
+            else -> {
+                if (lastTempBlockUiMode != 0) {
+                    lastTempBlockUiMode = 0
+                    tempBlockCard.background = UiStyle.roundedBg(p.surfaceContainer, 22f, this, p.outline)
+                    tempBlockTitleView.setTextColor(p.onSurface)
+                    tempBlockSubView.setTextColor(p.onSurfaceVariant)
+                    tempBlockTitleView.text = getString(R.string.temp_block_home_idle_title)
+                    tempBlockSubView.text = getString(R.string.temp_block_home_idle_sub)
+                    tempBlockPrimaryBtn.text = getString(R.string.temp_block_home_btn)
+                    tempBlockPrimaryBtn.background = UiStyle.rippleBg(p.secondaryContainer, (p.onSecondaryContainer and 0x33FFFFFF), 18f, this)
+                    tempBlockPrimaryBtn.setTextColor(p.onSecondaryContainer)
+                    tempBlockEndBtn.visibility = View.GONE
+                }
+            }
+        }
+    }
+
+    private fun showTempBlockLauncherDialog() {
+        val dp8 = UiStyle.dp(this, 8f)
+        val dp12 = UiStyle.dp(this, 12f)
+        val dp16 = UiStyle.dp(this, 16f)
+
+        val titleView = TextView(this).apply {
+            text = getString(R.string.temp_block_launcher_title)
+            textSize = 20f
+            setTextColor(p.onSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val subView = TextView(this).apply {
+            text = getString(R.string.temp_block_launcher_sub)
+            textSize = 13f
+            setTextColor(p.onSurfaceVariant)
+            setLineSpacing(0f, 1.3f)
+            setPadding(0, dp8 / 2, 0, dp16)
+        }
+        val holder = arrayOfNulls<AlertDialog>(1)
+        val focusBtn = UiStyle.button(
+            this,
+            getString(R.string.temp_block_mode_focus_btn),
+            p.primary,
+            p.onPrimary,
+            radiusDp = 20f,
+            heightDp = 46f
+        ).apply {
+            setOnClickListener {
+                holder[0]?.dismiss()
+                ChallengeDialog.promptTempBlockMinutes(
+                    activity = this@MainActivity,
+                    p = p,
+                    title = getString(R.string.temp_block_focus_title),
+                    subtitle = getString(R.string.temp_block_focus_sub)
+                ) { mins ->
+                    AppRules.setFocusTempBlock(this@MainActivity, mins)
+                    if (BlockVpnService.isRunning) BlockVpnService.reload(this@MainActivity)
+                    AppBlockerEngine.syncServices(this@MainActivity)
+                    renderTempBlockCard()
+                    renderAppRules()
+                    updateWarnings()
+                    renderProtectionState()
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.temp_block_focus_started_toast, mins),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+        val pickAppsBtn = UiStyle.button(
+            this,
+            getString(R.string.temp_block_mode_pick_apps_btn),
+            p.secondaryContainer,
+            p.onSecondaryContainer,
+            radiusDp = 20f,
+            heightDp = 46f
+        ).apply {
+            setOnClickListener {
+                holder[0]?.dismiss()
+                showMultiAppTempBlockDialog()
+            }
+        }
+        val cancelBtn = UiStyle.button(
+            this,
+            getString(R.string.temp_block_cancel),
+            p.surfaceContainerHigh,
+            p.onSurface,
+            radiusDp = 20f,
+            strokeColor = p.outline,
+            heightDp = 44f
+        ).apply {
+            setOnClickListener { holder[0]?.dismiss() }
+        }
+        val card = UiStyle.card(this, p.surfaceContainerHigh, radiusDp = 28f, paddingDp = 24f).apply {
+            addView(titleView)
+            addView(subView)
+            addView(focusBtn)
+            addView(pickAppsBtn, topMarginParams(dp12))
+            addView(cancelBtn, topMarginParams(dp12))
+        }
+        val dialog = AlertDialog.Builder(this).setView(card).create()
+        holder[0] = dialog
+        dialog.window?.setBackgroundDrawable(UiStyle.roundedBg(p.surfaceContainerHigh, 28f, this))
+        dialog.show()
+    }
+
+    private fun showMultiAppTempBlockDialog() {
+        val apps = AppRules.getManagedApps(this).filter { it.installed }
+        if (apps.isEmpty()) {
+            Toast.makeText(this, getString(R.string.apps_empty_search), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = apps.map { it.label }.toTypedArray()
+        val checked = BooleanArray(apps.size) { idx ->
+            AppRules.isTempBlocked(this, apps[idx].packageName)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.temp_block_pick_apps_title))
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton(getString(R.string.temp_block_next_minutes_btn)) { _, _ ->
+                val selected = apps.filterIndexed { index, _ -> checked[index] }
+                if (selected.isEmpty()) {
+                    Toast.makeText(this, getString(R.string.temp_block_pick_at_least_one), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                ChallengeDialog.promptTempBlockMinutes(
+                    activity = this,
+                    p = p,
+                    title = getString(R.string.temp_block_selected_title, selected.size),
+                    subtitle = getString(R.string.temp_block_app_sub)
+                ) { mins ->
+                    for (app in selected) {
+                        AppRules.setTempBlock(this, app.packageName, mins)
+                    }
+                    if (BlockVpnService.isRunning) BlockVpnService.reload(this)
+                    AppBlockerEngine.syncServices(this)
+                    renderTempBlockCard()
+                    renderAppRules()
+                    updateWarnings()
+                    renderProtectionState()
+                    Toast.makeText(
+                        this,
+                        getString(R.string.temp_block_multi_started_toast, selected.size, mins),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            .setNegativeButton(getString(R.string.temp_block_cancel), null)
+            .show()
+    }
+
+    private fun confirmEndFocusTempBlock() {
+        SlowUnlockManager.requireSlowUnlockOrProceed(
+            activity = this,
+            p = p,
+            actionLabel = getString(R.string.slow_unlock_action_end_temp_block),
+            scope = SlowUnlockScope.APP_RULES,
+            onStateChanged = { renderSlowUnlockCard() }
+        ) {
+            ChallengeDialog.confirm50CharCode(
+                activity = this,
+                p = p,
+                title = getString(R.string.temp_block_end_title),
+                subtitle = getString(R.string.temp_block_end_focus_sub),
+                confirmLabel = getString(R.string.temp_block_end_confirm),
+                cancelLabel = getString(R.string.settings_keep_on)
+            ) {
+                AppRules.clearFocusTempBlock(this)
+                if (BlockVpnService.isRunning) BlockVpnService.reload(this)
+                AppBlockerEngine.syncServices(this)
+                renderTempBlockCard()
+                renderAppRules()
+                Toast.makeText(this, getString(R.string.temp_block_ended_toast), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun renderSlowUnlockCard() {
         val state = SlowUnlockManager.getState(this)
         when (state.status) {
@@ -747,12 +1031,38 @@ class MainActivity : Activity() {
         ticker.removeCallbacks(tickRunnable)
     }
 
-    private fun renderProtectionState() {
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            appIconCache.evictAll()
+        }
+    }
+
+    override fun onDestroy() {
+        ticker.removeCallbacksAndMessages(null)
+        appIconCache.evictAll()
+        missingAppIcons.clear()
+        super.onDestroy()
+    }
+
+    private fun applyStatusBadgeStyle(isActiveStyle: Boolean) {
+        val styleCode = if (isActiveStyle) 1 else 0
+        if (lastStatusBadgeStyle == styleCode) return
+        lastStatusBadgeStyle = styleCode
+        if (isActiveStyle) {
+            statusBadge.setTextColor(p.onPrimaryContainer)
+            statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
+        } else {
+            statusBadge.setTextColor(p.onSurfaceVariant)
+            statusBadge.background = UiStyle.roundedBg(p.surfaceContainerHigh, 16f, this)
+        }
+    }
+
+    private fun renderProtectionState(allowDnsCache: Boolean = false) {
         val active = BlockVpnService.isRunning
         if (active) {
             statusBadge.text = getString(R.string.status_protection_active)
-            statusBadge.setTextColor(p.onPrimaryContainer)
-            statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
+            applyStatusBadgeStyle(isActiveStyle = true)
             if (lastRenderedActive != true) {
                 lastRenderedActive = true
                 protectionButton.text = getString(R.string.btn_turn_protection_off)
@@ -766,7 +1076,15 @@ class MainActivity : Activity() {
                 )
             }
         } else {
-            val dnsStatus = DnsDetector.detectUnderlyingFamilyDns(this)
+            val now = System.currentTimeMillis()
+            val dnsStatus = if (allowDnsCache && cachedDnsStatus != null && now - cachedDnsStatusAt < 5000L) {
+                cachedDnsStatus!!
+            } else {
+                DnsDetector.detectUnderlyingFamilyDns(this).also {
+                    cachedDnsStatus = it
+                    cachedDnsStatusAt = now
+                }
+            }
             val appGuardOn = AppBlockerEngine.isMonitoringActive(this) && AppRules.hasRestrictedApps(this)
             if (dnsStatus.isFamilyDnsActive) {
                 statusBadge.text = if (appGuardOn) {
@@ -774,16 +1092,13 @@ class MainActivity : Activity() {
                 } else {
                     getString(R.string.status_family_dns, dnsStatus.matchedValue)
                 }
-                statusBadge.setTextColor(p.onPrimaryContainer)
-                statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
+                applyStatusBadgeStyle(isActiveStyle = true)
             } else if (appGuardOn) {
                 statusBadge.text = getString(R.string.status_app_guard_active)
-                statusBadge.setTextColor(p.onPrimaryContainer)
-                statusBadge.background = UiStyle.roundedBg(p.primaryContainer, 16f, this)
+                applyStatusBadgeStyle(isActiveStyle = true)
             } else {
                 statusBadge.text = getString(R.string.status_protection_off)
-                statusBadge.setTextColor(p.onSurfaceVariant)
-                statusBadge.background = UiStyle.roundedBg(p.surfaceContainerHigh, 16f, this)
+                applyStatusBadgeStyle(isActiveStyle = false)
             }
             if (lastRenderedActive != false) {
                 lastRenderedActive = false
@@ -847,6 +1162,7 @@ class MainActivity : Activity() {
         allowlistContainer.removeAllViews()
         val now = System.currentTimeMillis()
         val entries = Allowlist.list(this)
+        hasPendingAllowlistEntry = false
         if (entries.isEmpty()) {
             allowlistContainer.addView(TextView(this).apply {
                 text = getString(R.string.allowlist_empty)
@@ -863,6 +1179,7 @@ class MainActivity : Activity() {
                 setPadding(0, rowPad / 2, 0, rowPad / 2)
             }
             val remaining = entry.remainingMillis(now)
+            if (remaining > 0L) hasPendingAllowlistEntry = true
             val status = if (remaining <= 0L) {
                 getString(R.string.allowlist_allowed, entry.domain)
             } else {
@@ -992,7 +1309,10 @@ class MainActivity : Activity() {
                 setTextColor(if (app.installed) p.onSurface else p.onSurfaceVariant)
             }
             val storedMode = AppRules.getRawStoredMode(this, app.packageName) ?: AppMode.ALLOW
+            val tempBlockRem = AppRules.getEffectiveTempBlockRemainingMillis(this, app.packageName)
             val subSuffix = when {
+                tempBlockRem > 0L ->
+                    getString(R.string.apps_sub_temp_block, TempBlockPolicy.formatShortRemaining(tempBlockRem))
                 bedtimeActive && app.mode == AppMode.BLOCK && storedMode != AppMode.BLOCK ->
                     getString(R.string.apps_sub_bedtime_block)
                 vpnGuardOn && BypassGuardPolicy.isKnownVpnPackage(app.packageName) && storedMode == AppMode.ALLOW ->
@@ -1036,13 +1356,18 @@ class MainActivity : Activity() {
 
     private fun loadAppIcon(app: ManagedApp): Drawable? {
         if (!app.installed) return null
-        if (appIconCache.containsKey(app.packageName)) return appIconCache[app.packageName]
+        if (app.packageName in missingAppIcons) return null
+        appIconCache.get(app.packageName)?.let { return it }
         val icon = try {
             packageManager.getApplicationIcon(app.packageName)
         } catch (_: Exception) {
             null
         }
-        appIconCache[app.packageName] = icon
+        if (icon != null) {
+            appIconCache.put(app.packageName, icon)
+        } else {
+            missingAppIcons.add(app.packageName)
+        }
         return icon
     }
 
@@ -1189,6 +1514,7 @@ class MainActivity : Activity() {
             activity = this,
             p = p,
             actionLabel = getString(R.string.slow_unlock_action_stop_vpn),
+            scope = SlowUnlockScope.CORE_PROTECTION,
             onStateChanged = { renderSlowUnlockCard() }
         ) {
             ChallengeDialog.confirm50CharCode(

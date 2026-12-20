@@ -15,9 +15,11 @@ import java.net.DatagramSocket
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class BlockVpnService : VpnService() {
     companion object {
@@ -29,6 +31,8 @@ class BlockVpnService : VpnService() {
         var isRunning: Boolean = false
         @Volatile
         private var suppressExampleRedirectUntil: Long = 0L
+        @Volatile
+        private var suppressAllRedirectsUntil: Long = 0L
 
         fun suppressExampleRedirectFor(durationMillis: Long) {
             suppressExampleRedirectUntil = System.currentTimeMillis() + durationMillis
@@ -36,6 +40,13 @@ class BlockVpnService : VpnService() {
 
         fun clearExampleRedirectSuppression() {
             suppressExampleRedirectUntil = 0L
+        }
+
+        fun suppressRedirectsFor(durationMillis: Long) {
+            val until = System.currentTimeMillis() + durationMillis.coerceAtLeast(0L)
+            if (until > suppressAllRedirectsUntil) {
+                suppressAllRedirectsUntil = until
+            }
         }
 
         fun start(context: Context) {
@@ -77,11 +88,27 @@ class BlockVpnService : VpnService() {
         "2606:4700:4700::1113",
         "2606:4700:4700::1003"
     ) // Cloudflare 1.1.1.1 for Families (malware & adult)
+    private val upstreamAddresses: List<InetAddress> by lazy {
+        upstreams.mapNotNull { ip ->
+            try {
+                InetAddress.getByName(ip)
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
     private val safeSearchCache = ConcurrentHashMap<String, Pair<ByteArray, Long>>()
+    private val blockedDomainsLock = Any()
+    @Volatile
+    private var cachedBlockedDomains: Set<String> = blocked
+    private var cachedBlockedVersion: Long = -1L
+    private var cachedBlockedAt: Long = 0L
+    private var cachedBlockedProxyFlag: Boolean = false
     private var tun: ParcelFileDescriptor? = null
+    private var dnsPool: ExecutorService? = null
     private var watcher: ScheduledExecutorService? = null
     private var installReceiver: BroadcastReceiver? = null
-    private var lastRedirectHost: String = ""
+    private val redirectLock = Any()
     private var lastRedirectAt: Long = 0L
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -98,21 +125,22 @@ class BlockVpnService : VpnService() {
             ACTION_STOP -> {
                 BlockerLog.d(TAG) { "Stopping VPN protection via ACTION_STOP" }
                 AppRules.setProtectionEnabled(this, false)
-                close(removeForeground = true)
+                close(removeForeground = true, releaseCaches = true)
                 stopSelf()
                 AppBlockerEngine.syncServices(this)
                 return START_NOT_STICKY
             }
             ACTION_RELOAD -> {
                 BlockerLog.d(TAG) { "Reloading VPN tunnel routes and rules" }
-                close(removeForeground = false)
+                invalidateBlockedDomainsCache()
+                close(removeForeground = false, releaseCaches = false)
             }
         }
         if (tun != null) return START_STICKY
 
         val fd = establishTun() ?: run {
             BlockerLog.w(TAG, "Builder.establish() returned null")
-            close(removeForeground = true)
+            close(removeForeground = true, releaseCaches = true)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -121,7 +149,10 @@ class BlockVpnService : VpnService() {
         AppRules.setProtectionEnabled(this, true)
         AppBlockerEngine.syncServices(this)
         BlockerLog.d(TAG) { "VPN tunnel established; disallowedPackages=${AppRules.disallowedPackages(this).size}" }
-        Thread { run(fd) }.start()
+        Thread({ run(fd) }, "blockerolli-vpn-tun").apply {
+            isDaemon = true
+            start()
+        }
         startAppWatcher()
         return START_STICKY
     }
@@ -167,7 +198,9 @@ class BlockVpnService : VpnService() {
 
     private fun startAppWatcher() {
         watcher?.shutdownNow()
-        val sched = Executors.newSingleThreadScheduledExecutor()
+        val sched = Executors.newSingleThreadScheduledExecutor { runnable ->
+            Thread(runnable, "blockerolli-vpn-watcher").apply { isDaemon = true }
+        }
         watcher = sched
         sched.scheduleWithFixedDelay({
             try {
@@ -180,16 +213,77 @@ class BlockVpnService : VpnService() {
     private fun run(fd: ParcelFileDescriptor) {
         val input = FileInputStream(fd.fileDescriptor)
         val output = FileOutputStream(fd.fileDescriptor)
-        val pool = Executors.newFixedThreadPool(8)
+        val workerIds = AtomicInteger(1)
+        val pool = Executors.newFixedThreadPool(4) { runnable ->
+            Thread(runnable, "blockerolli-dns-${workerIds.getAndIncrement()}").apply { isDaemon = true }
+        }
+        dnsPool = pool
         val buffer = ByteArray(32767)
         try {
-            while (true) {
+            while (!Thread.currentThread().isInterrupted) {
                 val n = input.read(buffer)
                 if (n <= 0) continue
                 val packet = buffer.copyOf(n)
-                pool.execute { try { handle(packet, output) } catch (_: Exception) {} }
+                try {
+                    pool.execute { try { handle(packet, output) } catch (_: Exception) {} }
+                } catch (_: Exception) {
+                    break
+                }
             }
-        } catch (_: Exception) {} finally { pool.shutdown() }
+        } catch (_: Exception) {
+        } finally {
+            pool.shutdownNow()
+            if (dnsPool === pool) dnsPool = null
+            try {
+                input.close()
+            } catch (_: Exception) {
+            }
+            try {
+                output.close()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun invalidateBlockedDomainsCache() {
+        synchronized(blockedDomainsLock) {
+            cachedBlockedVersion = -1L
+            cachedBlockedAt = 0L
+        }
+    }
+
+    private fun getCombinedBlockedDomains(): Set<String> {
+        val now = System.currentTimeMillis()
+        val version = AppRules.rulesVersion
+        val proxiesOn = SetupPrefs.isBlockWebProxiesEnabled(this)
+        if (cachedBlockedVersion == version &&
+            cachedBlockedProxyFlag == proxiesOn &&
+            now - cachedBlockedAt < 1000L
+        ) {
+            return cachedBlockedDomains
+        }
+        synchronized(blockedDomainsLock) {
+            if (cachedBlockedVersion == version &&
+                cachedBlockedProxyFlag == proxiesOn &&
+                now - cachedBlockedAt < 1000L
+            ) {
+                return cachedBlockedDomains
+            }
+            val dynamic = AppRules.blockedDomains(this)
+            val combined = if (dynamic.isEmpty()) {
+                blocked
+            } else {
+                HashSet<String>(blocked.size + dynamic.size).apply {
+                    addAll(blocked)
+                    addAll(dynamic)
+                }
+            }
+            cachedBlockedDomains = combined
+            cachedBlockedVersion = version
+            cachedBlockedProxyFlag = proxiesOn
+            cachedBlockedAt = now
+            return combined
+        }
     }
 
     private fun handle(p: ByteArray, out: FileOutputStream) {
@@ -221,7 +315,7 @@ class BlockVpnService : VpnService() {
 
         val allowlisted = Allowlist.isAllowed(this, host)
         val protectedOrAllowed = ProtectionPolicy.isProtectedDomain(host) || allowlisted
-        val allBlocked = blocked + AppRules.blockedDomains(this)
+        val allBlocked = getCombinedBlockedDomains()
         val adultIndex = if (!protectedOrAllowed) AdultHostsIndex.ensureLoaded(this) else null
         val isLocalBlocked = !allowlisted && ProtectionPolicy.isDomainBlocked(
             host = host,
@@ -338,12 +432,12 @@ class BlockVpnService : VpnService() {
     }
 
     private fun forwardOrNull(q: ByteArray): ByteArray? {
-        for (dnsIp in upstreams) {
+        for (dnsAddr in upstreamAddresses) {
             try {
                 return DatagramSocket().use { s ->
                     protect(s)
                     s.soTimeout = 1200
-                    s.send(DatagramPacket(q, q.size, InetAddress.getByName(dnsIp), 53))
+                    s.send(DatagramPacket(q, q.size, dnsAddr, 53))
                     val r = DatagramPacket(ByteArray(4096), 4096)
                     s.receive(r)
                     r.data.copyOf(r.length)
@@ -374,16 +468,23 @@ class BlockVpnService : VpnService() {
     }
 
     private fun redirectBlocked(host: String) {
+        if (BlockActivity.isVisible) return
+        val now = System.currentTimeMillis()
+        if (now < suppressAllRedirectsUntil) return
+
         val pm = getSystemService(PowerManager::class.java)
         if (pm != null && !pm.isInteractive) return
         val km = getSystemService(KeyguardManager::class.java)
         if (km != null && km.isKeyguardLocked) return
         if (!Settings.canDrawOverlays(this)) return
 
-        val now = System.currentTimeMillis()
-        if (host == lastRedirectHost && now - lastRedirectAt < 3500L) return
-        lastRedirectHost = host
-        lastRedirectAt = now
+        val allowed = synchronized(redirectLock) {
+            if (now - lastRedirectAt < 6000L) return@synchronized false
+            lastRedirectAt = now
+            true
+        }
+        if (!allowed) return
+
         val intent = Intent(this, BlockActivity::class.java).apply {
             putExtra(BlockActivity.EXTRA_HOST, host)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -399,12 +500,22 @@ class BlockVpnService : VpnService() {
         }
     }
 
-    private fun close(removeForeground: Boolean = false) {
+    private fun close(removeForeground: Boolean = false, releaseCaches: Boolean = false) {
         isRunning = false
         watcher?.shutdownNow()
         watcher = null
-        tun?.close()
+        dnsPool?.shutdownNow()
+        dnsPool = null
+        try {
+            tun?.close()
+        } catch (_: Exception) {
+        }
         tun = null
+        if (releaseCaches) {
+            safeSearchCache.clear()
+            invalidateBlockedDomainsCache()
+            AdultHostsIndex.release()
+        }
         if (removeForeground) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
@@ -413,7 +524,7 @@ class BlockVpnService : VpnService() {
     override fun onRevoke() {
         BlockerLog.d(TAG) { "VPN revoked by system or another VPN" }
         AppRules.setProtectionEnabled(this, false)
-        close(removeForeground = true)
+        close(removeForeground = true, releaseCaches = true)
         stopSelf()
         AppBlockerEngine.syncServices(this)
     }
@@ -421,7 +532,7 @@ class BlockVpnService : VpnService() {
     override fun onDestroy() {
         PackageInstallMonitor.unregister(this, installReceiver)
         installReceiver = null
-        close(removeForeground = true)
+        close(removeForeground = true, releaseCaches = true)
         super.onDestroy()
     }
 }

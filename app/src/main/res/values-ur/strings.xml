@@ -14,7 +14,7 @@
     <string name="disclosure_title">اسکرین شیلڈ کیسے کام کرتا ہے</string>
     <string name="disclosure_intro">اسکرین شیلڈ صرف آپ کے آن کرنے پر اینڈرائیڈ ایکسیسبیلٹی استعمال کرتا ہے۔ سب کچھ آپ کے فون پر رہتا ہے—کوئی اسکرین متن محفوظ یا ارسال نہیں ہوتا۔</string>
     <string name="disclosure_reads_heading">یہ اسکرین پر کیا پڑھتا ہے</string>
-    <string name="disclosure_reads_body">X، Reddit اور معاون براؤزرز میں نمایاں لیبلز، کیپشنز اور لنکس تاکہ حساس پوسٹس اور 18+ ٹوگلز کو ڈھانپا جا سکے یا غیر مناسب صفحات کو روکا جا سکے۔</string>
+    <string name="disclosure_reads_body">سوشل ایپس اور براؤزرز میں نمایاں لیبلز، کیپشنز، لنکس، اور (اختیاری طور پر Android 11+ پر) صرف میموری میں چھوٹے فریمز تاکہ حساس پوسٹس، شناخت شدہ عریانی اور 18+ ٹوگلز کو ڈھانپا جا سکے یا بالغ صفحات کو روکا جا سکے۔</string>
     <string name="disclosure_skips_heading">یہ ہمیشہ کیا چھوڑ دیتا ہے</string>
     <string name="disclosure_skips_body">پاس ورڈ اور پن فیلڈز، ڈائلر اور ایمرجنسی ایپس، رابطے، SMS ایپس، صحت اور ہیلپ لائن ایپس اور طبی الفاظ کبھی اسکین یا بلاک نہیں ہوتے۔</string>
     <string name="disclosure_local_heading">اختیاری کنٹرول</string>
@@ -338,4 +338,78 @@
     <string name="switch_uninstall_guard_label">ان انسٹال گارڈ (Device Admin)</string>
     <string name="switch_quran_arabic_label">عربی قرآن + نیچے ترجمہ</string>
     <string name="switch_game_label">بلاک اسکرین پر پرسکون گیمز</string>
+
+    <!-- فورس اینڈ اور عارضی بلاک -->
+    <string name="block_force_end">فورس اینڈ اور پاپ اپس روکیں</string>
+    <string name="block_force_end_toast">ٹاسک بند کر دیا گیا۔ مزید لنکس خاموشی سے بلاک رہیں گے۔</string>
+    <string name="block_temp_block_app">عارضی بلاک · %1$s (%2$s باقی)</string>
+    <string name="apps_sub_temp_block"> · عارضی بلاک (%1$s)</string>
+    <string name="mode_subtitle_temp_block">موجودہ: %1$s · عارضی بلاک %2$s باقی</string>
+
+    <string name="temp_block_home_idle_title">عارضی بلاک</string>
+    <string name="temp_block_home_idle_sub">اپنی پسند کے منٹوں کے لیے تاخیر والی یا منتخب ایپس بلاک کریں۔</string>
+    <string name="temp_block_home_btn">عارضی بلاک</string>
+    <string name="temp_block_extend_btn">مدت بڑھائیں</string>
+    <string name="temp_block_end_early_short">جلد ختم کریں</string>
+    <string name="temp_block_home_active_title">عارضی بلاک فعال · %1$s باقی</string>
+    <string name="temp_block_home_active_focus_sub">ٹائمر ختم ہونے تک تمام تاخیر والی ایپس سختی سے بلاک ہیں۔</string>
+    <string name="temp_block_home_active_both_sub">تمام تاخیر والی ایپس + %1$d ایپ ٹائمر سختی سے بلاک ہیں۔</string>
+    <string name="temp_block_home_apps_active_title">عارضی بلاک فعال · %1$d ایپ</string>
+    <string name="temp_block_home_apps_active_sub">منتخب ایپس ٹائمر ختم ہونے تک سختی سے بلاک رہیں گی۔</string>
+
+    <string name="temp_block_launcher_title">عارضی بلاک شروع کریں</string>
+    <string name="temp_block_launcher_sub">منتخب کریں کہ تمام تاخیر والی ایپس کو سخت بلاک کریں یا مخصوص ایپس چن کر منٹ طے کریں۔</string>
+    <string name="temp_block_mode_focus_btn">تمام تاخیر والی ایپس بلاک کریں</string>
+    <string name="temp_block_mode_pick_apps_btn">مخصوص ایپس منتخب کریں</string>
+    <string name="temp_block_pick_apps_title">عارضی بلاک کے لیے ایپس چنیں</string>
+    <string name="temp_block_next_minutes_btn">منٹ منتخب کریں</string>
+    <string name="temp_block_pick_at_least_one">پہلے کم از کم ایک ایپ منتخب کریں۔</string>
+    <string name="temp_block_selected_title">%1$d ایپ کے لیے عارضی بلاک</string>
+    <string name="temp_block_focus_title">عارضی فوکس بلاک</string>
+    <string name="temp_block_focus_sub">تمام تاخیر والی ایپس کو سخت بلاک کرنے کے لیے منٹ (1–1440) منتخب کریں یا لکھیں۔</string>
+    <string name="temp_block_app_title">%1$s پر عارضی بلاک</string>
+    <string name="temp_block_app_sub">منٹ (1–1440) منتخب کریں یا لکھیں۔ کال، پیغامات اور صحت کی ایپس متاثر نہیں ہوتیں۔</string>
+    <string name="temp_block_app_btn">عارضی بلاک (منٹ چنیں)</string>
+    <string name="temp_block_app_extend_btn">عارضی بلاک کے منٹ تبدیل کریں</string>
+    <string name="temp_block_minutes_hint">منٹ (1–1440)</string>
+    <string name="temp_block_preset_mins">%1$d منٹ</string>
+    <string name="temp_block_start_btn">عارضی بلاک شروع کریں</string>
+    <string name="temp_block_cancel">منسوخ کریں</string>
+    <string name="temp_block_invalid_minutes">1 سے 1440 کے درمیان منٹ درج کریں۔</string>
+    <string name="temp_block_focus_started_toast">عارضی بلاک %1$d منٹ کے لیے فعال ہو گیا۔</string>
+    <string name="temp_block_app_started_toast">%1$s کو %2$d منٹ کے لیے عارضی طور پر بلاک کر دیا گیا۔</string>
+    <string name="temp_block_multi_started_toast">%1$d ایپس %2$d منٹ کے لیے عارضی طور پر بلاک ہو گئیں۔</string>
+    <string name="temp_block_end_early_btn">عارضی بلاک جلد ختم کریں</string>
+    <string name="temp_block_end_title">عارضی بلاک جلد ختم کریں؟</string>
+    <string name="temp_block_end_focus_sub">عارضی فوکس بلاک کو جلد ختم کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ) ٹائپ کریں:</string>
+    <string name="temp_block_end_app_sub">%1$s پر عارضی بلاک کو جلد ختم کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ) ٹائپ کریں:</string>
+    <string name="temp_block_end_confirm">جلد ختم کریں</string>
+    <string name="temp_block_ended_toast">عارضی بلاک ختم ہو گیا۔</string>
+    <string name="slow_unlock_action_end_temp_block">عارضی بلاک جلد ختم کرنا</string>
+
+    <!-- سلو ان لاک کا دائرہ کار -->
+    <string name="slow_unlock_scopes_label">24 / 48 گھنٹے کے ٹائمر سے کیا لاک ہو</string>
+    <string name="slow_unlock_scopes_sub">منتخب کریں کہ کن سیٹنگز کے لیے سلو ان لاک کا انتظار ضروری ہو۔ غیر منتخب سیٹنگز پر 24 گھنٹے کے بغیر صرف 50 حروف کا کوڈ لاگو رہتا ہے۔</string>
+    <string name="slow_scope_core">بنیادی VPN</string>
+    <string name="slow_scope_apps">ایپ اصول</string>
+    <string name="slow_scope_web">ویب فلٹرز</string>
+    <string name="slow_scope_shield">اسکرین شیلڈ</string>
+    <string name="slow_scope_bedtime">سونے کا وقت</string>
+    <string name="slow_scope_tamper">چھیڑ چھاڑ گارڈز</string>
+    <string name="slow_unlock_action_scope">%1$s کو سلو ان لاک سے ہٹانا</string>
+    <string name="slow_unlock_scope_loosen_title">%1$s کو سلو ان لاک سے نکالیں؟</string>
+    <string name="slow_unlock_scope_loosen_sub">%1$s کے لیے سلو ان لاک ختم کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ) ٹائپ کریں:</string>
+
+    <!-- عریانی کا بصری تحفظ -->
+    <string name="shield_nudity_reason">عریانی کی شناخت ہوئی</string>
+    <string name="switch_visual_nudity_label">ڈیوائس پر عریانی کی شناخت (Android 11+)</string>
+    <string name="settings_visual_nudity_sensitivity_label">عریانی کی شناخت کی حساسیت</string>
+    <string name="visual_sens_low">کم</string>
+    <string name="visual_sens_medium">درمیانی</string>
+    <string name="visual_sens_high">زیادہ</string>
+    <string name="settings_visual_nudity_note">Android 11+ پر صرف RAM میں چھوٹے فریمز کا جائزہ لے کر براؤزرز اور سوشل فیڈز میں شناخت شدہ عریانی کو ڈھانپتا ہے۔ کبھی محفوظ، لاگ یا اپ لوڈ نہیں ہوتا؛ کالز، صحت اور پاس ورڈ اسکرینز ہمیشہ چھوڑ دیتا ہے۔</string>
+    <string name="settings_visual_nudity_android11_only">بصری عریانی کی شناخت کے لیے Android 11 یا نیا ورژن ضروری ہے۔ اس ڈیوائس پر متن اور کلیدی الفاظ کا اسکرین شیلڈ بدستور کام کرتا ہے۔</string>
+    <string name="slow_unlock_action_visual_nudity">ڈیوائس پر عریانی کی شناخت کو کمزور یا بند کرنا</string>
+    <string name="settings_visual_nudity_loosen_title">عریانی کی شناخت کمزور کریں؟</string>
+    <string name="settings_visual_nudity_loosen_sub">ڈیوائس پر عریانی کی شناخت کو بند یا کم کرنے کے لیے یہ 50 حروف کا کوڈ (بغیر پیسٹ) ٹائپ کریں:</string>
 </resources>

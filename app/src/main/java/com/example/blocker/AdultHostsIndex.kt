@@ -42,4 +42,10 @@ object AdultHostsIndex {
             return loaded
         }
     }
+
+    fun release() {
+        synchronized(lock) {
+            cached = null
+        }
+    }
 }

@@ -16,7 +16,7 @@
     <string name="disclosure_title">How Screen Shield works</string>
     <string name="disclosure_intro">Screen Shield uses Android Accessibility only when you turn it on. Everything stays on your device—no screen text is logged, stored, or sent off your phone.</string>
     <string name="disclosure_reads_heading">What it reads on screen</string>
-    <string name="disclosure_reads_body">Visible labels, captions, and links inside X, Reddit, and supported browsers so it can cover sensitive posts, hide NSFW cards, block 18+ toggles, or redirect adult browser pages.</string>
+    <string name="disclosure_reads_body">Visible labels, captions, links, and (optionally on Android 11+) tiny downscaled in-memory frames inside social apps and browsers so it can cover sensitive posts, detected nudity, and 18+ toggles, or redirect adult pages.</string>
     <string name="disclosure_skips_heading">What it always skips</string>
     <string name="disclosure_skips_body">Password and PIN fields, dialer and emergency apps, contacts, SMS apps, health and crisis apps, and health/medical terms are never scanned or blocked.</string>
     <string name="disclosure_local_heading">Optional Screen Shield toggle</string>
@@ -353,4 +353,78 @@
     <string name="switch_uninstall_guard_label">Uninstall guard (Device Admin)</string>
     <string name="switch_quran_arabic_label">Arabic Quran + translation below</string>
     <string name="switch_game_label">Quick calm games on block screen</string>
+
+    <!-- Force End & Temporary Block -->
+    <string name="block_force_end">Force end &amp; stop pop-ups</string>
+    <string name="block_force_end_toast">Ended task. Follow-up links stay blocked quietly.</string>
+    <string name="block_temp_block_app">Temp block · %1$s (%2$s left)</string>
+    <string name="apps_sub_temp_block"> · Temp Block (%1$s)</string>
+    <string name="mode_subtitle_temp_block">Current: %1$s · Temp block %2$s left</string>
+
+    <string name="temp_block_home_idle_title">Temporary block</string>
+    <string name="temp_block_home_idle_sub">Block delayed or chosen apps for a custom number of minutes.</string>
+    <string name="temp_block_home_btn">Temp block</string>
+    <string name="temp_block_extend_btn">Extend</string>
+    <string name="temp_block_end_early_short">End early</string>
+    <string name="temp_block_home_active_title">Temp block active · %1$s left</string>
+    <string name="temp_block_home_active_focus_sub">All delayed apps are strictly blocked until the timer ends.</string>
+    <string name="temp_block_home_active_both_sub">All delayed apps + %1$d app timer(s) are strictly blocked.</string>
+    <string name="temp_block_home_apps_active_title">Temp block active · %1$d app(s)</string>
+    <string name="temp_block_home_apps_active_sub">Selected apps stay strictly blocked until their timer ends.</string>
+
+    <string name="temp_block_launcher_title">Start a temporary block</string>
+    <string name="temp_block_launcher_sub">Choose whether to lock all delayed apps into strict Block or pick specific apps for your chosen minutes.</string>
+    <string name="temp_block_mode_focus_btn">Block all delayed apps</string>
+    <string name="temp_block_mode_pick_apps_btn">Pick specific apps</string>
+    <string name="temp_block_pick_apps_title">Pick apps to temp block</string>
+    <string name="temp_block_next_minutes_btn">Choose minutes</string>
+    <string name="temp_block_pick_at_least_one">Pick at least one app first.</string>
+    <string name="temp_block_selected_title">Temp block %1$d app(s)</string>
+    <string name="temp_block_focus_title">Temporary focus block</string>
+    <string name="temp_block_focus_sub">Pick or type how many minutes (1–1440) to lock all delayed apps into strict Block.</string>
+    <string name="temp_block_app_title">Temp block %1$s</string>
+    <string name="temp_block_app_sub">Pick or type how many minutes (1–1440). Protected call, SMS, and health apps stay unaffected.</string>
+    <string name="temp_block_app_btn">Temporary block (pick minutes)</string>
+    <string name="temp_block_app_extend_btn">Change temporary block minutes</string>
+    <string name="temp_block_minutes_hint">Minutes (1–1440)</string>
+    <string name="temp_block_preset_mins">%1$dm</string>
+    <string name="temp_block_start_btn">Start temporary block</string>
+    <string name="temp_block_cancel">Cancel</string>
+    <string name="temp_block_invalid_minutes">Enter a number of minutes from 1 to 1440.</string>
+    <string name="temp_block_focus_started_toast">Temporary block active for %1$d minutes.</string>
+    <string name="temp_block_app_started_toast">%1$s temporarily blocked for %2$d minutes.</string>
+    <string name="temp_block_multi_started_toast">%1$d app(s) temporarily blocked for %2$d minutes.</string>
+    <string name="temp_block_end_early_btn">End temporary block early</string>
+    <string name="temp_block_end_title">End temporary block early?</string>
+    <string name="temp_block_end_focus_sub">Type this 50-character code (no paste) to end the temporary focus block early:</string>
+    <string name="temp_block_end_app_sub">Type this 50-character code (no paste) to end the temporary block on %1$s early:</string>
+    <string name="temp_block_end_confirm">End early</string>
+    <string name="temp_block_ended_toast">Temporary block ended.</string>
+    <string name="slow_unlock_action_end_temp_block">end a temporary block early</string>
+
+    <!-- Configurable Slow Unlock Scopes -->
+    <string name="slow_unlock_scopes_label">What the 24h / 48h timer locks</string>
+    <string name="slow_unlock_scopes_sub">Pick which settings require waiting out the Slow Unlock timer. Unchecked items still use the 50-char code without a 24h wait.</string>
+    <string name="slow_scope_core">Core VPN</string>
+    <string name="slow_scope_apps">App rules</string>
+    <string name="slow_scope_web">Web filters</string>
+    <string name="slow_scope_shield">Screen Shield</string>
+    <string name="slow_scope_bedtime">Bedtime</string>
+    <string name="slow_scope_tamper">Tamper guards</string>
+    <string name="slow_unlock_action_scope">remove %1$s from the Slow Unlock lock</string>
+    <string name="slow_unlock_scope_loosen_title">Unlock %1$s from Slow Unlock?</string>
+    <string name="slow_unlock_scope_loosen_sub">Type this 50-character code (no paste) to stop requiring Slow Unlock for %1$s:</string>
+
+    <!-- Visual Nudity Shield -->
+    <string name="shield_nudity_reason">Detected nudity</string>
+    <string name="switch_visual_nudity_label">On-device nudity detection (Android 11+)</string>
+    <string name="settings_visual_nudity_sensitivity_label">Nudity detection sensitivity</string>
+    <string name="visual_sens_low">Low</string>
+    <string name="visual_sens_medium">Medium</string>
+    <string name="visual_sens_high">High</string>
+    <string name="settings_visual_nudity_note">Inspects tiny downscaled frames strictly in RAM on Android 11+ to cover detected nudity in browsers and social feeds. Never saved, logged, or uploaded; always skips calls, health pages, and password screens.</string>
+    <string name="settings_visual_nudity_android11_only">Visual nudity scanning requires Android 11 or newer. Text and keyword Screen Shield protection still works on this device.</string>
+    <string name="slow_unlock_action_visual_nudity">weaken or turn off on-device nudity detection</string>
+    <string name="settings_visual_nudity_loosen_title">Weaken nudity detection?</string>
+    <string name="settings_visual_nudity_loosen_sub">Type this 50-character code (no paste) to turn off or lower on-device nudity detection:</string>
 </resources>
