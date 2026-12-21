@@ -14,4 +14,6 @@ dist/
 *.local
 .DS_Store
 public/assets/aistudio/
+app/src/main/assets/nsfw_open.tflite
+
 

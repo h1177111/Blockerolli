@@ -49,31 +49,48 @@ object AppRules {
 
     private val targets = listOf(
         TargetSpec(
+            "com.google.android.youtube",
+            "YouTube",
+            AppFamilyPolicy.domainsFor(AppFamily.YOUTUBE)
+        ),
+        TargetSpec(
+            "com.instagram.android",
+            "Instagram",
+            AppFamilyPolicy.domainsFor(AppFamily.INSTAGRAM)
+        ),
+        TargetSpec(
+            "com.reddit.frontpage",
+            "Reddit",
+            AppFamilyPolicy.domainsFor(AppFamily.REDDIT)
+        ),
+        TargetSpec(
             "com.zhiliaoapp.musically",
             "TikTok",
-            setOf("tiktok.com", "tiktokv.com", "tiktokcdn.com", "musical.ly")
+            AppFamilyPolicy.domainsFor(AppFamily.TIKTOK)
         ),
         TargetSpec(
             "com.ss.android.ugc.trill",
             "TikTok (Global)",
-            setOf("tiktok.com", "tiktokv.com", "tiktokcdn.com", "musical.ly")
+            AppFamilyPolicy.domainsFor(AppFamily.TIKTOK)
         ),
         TargetSpec(
             "com.discord",
             "Discord",
-            setOf("discord.com", "discordapp.com", "discord.gg", "discordapp.net")
+            AppFamilyPolicy.domainsFor(AppFamily.DISCORD)
         ),
         TargetSpec(
             "com.snapchat.android",
             "Snapchat",
-            setOf("snapchat.com", "sc-cdn.net", "snap-dev.net")
+            AppFamilyPolicy.domainsFor(AppFamily.SNAPCHAT)
         ),
         TargetSpec(
             "com.twitter.android",
             "X (Twitter)",
-            setOf("x.com", "twitter.com", "twimg.com", "t.co")
+            AppFamilyPolicy.domainsFor(AppFamily.TWITTER)
         )
     )
+
+    private fun normPkg(packageName: String): String = packageName.trim().lowercase()
 
     fun invalidateSystemCaches() {
         cachedSystemProtected = null
@@ -140,11 +157,16 @@ object AppRules {
         val obj = loadJson(context, KEY_MODES)
         val keys = obj.keys()
         while (keys.hasNext()) {
-            val pkg = keys.next()
-            val raw = obj.optString(pkg, "")
-            if (raw.isNotEmpty()) {
+            val rawKey = keys.next()
+            val pkg = normPkg(rawKey)
+            val raw = obj.optString(rawKey, "")
+            if (pkg.isNotEmpty() && raw.isNotEmpty()) {
                 try {
-                    parsed[pkg] = AppMode.valueOf(raw)
+                    val mode = AppMode.valueOf(raw)
+                    val prev = parsed[pkg]
+                    if (prev == null || mode.strictness > prev.strictness) {
+                        parsed[pkg] = mode
+                    }
                 } catch (_: Exception) {
                 }
             }
@@ -159,9 +181,13 @@ object AppRules {
         val obj = loadJson(context, KEY_TEMP_PASS)
         val keys = obj.keys()
         while (keys.hasNext()) {
-            val pkg = keys.next()
-            val until = obj.optLong(pkg, 0L)
-            if (until > 0L) parsed[pkg] = until
+            val rawKey = keys.next()
+            val pkg = normPkg(rawKey)
+            val until = obj.optLong(rawKey, 0L)
+            if (pkg.isNotEmpty() && until > 0L) {
+                val prev = parsed[pkg] ?: 0L
+                if (until > prev) parsed[pkg] = until
+            }
         }
         tempPassCache = parsed
         return parsed
@@ -173,9 +199,13 @@ object AppRules {
         val obj = loadJson(context, KEY_TEMP_BLOCK)
         val keys = obj.keys()
         while (keys.hasNext()) {
-            val pkg = keys.next()
-            val until = obj.optLong(pkg, 0L)
-            if (until > 0L) parsed[pkg] = until
+            val rawKey = keys.next()
+            val pkg = normPkg(rawKey)
+            val until = obj.optLong(rawKey, 0L)
+            if (pkg.isNotEmpty() && until > 0L) {
+                val prev = parsed[pkg] ?: 0L
+                if (until > prev) parsed[pkg] = until
+            }
         }
         tempBlockCache = parsed
         return parsed
@@ -194,39 +224,80 @@ object AppRules {
     }
 
     fun getRawStoredMode(context: Context, packageName: String): AppMode? {
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty()) return null
+        val family = AppFamilyPolicy.familyOf(pkg)
         synchronized(lock) {
-            return ensureModesLocked(context)[packageName]
+            val modes = ensureModesLocked(context)
+            var best = modes[pkg]
+            if (family != null) {
+                for ((otherPkg, otherMode) in modes) {
+                    if (otherPkg != pkg && AppFamilyPolicy.familyOf(otherPkg) == family) {
+                        if (best == null || otherMode.strictness > best.strictness) {
+                            best = otherMode
+                        }
+                    }
+                }
+            }
+            return best
         }
     }
 
     fun getMode(context: Context, packageName: String, now: Long = System.currentTimeMillis()): AppMode {
-        val protected = isProtectedApp(context, packageName)
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty()) return AppMode.ALLOW
+        val protected = isProtectedApp(context, pkg)
         if (protected) return AppMode.ALLOW
-        val stored = getRawStoredMode(context, packageName) ?: AppMode.ALLOW
+        val stored = getRawStoredMode(context, pkg) ?: AppMode.ALLOW
         return BypassGuardPolicy.effectiveAppMode(
             baseMode = stored,
             isProtected = false,
-            isKnownVpn = BypassGuardPolicy.isKnownVpnPackage(packageName),
+            isKnownVpn = BypassGuardPolicy.isKnownVpnPackage(pkg),
             guardVpnApps = SetupPrefs.isGuardVpnAppsEnabled(context),
             isBedtimeActive = SetupPrefs.isBedtimeActiveNow(context),
-            isTempBlocked = isTempBlocked(context, packageName, now),
+            isTempBlocked = isTempBlocked(context, pkg, now),
             isFocusTempBlockActive = isFocusTempBlockActive(context, now)
         )
     }
 
     fun setMode(context: Context, packageName: String, mode: AppMode) {
-        if (isProtectedApp(context, packageName)) return
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty() || isProtectedApp(context, pkg)) return
+        val family = AppFamilyPolicy.familyOf(pkg)
         synchronized(lock) {
             val modes = ensureModesLocked(context)
             if (mode == AppMode.ALLOW) {
-                modes.remove(packageName)
+                modes.remove(pkg)
+                if (family != null) {
+                    val it = modes.keys.iterator()
+                    while (it.hasNext()) {
+                        if (AppFamilyPolicy.familyOf(it.next()) == family) it.remove()
+                    }
+                }
             } else {
-                modes[packageName] = mode
+                modes[pkg] = mode
+                if (family != null) {
+                    for (otherPkg in modes.keys.toList()) {
+                        if (otherPkg != pkg && AppFamilyPolicy.familyOf(otherPkg) == family) {
+                            modes[otherPkg] = mode
+                        }
+                    }
+                }
             }
             persistModesLocked(context, modes)
             if (mode != AppMode.DELAY) {
                 val passMap = ensureTempPassLocked(context)
-                if (passMap.remove(packageName) != null) {
+                var passDirty = passMap.remove(pkg) != null
+                if (family != null) {
+                    val it = passMap.keys.iterator()
+                    while (it.hasNext()) {
+                        if (AppFamilyPolicy.familyOf(it.next()) == family) {
+                            it.remove()
+                            passDirty = true
+                        }
+                    }
+                }
+                if (passDirty) {
                     persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
                 }
             }
@@ -240,14 +311,26 @@ object AppRules {
         minutes: Int,
         now: Long = System.currentTimeMillis()
     ) {
-        if (isProtectedApp(context, packageName)) return
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty() || isProtectedApp(context, pkg)) return
+        val family = AppFamilyPolicy.familyOf(pkg)
         val expiry = TempBlockPolicy.computeExpiryMillis(now, minutes)
         synchronized(lock) {
             val blocks = ensureTempBlockLocked(context)
-            blocks[packageName] = expiry
+            blocks[pkg] = expiry
             persistLongMapLocked(context, KEY_TEMP_BLOCK, blocks)
             val passMap = ensureTempPassLocked(context)
-            if (passMap.remove(packageName) != null) {
+            var passDirty = passMap.remove(pkg) != null
+            if (family != null) {
+                val it = passMap.keys.iterator()
+                while (it.hasNext()) {
+                    if (AppFamilyPolicy.familyOf(it.next()) == family) {
+                        it.remove()
+                        passDirty = true
+                    }
+                }
+            }
+            if (passDirty) {
                 persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
             }
             versionCounter.incrementAndGet()
@@ -255,9 +338,22 @@ object AppRules {
     }
 
     fun clearTempBlock(context: Context, packageName: String) {
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty()) return
+        val family = AppFamilyPolicy.familyOf(pkg)
         synchronized(lock) {
             val blocks = ensureTempBlockLocked(context)
-            if (blocks.remove(packageName) != null) {
+            var dirty = blocks.remove(pkg) != null
+            if (family != null) {
+                val it = blocks.keys.iterator()
+                while (it.hasNext()) {
+                    if (AppFamilyPolicy.familyOf(it.next()) == family) {
+                        it.remove()
+                        dirty = true
+                    }
+                }
+            }
+            if (dirty) {
                 persistLongMapLocked(context, KEY_TEMP_BLOCK, blocks)
                 versionCounter.incrementAndGet()
             }
@@ -269,16 +365,31 @@ object AppRules {
         packageName: String,
         now: Long = System.currentTimeMillis()
     ): Long {
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty()) return 0L
+        val family = AppFamilyPolicy.familyOf(pkg)
         synchronized(lock) {
             val blocks = ensureTempBlockLocked(context)
-            val until = blocks[packageName] ?: return 0L
-            if (until <= now) {
-                blocks.remove(packageName)
+            var maxRem = 0L
+            var dirty = false
+            val it = blocks.entries.iterator()
+            while (it.hasNext()) {
+                val (entryPkg, until) = it.next()
+                val matches = entryPkg == pkg || (family != null && AppFamilyPolicy.familyOf(entryPkg) == family)
+                if (!matches) continue
+                if (until <= now) {
+                    it.remove()
+                    dirty = true
+                } else {
+                    val rem = TempBlockPolicy.remainingMillis(until, now)
+                    if (rem > maxRem) maxRem = rem
+                }
+            }
+            if (dirty) {
                 persistLongMapLocked(context, KEY_TEMP_BLOCK, blocks)
                 versionCounter.incrementAndGet()
-                return 0L
             }
-            return TempBlockPolicy.remainingMillis(until, now)
+            return maxRem
         }
     }
 
@@ -371,19 +482,33 @@ object AppRules {
     }
 
     fun grantTempAllow(context: Context, packageName: String, now: Long = System.currentTimeMillis()) {
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty()) return
         synchronized(lock) {
             val passMap = ensureTempPassLocked(context)
-            passMap[packageName] = now + TEMP_ALLOW_MILLIS
+            passMap[pkg] = now + TEMP_ALLOW_MILLIS
             persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
             versionCounter.incrementAndGet()
         }
     }
 
     fun revokeTempAllow(context: Context, packageName: String) {
-        if (packageName.isEmpty()) return
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty()) return
+        val family = AppFamilyPolicy.familyOf(pkg)
         synchronized(lock) {
             val passMap = ensureTempPassLocked(context)
-            if (passMap.remove(packageName) != null) {
+            var dirty = passMap.remove(pkg) != null
+            if (family != null) {
+                val it = passMap.keys.iterator()
+                while (it.hasNext()) {
+                    if (AppFamilyPolicy.familyOf(it.next()) == family) {
+                        it.remove()
+                        dirty = true
+                    }
+                }
+            }
+            if (dirty) {
                 persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
                 versionCounter.incrementAndGet()
             }
@@ -391,16 +516,30 @@ object AppRules {
     }
 
     fun hasTempAllow(context: Context, packageName: String, now: Long = System.currentTimeMillis()): Boolean {
+        val pkg = normPkg(packageName)
+        if (pkg.isEmpty()) return false
+        val family = AppFamilyPolicy.familyOf(pkg)
         synchronized(lock) {
             val passMap = ensureTempPassLocked(context)
-            val until = passMap[packageName] ?: return false
-            if (until <= now) {
-                passMap.remove(packageName)
+            var active = false
+            var dirty = false
+            val it = passMap.entries.iterator()
+            while (it.hasNext()) {
+                val (entryPkg, until) = it.next()
+                val matches = entryPkg == pkg || (family != null && AppFamilyPolicy.familyOf(entryPkg) == family)
+                if (!matches) continue
+                if (until <= now) {
+                    it.remove()
+                    dirty = true
+                } else {
+                    active = true
+                }
+            }
+            if (dirty) {
                 persistLongMapLocked(context, KEY_TEMP_PASS, passMap)
                 versionCounter.incrementAndGet()
-                return false
             }
-            return true
+            return active
         }
     }
 
@@ -449,13 +588,23 @@ object AppRules {
         val now = System.currentTimeMillis()
         val bedtimeActive = SetupPrefs.isBedtimeActiveNow(context)
         val focusActive = isFocusTempBlockActive(context, now)
-        for (spec in targets) {
-            val mode = getMode(context, spec.packageName, now)
-            val tempBlocked = isTempBlocked(context, spec.packageName, now)
+
+        val candidatePackages = HashSet<String>()
+        for (spec in targets) candidatePackages.add(spec.packageName)
+        synchronized(lock) {
+            candidatePackages.addAll(ensureModesLocked(context).keys)
+            candidatePackages.addAll(ensureTempBlockLocked(context).keys)
+        }
+
+        for (pkg in candidatePackages) {
+            val pkgDomains = AppFamilyPolicy.domainsForPackage(pkg)
+            if (pkgDomains.isEmpty()) continue
+            val mode = getMode(context, pkg, now)
+            val tempBlocked = isTempBlocked(context, pkg, now)
             val tempAllowed = !bedtimeActive && !focusActive && !tempBlocked &&
-                mode == AppMode.DELAY && hasTempAllow(context, spec.packageName, now)
+                mode == AppMode.DELAY && hasTempAllow(context, pkg, now)
             if (mode == AppMode.BLOCK || (mode == AppMode.DELAY && !tempAllowed)) {
-                domains.addAll(spec.domains)
+                domains.addAll(pkgDomains)
             }
         }
         if (SetupPrefs.isBlockWebProxiesEnabled(context)) {
@@ -482,10 +631,18 @@ object AppRules {
         val seen = mutableSetOf<String>()
 
         for (spec in targets) {
-            if (spec.packageName == "com.ss.android.ugc.trill" && !installedMap.containsKey(spec.packageName)) {
+            val isInstalled = installedMap.containsKey(spec.packageName)
+            if (!isInstalled && spec.packageName in setOf(
+                    "com.ss.android.ugc.trill",
+                    "com.google.android.youtube",
+                    "com.instagram.android",
+                    "com.reddit.frontpage"
+                )
+            ) {
+                // Only pin YouTube/Instagram/Reddit/TikTok-Global to top if that stock package is installed
+                // (Morphe/ReVanced patched packages appear directly from installedMap with their real package ID).
                 continue
             }
-            val isInstalled = installedMap.containsKey(spec.packageName)
             list.add(
                 ManagedApp(
                     packageName = spec.packageName,

@@ -18,6 +18,130 @@ data class ManagedApp(
     val installed: Boolean
 )
 
+enum class AppFamily {
+    YOUTUBE,
+    INSTAGRAM,
+    REDDIT,
+    TIKTOK,
+    TWITTER,
+    DISCORD,
+    SNAPCHAT
+}
+
+object AppFamilyPolicy {
+    private val youtubePackages: Set<String> = setOf(
+        "com.google.android.youtube",
+        "app.morphe.android.youtube",
+        "app.revanced.android.youtube",
+        "app.rvx.android.youtube",
+        "app.revanced.android.apps.youtube.music",
+        "app.morphe.android.apps.youtube.music",
+        "com.vanced.android.youtube",
+        "com.google.android.apps.youtube.kids",
+        "com.google.android.apps.youtube.music"
+    )
+
+    private val instagramPackages: Set<String> = setOf(
+        "com.instagram.android",
+        "com.instagram.lite",
+        "app.morphe.android.instagram",
+        "app.revanced.android.instagram",
+        "com.instander.android",
+        "com.instaero.android",
+        "com.myinsta.android",
+        "com.instapro.android",
+        "com.honista.android"
+    )
+
+    private val redditPackages: Set<String> = setOf(
+        "com.reddit.frontpage",
+        "app.morphe.android.reddit",
+        "app.revanced.android.reddit",
+        "app.rvx.android.reddit",
+        "ml.docilealligator.infinityforreddit",
+        "com.rubenmayayo.reddit",
+        "reddit.news",
+        "com.andrewshu.android.reddit",
+        "com.laurencedawson.reddit_sync",
+        "com.laurencedawson.reddit_sync.pro"
+    )
+
+    private val tiktokPackages: Set<String> = setOf(
+        "com.zhiliaoapp.musically",
+        "com.ss.android.ugc.trill",
+        "com.zhiliaoapp.musically.go",
+        "app.morphe.android.tiktok",
+        "app.revanced.android.tiktok"
+    )
+
+    private val twitterPackages: Set<String> = setOf(
+        "com.twitter.android",
+        "com.twitter.android.lite",
+        "app.morphe.android.twitter",
+        "app.revanced.android.twitter",
+        "app.morphe.android.x",
+        "app.piko.android.twitter"
+    )
+
+    private val discordPackages: Set<String> = setOf(
+        "com.discord",
+        "com.aliucord",
+        "app.morphe.android.discord",
+        "app.revanced.android.discord"
+    )
+
+    private val snapchatPackages: Set<String> = setOf(
+        "com.snapchat.android",
+        "app.morphe.android.snapchat",
+        "app.revanced.android.snapchat"
+    )
+
+    private val familyDomains: Map<AppFamily, Set<String>> = mapOf(
+        AppFamily.YOUTUBE to setOf("youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "youtubei.googleapis.com"),
+        AppFamily.INSTAGRAM to setOf("instagram.com", "cdninstagram.com", "ig.me"),
+        AppFamily.REDDIT to setOf("reddit.com", "redd.it", "redditmedia.com", "redditstatic.com"),
+        AppFamily.TIKTOK to setOf("tiktok.com", "tiktokv.com", "tiktokcdn.com", "musical.ly"),
+        AppFamily.TWITTER to setOf("x.com", "twitter.com", "twimg.com", "t.co"),
+        AppFamily.DISCORD to setOf("discord.com", "discordapp.com", "discord.gg", "discordapp.net"),
+        AppFamily.SNAPCHAT to setOf("snapchat.com", "sc-cdn.net", "snap-dev.net")
+    )
+
+    fun familyOf(packageName: String): AppFamily? {
+        val pkg = packageName.trim().lowercase()
+        if (pkg.isEmpty() || ProtectionPolicy.isProtectedPackage(pkg)) return null
+        if (pkg in youtubePackages) return AppFamily.YOUTUBE
+        if (pkg in instagramPackages) return AppFamily.INSTAGRAM
+        if (pkg in redditPackages) return AppFamily.REDDIT
+        if (pkg in tiktokPackages) return AppFamily.TIKTOK
+        if (pkg in twitterPackages) return AppFamily.TWITTER
+        if (pkg in discordPackages) return AppFamily.DISCORD
+        if (pkg in snapchatPackages) return AppFamily.SNAPCHAT
+
+        // Support custom-renamed Morphe / ReVanced / RVX / clone packages using exact dotted segments
+        val segments = pkg.split('.')
+        val last = segments.lastOrNull().orEmpty()
+        val secondLast = if (segments.size >= 2) segments[segments.size - 2] else ""
+        return when {
+            last == "youtube" || (secondLast == "youtube" && (last == "music" || last == "android")) -> AppFamily.YOUTUBE
+            last == "instagram" || last == "instander" || last == "myinsta" || last == "instaero" || last == "honista" ||
+                (secondLast == "instagram" && (last == "android" || last == "lite")) -> AppFamily.INSTAGRAM
+            last == "reddit" || (secondLast == "reddit" && last == "frontpage") -> AppFamily.REDDIT
+            last == "musically" || last == "trill" || last == "tiktok" -> AppFamily.TIKTOK
+            last == "twitter" || (secondLast == "twitter" && (last == "android" || last == "lite")) -> AppFamily.TWITTER
+            last == "discord" || last == "aliucord" -> AppFamily.DISCORD
+            last == "snapchat" || (secondLast == "snapchat" && last == "android") -> AppFamily.SNAPCHAT
+            else -> null
+        }
+    }
+
+    fun domainsFor(family: AppFamily): Set<String> = familyDomains[family] ?: emptySet()
+
+    fun domainsForPackage(packageName: String): Set<String> {
+        val family = familyOf(packageName) ?: return emptySet()
+        return domainsFor(family)
+    }
+}
+
 enum class AppListFilter {
     ALL,
     RESTRICTED,

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.4)"
+        description: "Release tag (e.g. v1.5)"
         required: true
-        default: "v1.4"
+        default: "v1.5"
 
 permissions:
   contents: write
@@ -36,6 +36,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "9.6.0"
+
+      - name: Download and verify on-device OpenNSFW LiteRT model
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fsSL https://raw.githubusercontent.com/devzwy/open_nsfw_android/master/data/nsfw2.tflite -o app/src/main/assets/nsfw_open.tflite
+          echo "eb3b446a6a8c1a73998a76011b97cfc67bc01084c63ee195c774e71344a66442  app/src/main/assets/nsfw_open.tflite" | sha256sum -c -
 
       - name: Decode optional release keystore
         id: keystore

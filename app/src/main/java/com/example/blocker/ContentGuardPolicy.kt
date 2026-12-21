@@ -43,24 +43,47 @@ data class VisualNudityResult(
 object ContentGuardPolicy {
     val xPackages: Set<String> = setOf(
         "com.twitter.android",
-        "com.twitter.android.lite"
+        "com.twitter.android.lite",
+        "app.morphe.android.twitter",
+        "app.revanced.android.twitter",
+        "app.morphe.android.x",
+        "app.piko.android.twitter"
     )
 
     val redditPackages: Set<String> = setOf(
         "com.reddit.frontpage",
-        "ml.docilealligator.infinityforreddit"
+        "app.morphe.android.reddit",
+        "app.revanced.android.reddit",
+        "app.rvx.android.reddit",
+        "ml.docilealligator.infinityforreddit",
+        "com.rubenmayayo.reddit",
+        "reddit.news"
     )
 
     val browserPackages: Set<String> = setOf(
         "com.android.chrome",
         "com.chrome.beta",
         "com.chrome.dev",
+        "com.chrome.canary",
         "org.mozilla.firefox",
+        "org.mozilla.firefox_beta",
+        "org.mozilla.fenix",
+        "us.spotco.fennec_dos",
         "com.sec.android.app.sbrowser",
         "com.brave.browser",
+        "com.brave.browser_beta",
         "com.microsoft.emmx",
         "com.opera.browser",
-        "com.duckduckgo.mobile.android"
+        "com.opera.gx",
+        "com.opera.mini.native",
+        "com.duckduckgo.mobile.android",
+        "org.cromite.cromite",
+        "org.bromite.bromite",
+        "com.vivaldi.browser",
+        "com.kiwibrowser.browser",
+        "mark.via.gp",
+        "com.mycompany.app.soulbrowser",
+        "com.yandex.browser"
     )
 
     val visualScanPackages: Set<String> =
@@ -68,7 +91,12 @@ object ContentGuardPolicy {
             "com.zhiliaoapp.musically",
             "com.ss.android.ugc.trill",
             "com.instagram.android",
+            "com.instagram.lite",
             "com.instagram.barcelona",
+            "app.morphe.android.instagram",
+            "app.revanced.android.instagram",
+            "com.instander.android",
+            "com.myinsta.android",
             "com.snapchat.android",
             "com.discord",
             "org.telegram.messenger",
@@ -78,7 +106,10 @@ object ContentGuardPolicy {
             "com.vkontakte.android",
             "com.facebook.katana",
             "com.facebook.lite",
-            "xyz.blueskyweb.app"
+            "xyz.blueskyweb.app",
+            "com.google.android.youtube",
+            "app.morphe.android.youtube",
+            "app.revanced.android.youtube"
         )
 
     private val xSettingsToggles: List<String> = listOf(
@@ -273,9 +304,33 @@ object ContentGuardPolicy {
         "postpartum"
     )
 
+    private val strictMedicalVisualContexts: List<String> = listOf(
+        "mammogram",
+        "breastfeeding",
+        "breast cancer",
+        "dermatology",
+        "gynecology",
+        "urology",
+        "skin rash",
+        "first aid",
+        "obstetrics",
+        "prenatal",
+        "postpartum",
+        "988 lifeline",
+        "crisis helpline",
+        "suicide prevention"
+    )
+
     fun isSafeHealthContext(text: String): Boolean {
         val lower = text.lowercase()
         return safeHealthContexts.any { lower.contains(it) }
+    }
+
+    // Narrower check for visual scanning so generic footer words like "health" or "education"
+    // on unrelated websites never silently disable the Visual Nudity Shield.
+    fun isStrictMedicalVisualContext(text: String): Boolean {
+        val lower = text.lowercase()
+        return strictMedicalVisualContexts.any { lower.contains(it) }
     }
 
     fun isRecoveryOrAntiPornContext(text: String): Boolean {
@@ -315,7 +370,8 @@ object ContentGuardPolicy {
         if (ProtectionPolicy.isProtectedPackage(pkg, extraProtectedPackages = extraProtectedPackages)) return false
         if (pkg in SettingsGuardPolicy.settingsAndInstallerPackages) return false
         if (pkg == "com.android.systemui") return false
-        return pkg in visualScanPackages || isUserRestrictedApp
+        if (pkg in visualScanPackages || isUserRestrictedApp) return true
+        return AppFamilyPolicy.familyOf(pkg) != null
     }
 
     fun evaluateNode(
@@ -417,6 +473,27 @@ object VisualNudityDetector {
     private const val GRID_COLS = 16
     private const val GRID_ROWS = 20
     private const val GRID_SIZE = GRID_COLS * GRID_ROWS
+
+    fun nsfwScoreThreshold(sensitivity: VisualNuditySensitivity): Float = when (sensitivity) {
+        VisualNuditySensitivity.HIGH -> 0.58f
+        VisualNuditySensitivity.MEDIUM -> 0.72f
+        VisualNuditySensitivity.LOW -> 0.84f
+    }
+
+    fun evaluateNsfwScore(
+        nsfwProbability: Float,
+        sensitivity: VisualNuditySensitivity = VisualNuditySensitivity.MEDIUM,
+        bounds: NormalizedRect? = null
+    ): VisualNudityResult {
+        val score = if (nsfwProbability.isNaN()) 0f else nsfwProbability.coerceIn(0f, 1f)
+        val detected = score >= nsfwScoreThreshold(sensitivity)
+        return VisualNudityResult(
+            detected = detected,
+            skinRatio = score,
+            largestClusterRatio = score,
+            bounds = if (detected) (bounds ?: NormalizedRect(0.05f, 0.14f, 0.95f, 0.86f)) else null
+        )
+    }
 
     // Reusable work buffers so background visual scans allocate zero heap arrays per frame.
     class ScratchBuffer(maxPixels: Int) {

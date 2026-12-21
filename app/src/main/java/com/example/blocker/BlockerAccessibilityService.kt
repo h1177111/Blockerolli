@@ -9,11 +9,9 @@ import android.graphics.Bitmap
 import android.graphics.HardwareRenderer
 import android.graphics.Paint
 import android.graphics.PixelFormat
-import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RenderNode
 import android.graphics.Typeface
-import android.media.FaceDetector
 import android.media.ImageReader
 import android.os.Build
 import android.os.Handler
@@ -35,10 +33,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 class BlockerAccessibilityService : AccessibilityService() {
     companion object {
         private const val TAG = "BlockerAccessibility"
-        private const val VISUAL_SCAN_WIDTH = 128
-        private const val VISUAL_SCAN_HEIGHT = 256
-        private const val VISUAL_MAX_FACES = 4
-        private const val VISUAL_SCAN_INTERVAL_MS = 2500L
+        private const val VISUAL_SHORT_SIDE = 224
+        private const val VISUAL_LONG_SIDE = 448
+        private const val VISUAL_SCAN_INTERVAL_MS = 2200L
+        private const val VISUAL_DELAYED_RESCAN_MS = 2300L
         private const val VISUAL_DISMISS_COOLDOWN_MS = 6000L
 
         @Volatile
@@ -90,20 +88,27 @@ class BlockerAccessibilityService : AccessibilityService() {
     private var visualDismissCooldownUntil: Long = 0L
 
     // Accessed strictly on visualExecutor (single thread) so zero per-scan allocations occur.
-    private val visualPixelBuffer = IntArray(VISUAL_SCAN_WIDTH * VISUAL_SCAN_HEIGHT)
-    private val visualScratch = VisualNudityDetector.ScratchBuffer(VISUAL_SCAN_WIDTH * VISUAL_SCAN_HEIGHT)
-    private val visualFaceResults = arrayOfNulls<FaceDetector.Face>(VISUAL_MAX_FACES)
-    private val visualFaceMidPoint = PointF()
-    private val visualFaceBoxes = ArrayList<NormalizedRect>(VISUAL_MAX_FACES)
-    private val visualDstRect = Rect(0, 0, VISUAL_SCAN_WIDTH, VISUAL_SCAN_HEIGHT)
+    private val visualPixelBuffer = IntArray(VISUAL_SHORT_SIDE * VISUAL_LONG_SIDE)
+    private var visualCaptureWidth: Int = VISUAL_SHORT_SIDE
+    private var visualCaptureHeight: Int = VISUAL_LONG_SIDE
+    private val visualDstRect = Rect(0, 0, VISUAL_SHORT_SIDE, VISUAL_LONG_SIDE)
     private val visualScalePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private var visualImageReader: ImageReader? = null
+    private var visualReaderW: Int = 0
+    private var visualReaderH: Int = 0
     private var visualHardwareRenderer: Any? = null
     private var visualRenderNode: Any? = null
-    private var visualFaceBitmap: Bitmap? = null
-    private var visualFaceDetector: FaceDetector? = null
+    private var gpuDownscaleDisabled: Boolean = false
+    private val nsfwClassifier = OnDeviceNsfwClassifier()
     @Volatile
     private var visualRendererAllocated: Boolean = false
+
+    private val delayedVisualScanRunnable = Runnable {
+        val pkg = lastSeenPackage
+        if (!serviceDestroyed && pkg.isNotEmpty() && !AppRules.isProtectedApp(this, pkg)) {
+            maybeScanVisualNudity(pkg, AppRules.systemProtectedPackages(this))
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -181,10 +186,64 @@ class BlockerAccessibilityService : AccessibilityService() {
             }
         }
 
-        AppBlockerEngine.onAccessibilityPackage(this, pkg)
+        val enforcement = AppBlockerEngine.onAccessibilityPackage(
+            context = this,
+            rawPkg = pkg,
+            onForceHome = {
+                try {
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                } catch (_: Exception) {
+                }
+            },
+            onFallbackOverlay = { label, isStrictBlock ->
+                showCoverOverlay(
+                    bounds = Rect(),
+                    reason = label,
+                    fullScreen = true,
+                    pkg = pkg,
+                    isVisual = false
+                )
+                if (isStrictBlock) {
+                    try {
+                        performGlobalAction(GLOBAL_ACTION_HOME)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        )
+        if (enforcement == AppBlockerEngine.EnforcementOutcome.BLOCKED) {
+            mainHandler.removeCallbacks(delayedVisualScanRunnable)
+            return
+        }
+        if (enforcement == AppBlockerEngine.EnforcementOutcome.DELAYED) {
+            mainHandler.removeCallbacks(delayedVisualScanRunnable)
+            val delayedPkg = pkg
+            mainHandler.postDelayed({
+                if (!serviceDestroyed &&
+                    !BlockActivity.isVisible &&
+                    lastSeenPackage.equals(delayedPkg, ignoreCase = true) &&
+                    AppRules.getMode(this, delayedPkg) != AppMode.ALLOW &&
+                    !AppRules.hasTempAllow(this, delayedPkg)
+                ) {
+                    try {
+                        performGlobalAction(GLOBAL_ACTION_HOME)
+                    } catch (_: Exception) {
+                    }
+                    showCoverOverlay(
+                        bounds = Rect(),
+                        reason = AppRules.labelForPackage(this, delayedPkg),
+                        fullScreen = true,
+                        pkg = delayedPkg,
+                        isVisual = false
+                    )
+                }
+            }, 450L)
+            return
+        }
 
         if (!SetupPrefs.isScreenShieldEnabled(this) || root == null) {
             removeOverlay()
+            mainHandler.removeCallbacks(delayedVisualScanRunnable)
             if (visualRendererAllocated) scheduleReleaseVisualRenderer()
             return
         }
@@ -198,11 +257,15 @@ class BlockerAccessibilityService : AccessibilityService() {
             if (!overlayIsVisual || event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
                 removeOverlay()
             }
-            if (!scanResult.hasPasswordField && !scanResult.isSafeHealthPage) {
+            if (!scanResult.hasPasswordField && !scanResult.isStrictMedicalVisualPage) {
                 maybeScanVisualNudity(pkg, extraProtected)
+                scheduleDelayedVisualRescan(pkg, extraProtected)
+            } else {
+                mainHandler.removeCallbacks(delayedVisualScanRunnable)
             }
             return
         }
+        mainHandler.removeCallbacks(delayedVisualScanRunnable)
 
         val now = System.currentTimeMillis()
         BlockerLog.d(TAG) { "Screen Shield action=${match.decision.action} pkg=$pkg reason=${match.decision.reason}" }
@@ -238,6 +301,15 @@ class BlockerAccessibilityService : AccessibilityService() {
             }
             GuardActionType.NONE -> removeOverlay()
         }
+    }
+
+    private fun scheduleDelayedVisualRescan(pkg: String, extraProtected: Set<String>) {
+        if (serviceDestroyed || Build.VERSION.SDK_INT < 30) return
+        if (!SetupPrefs.isVisualNudityShieldEnabled(this)) return
+        val isRestricted = AppRules.getMode(this, pkg) != AppMode.ALLOW
+        if (!ContentGuardPolicy.shouldVisualScan(pkg, extraProtected, isUserRestrictedApp = isRestricted)) return
+        mainHandler.removeCallbacks(delayedVisualScanRunnable)
+        mainHandler.postDelayed(delayedVisualScanRunnable, VISUAL_DELAYED_RESCAN_MS)
     }
 
     private fun maybeScanVisualNudity(pkg: String, extraProtected: Set<String>) {
@@ -278,17 +350,16 @@ class BlockerAccessibilityService : AccessibilityService() {
                             if (serviceDestroyed) return
                             hwBitmap = Bitmap.wrapHardwareBuffer(hwBuffer, screenshot.colorSpace)
                             if (hwBitmap != null && downscaleIntoVisualBuffer(hwBitmap)) {
-                                val faceBoxes = detectFaceExclusionBoxes()
-                                val analysis = VisualNudityDetector.analyzePixels(
+                                visualRendererAllocated = true
+                                val analysis = nsfwClassifier.analyzeFrame(
+                                    context = this@BlockerAccessibilityService,
                                     pixels = visualPixelBuffer,
-                                    width = VISUAL_SCAN_WIDTH,
-                                    height = VISUAL_SCAN_HEIGHT,
-                                    sensitivity = sensitivity,
-                                    excludedFaceBoxes = faceBoxes,
-                                    scratch = visualScratch
+                                    width = visualCaptureWidth,
+                                    height = visualCaptureHeight,
+                                    sensitivity = sensitivity
                                 )
-                                val normBounds = analysis.bounds
-                                if (analysis.detected && normBounds != null &&
+                                val normBounds = analysis?.bounds
+                                if (analysis != null && analysis.detected && normBounds != null &&
                                     !serviceDestroyed &&
                                     lastSeenPackage == pkg &&
                                     !BlockActivity.isVisible
@@ -300,7 +371,7 @@ class BlockerAccessibilityService : AccessibilityService() {
                                         (normBounds.right * dm.widthPixels).toInt(),
                                         (normBounds.bottom * dm.heightPixels).toInt()
                                     )
-                                    BlockerLog.d(TAG) { "Visual Nudity Shield matched pkg=$pkg" }
+                                    BlockerLog.d(TAG) { "Visual Nudity Shield (ML) matched pkg=$pkg" }
                                     showCoverOverlay(
                                         bounds = rect,
                                         reason = getString(R.string.shield_nudity_reason),
@@ -334,89 +405,33 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
     }
 
-    // Runs strictly on visualExecutor. Uses Android's built-in offline FaceDetector on a tiny
-    // reusable 128x256 RGB_565 bitmap (~64 KB) so human faces/selfies/portraits are masked out.
-    private fun detectFaceExclusionBoxes(): List<NormalizedRect> {
-        visualFaceBoxes.clear()
-        return try {
-            val faceBmp = visualFaceBitmap ?: Bitmap.createBitmap(
-                VISUAL_SCAN_WIDTH,
-                VISUAL_SCAN_HEIGHT,
-                Bitmap.Config.RGB_565
-            ).also {
-                visualFaceBitmap = it
-                visualRendererAllocated = true
-            }
-            val detector = visualFaceDetector ?: FaceDetector(
-                VISUAL_SCAN_WIDTH,
-                VISUAL_SCAN_HEIGHT,
-                VISUAL_MAX_FACES
-            ).also {
-                visualFaceDetector = it
-                visualRendererAllocated = true
-            }
-            faceBmp.setPixels(
-                visualPixelBuffer,
-                0,
-                VISUAL_SCAN_WIDTH,
-                0,
-                0,
-                VISUAL_SCAN_WIDTH,
-                VISUAL_SCAN_HEIGHT
-            )
-            visualFaceResults.fill(null)
-            val found = detector.findFaces(faceBmp, visualFaceResults)
-            val invW = 1f / VISUAL_SCAN_WIDTH.toFloat()
-            val invH = 1f / VISUAL_SCAN_HEIGHT.toFloat()
-            for (i in 0 until found.coerceAtMost(visualFaceResults.size)) {
-                val face = visualFaceResults[i] ?: continue
-                if (face.confidence() < 0.35f) continue
-                val eyesDist = face.eyesDistance()
-                if (eyesDist <= 0f) continue
-                face.getMidPoint(visualFaceMidPoint)
-                val left = ((visualFaceMidPoint.x - eyesDist * 1.60f) * invW).coerceIn(0f, 1f)
-                val right = ((visualFaceMidPoint.x + eyesDist * 1.60f) * invW).coerceIn(0f, 1f)
-                val top = ((visualFaceMidPoint.y - eyesDist * 1.50f) * invH).coerceIn(0f, 1f)
-                val bottom = ((visualFaceMidPoint.y + eyesDist * 2.20f) * invH).coerceIn(0f, 1f)
-                if (right > left && bottom > top) {
-                    visualFaceBoxes.add(NormalizedRect(left, top, right, bottom))
-                }
-            }
-            visualFaceResults.fill(null)
-            visualFaceBoxes
-        } catch (_: Exception) {
-            visualFaceResults.fill(null)
-            visualFaceBoxes.clear()
-            visualFaceBoxes
-        }
-    }
-
-    // Runs strictly on visualExecutor. Downscales the hardware bitmap on the GPU directly into a
-    // 128x256 ImageReader (~128 KB) so we never allocate a 15-18 MB full-res software bitmap.
+    // Runs strictly on visualExecutor. Downscales the hardware bitmap into a reusable 224x448
+    // (portrait) or 448x224 (landscape) pixel buffer (~401 KB) for aspect-preserving 224x224 ML tiles.
     @TargetApi(30)
     private fun downscaleIntoVisualBuffer(hwBitmap: Bitmap): Boolean {
-        if (downscaleViaGpu(hwBitmap)) return true
-        // Safe fallback for unusual GPUs/emulators: RGB_565 uses half the heap of ARGB_8888.
+        val landscape = hwBitmap.width > hwBitmap.height
+        val targetW = if (landscape) VISUAL_LONG_SIDE else VISUAL_SHORT_SIDE
+        val targetH = if (landscape) VISUAL_SHORT_SIDE else VISUAL_LONG_SIDE
+        visualCaptureWidth = targetW
+        visualCaptureHeight = targetH
+        visualDstRect.set(0, 0, targetW, targetH)
+
+        if (!gpuDownscaleDisabled && downscaleViaGpu(hwBitmap, targetW, targetH)) {
+            if (bufferHasVisiblePixels(targetW * targetH)) {
+                return true
+            }
+            // Some OEM GPUs return a blank ImageReader frame from HardwareRenderer; switch cleanly to RGB_565 copy.
+            gpuDownscaleDisabled = true
+            releaseGpuObjectsLocked()
+        }
+
         var softBitmap: Bitmap? = null
         var scaledBitmap: Bitmap? = null
         return try {
             softBitmap = hwBitmap.copy(Bitmap.Config.RGB_565, false) ?: return false
-            scaledBitmap = Bitmap.createScaledBitmap(
-                softBitmap,
-                VISUAL_SCAN_WIDTH,
-                VISUAL_SCAN_HEIGHT,
-                true
-            )
-            scaledBitmap.getPixels(
-                visualPixelBuffer,
-                0,
-                VISUAL_SCAN_WIDTH,
-                0,
-                0,
-                VISUAL_SCAN_WIDTH,
-                VISUAL_SCAN_HEIGHT
-            )
-            true
+            scaledBitmap = Bitmap.createScaledBitmap(softBitmap, targetW, targetH, true)
+            scaledBitmap.getPixels(visualPixelBuffer, 0, targetW, 0, 0, targetW, targetH)
+            bufferHasVisiblePixels(targetW * targetH)
         } catch (_: Exception) {
             false
         } finally {
@@ -431,17 +446,34 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun bufferHasVisiblePixels(count: Int): Boolean {
+        val step = (count / 64).coerceAtLeast(1)
+        var i = 0
+        while (i < count) {
+            if ((visualPixelBuffer[i] and 0x00FFFFFF) != 0) return true
+            i += step
+        }
+        return false
+    }
+
     @TargetApi(30)
-    private fun downscaleViaGpu(hwBitmap: Bitmap): Boolean {
+    private fun downscaleViaGpu(hwBitmap: Bitmap, targetW: Int, targetH: Int): Boolean {
         return try {
+            if (visualReaderW != targetW || visualReaderH != targetH) {
+                releaseGpuObjectsLocked()
+            }
             val reader = visualImageReader ?: ImageReader.newInstance(
-                VISUAL_SCAN_WIDTH,
-                VISUAL_SCAN_HEIGHT,
+                targetW,
+                targetH,
                 PixelFormat.RGBA_8888,
                 2
-            ).also { visualImageReader = it }
+            ).also {
+                visualImageReader = it
+                visualReaderW = targetW
+                visualReaderH = targetH
+            }
             val node = (visualRenderNode as? RenderNode) ?: RenderNode("BlockerVisualDownscale").apply {
-                setPosition(0, 0, VISUAL_SCAN_WIDTH, VISUAL_SCAN_HEIGHT)
+                setPosition(0, 0, targetW, targetH)
             }.also { visualRenderNode = it }
             val renderer = (visualHardwareRenderer as? HardwareRenderer) ?: HardwareRenderer().apply {
                 setSurface(reader.surface)
@@ -449,7 +481,7 @@ class BlockerAccessibilityService : AccessibilityService() {
             }.also { visualHardwareRenderer = it }
             visualRendererAllocated = true
 
-            val canvas = node.beginRecording(VISUAL_SCAN_WIDTH, VISUAL_SCAN_HEIGHT)
+            val canvas = node.beginRecording(targetW, targetH)
             try {
                 canvas.drawBitmap(hwBitmap, null, visualDstRect, visualScalePaint)
             } finally {
@@ -466,9 +498,9 @@ class BlockerAccessibilityService : AccessibilityService() {
                 val pixelStride = plane.pixelStride
                 val rowStride = plane.rowStride
                 var outIdx = 0
-                for (y in 0 until VISUAL_SCAN_HEIGHT) {
+                for (y in 0 until targetH) {
                     val rowBase = y * rowStride
-                    for (x in 0 until VISUAL_SCAN_WIDTH) {
+                    for (x in 0 until targetW) {
                         val offset = rowBase + x * pixelStride
                         val r = buf.get(offset).toInt() and 0xFF
                         val g = buf.get(offset + 1).toInt() and 0xFF
@@ -482,21 +514,12 @@ class BlockerAccessibilityService : AccessibilityService() {
                 image.close()
             }
         } catch (_: Exception) {
-            releaseVisualRendererLocked()
+            releaseGpuObjectsLocked()
             false
         }
     }
 
-    private fun scheduleReleaseVisualRenderer() {
-        if (!visualRendererAllocated) return
-        try {
-            visualExecutor.execute { releaseVisualRendererLocked() }
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun releaseVisualRendererLocked() {
-        visualRendererAllocated = false
+    private fun releaseGpuObjectsLocked() {
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 (visualHardwareRenderer as? HardwareRenderer)?.destroy()
@@ -514,14 +537,22 @@ class BlockerAccessibilityService : AccessibilityService() {
         } catch (_: Exception) {
         }
         visualImageReader = null
+        visualReaderW = 0
+        visualReaderH = 0
+    }
+
+    private fun scheduleReleaseVisualRenderer() {
+        if (!visualRendererAllocated) return
         try {
-            visualFaceBitmap?.recycle()
+            visualExecutor.execute { releaseVisualRendererLocked() }
         } catch (_: Exception) {
         }
-        visualFaceBitmap = null
-        visualFaceDetector = null
-        visualFaceResults.fill(null)
-        visualFaceBoxes.clear()
+    }
+
+    private fun releaseVisualRendererLocked() {
+        visualRendererAllocated = false
+        releaseGpuObjectsLocked()
+        nsfwClassifier.close()
     }
 
     private data class NodeMatch(
@@ -532,7 +563,7 @@ class BlockerAccessibilityService : AccessibilityService() {
     private data class WindowScanResult(
         val match: NodeMatch?,
         val hasPasswordField: Boolean,
-        val isSafeHealthPage: Boolean
+        val isStrictMedicalVisualPage: Boolean
     )
 
     private fun collectWindowTexts(root: AccessibilityNodeInfo): List<String> {
@@ -583,7 +614,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         var visited = 0
         var bestMatch: NodeMatch? = null
         var hasPasswordField = false
-        var isSafeHealthPage = false
+        var isStrictMedicalVisualPage = false
 
         while (queue.isNotEmpty() && visited < 250) {
             val node = queue.removeFirst()
@@ -598,8 +629,8 @@ class BlockerAccessibilityService : AccessibilityService() {
                     node.contentDescription?.let { append(it) }
                 }.trim()
                 if (text.isNotEmpty()) {
-                    if (!isSafeHealthPage && ContentGuardPolicy.isSafeHealthContext(text)) {
-                        isSafeHealthPage = true
+                    if (!isStrictMedicalVisualPage && ContentGuardPolicy.isStrictMedicalVisualContext(text)) {
+                        isStrictMedicalVisualPage = true
                     }
                     if (bestMatch == null) {
                         val decision = ContentGuardPolicy.evaluateNode(
@@ -647,7 +678,7 @@ class BlockerAccessibilityService : AccessibilityService() {
             }
         }
 
-        return WindowScanResult(bestMatch, hasPasswordField, isSafeHealthPage)
+        return WindowScanResult(bestMatch, hasPasswordField, isStrictMedicalVisualPage)
     }
 
     private fun findContainerBounds(node: AccessibilityNodeInfo): Rect {

@@ -1295,4 +1295,93 @@ class ProtectionPolicyTest {
         assertTrue(bodyBelowFace.detected)
         assertNotNull(bodyBelowFace.bounds)
     }
+
+    @Test
+    fun appFamilyPolicyLinksStockAndMorpheRevancedSiblingsAndDomains() {
+        // YouTube family (stock + Morphe + ReVanced + RVX)
+        assertEquals(AppFamily.YOUTUBE, AppFamilyPolicy.familyOf("com.google.android.youtube"))
+        assertEquals(AppFamily.YOUTUBE, AppFamilyPolicy.familyOf("app.morphe.android.youtube"))
+        assertEquals(AppFamily.YOUTUBE, AppFamilyPolicy.familyOf("app.revanced.android.youtube"))
+        assertEquals(AppFamily.YOUTUBE, AppFamilyPolicy.familyOf("app.rvx.android.youtube"))
+        assertTrue("youtube.com" in AppFamilyPolicy.domainsForPackage("app.morphe.android.youtube"))
+        assertTrue("googlevideo.com" in AppFamilyPolicy.domainsForPackage("com.google.android.youtube"))
+
+        // Instagram family (stock + Morphe + ReVanced + Instander + MyInsta)
+        assertEquals(AppFamily.INSTAGRAM, AppFamilyPolicy.familyOf("com.instagram.android"))
+        assertEquals(AppFamily.INSTAGRAM, AppFamilyPolicy.familyOf("app.morphe.android.instagram"))
+        assertEquals(AppFamily.INSTAGRAM, AppFamilyPolicy.familyOf("com.instander.android"))
+        assertEquals(AppFamily.INSTAGRAM, AppFamilyPolicy.familyOf("com.myinsta.android"))
+        assertTrue("instagram.com" in AppFamilyPolicy.domainsForPackage("app.morphe.android.instagram"))
+        assertTrue("cdninstagram.com" in AppFamilyPolicy.domainsForPackage("com.instagram.android"))
+
+        // Reddit family (stock + Morphe + ReVanced + Infinity)
+        assertEquals(AppFamily.REDDIT, AppFamilyPolicy.familyOf("com.reddit.frontpage"))
+        assertEquals(AppFamily.REDDIT, AppFamilyPolicy.familyOf("app.morphe.android.reddit"))
+        assertEquals(AppFamily.REDDIT, AppFamilyPolicy.familyOf("app.revanced.android.reddit"))
+        assertEquals(AppFamily.REDDIT, AppFamilyPolicy.familyOf("ml.docilealligator.infinityforreddit"))
+        assertTrue("reddit.com" in AppFamilyPolicy.domainsForPackage("app.morphe.android.reddit"))
+        assertTrue("redd.it" in AppFamilyPolicy.domainsForPackage("com.reddit.frontpage"))
+
+        // TikTok, X (including Piko/Morphe), Discord, Snapchat
+        assertEquals(AppFamily.TIKTOK, AppFamilyPolicy.familyOf("com.zhiliaoapp.musically"))
+        assertEquals(AppFamily.TIKTOK, AppFamilyPolicy.familyOf("app.morphe.android.tiktok"))
+        assertEquals(AppFamily.TWITTER, AppFamilyPolicy.familyOf("com.twitter.android"))
+        assertEquals(AppFamily.TWITTER, AppFamilyPolicy.familyOf("app.morphe.android.twitter"))
+        assertEquals(AppFamily.TWITTER, AppFamilyPolicy.familyOf("app.piko.android.twitter"))
+        assertEquals(AppFamily.DISCORD, AppFamilyPolicy.familyOf("com.discord"))
+        assertEquals(AppFamily.SNAPCHAT, AppFamilyPolicy.familyOf("com.snapchat.android"))
+
+        // Protected packages and unrelated packages must NEVER match a social family
+        assertNull(AppFamilyPolicy.familyOf("com.google.android.dialer"))
+        assertNull(AppFamilyPolicy.familyOf("com.android.settings"))
+        assertNull(AppFamilyPolicy.familyOf("io.github.h1177111.blockerolli"))
+        assertNull(AppFamilyPolicy.familyOf("org.wikipedia"))
+        assertTrue(AppFamilyPolicy.domainsForPackage("com.google.android.dialer").isEmpty())
+    }
+
+    @Test
+    fun visualScanScopingCoversMorpheAppsAndStrictMedicalContextIgnoresGenericFooters() {
+        // Morphe / ReVanced clients and alternative browsers are scanned
+        assertTrue(ContentGuardPolicy.shouldVisualScan("app.morphe.android.reddit"))
+        assertTrue(ContentGuardPolicy.shouldVisualScan("app.morphe.android.instagram"))
+        assertTrue(ContentGuardPolicy.shouldVisualScan("app.morphe.android.youtube"))
+        assertTrue(ContentGuardPolicy.shouldVisualScan("app.revanced.android.youtube"))
+        assertTrue(ContentGuardPolicy.shouldVisualScan("org.cromite.cromite"))
+        assertTrue(ContentGuardPolicy.shouldVisualScan("com.vivaldi.browser"))
+        // Protected / system apps stay skipped
+        assertFalse(ContentGuardPolicy.shouldVisualScan("com.google.android.dialer"))
+        assertFalse(ContentGuardPolicy.shouldVisualScan("com.android.settings"))
+
+        // Generic footer words ("health", "education") must NOT disable the visual neural classifier
+        assertFalse(ContentGuardPolicy.isStrictMedicalVisualContext("Terms · Privacy · Health · Education"))
+        assertFalse(ContentGuardPolicy.isStrictMedicalVisualContext("Mental health and education links"))
+
+        // Genuine clinical/crisis pages still stay exempt
+        assertTrue(ContentGuardPolicy.isStrictMedicalVisualContext("Breastfeeding and mammogram dermatology guide"))
+        assertTrue(ContentGuardPolicy.isStrictMedicalVisualContext("988 lifeline suicide prevention helpline"))
+    }
+
+    @Test
+    fun openNsfwProbabilityThresholdsRespectSensitivityAndBounds() {
+        val tile = NormalizedRect(0.05f, 0.08f, 0.95f, 0.56f)
+
+        // HIGH threshold = 0.58
+        assertFalse(VisualNudityDetector.evaluateNsfwScore(0.57f, VisualNuditySensitivity.HIGH, tile).detected)
+        val highHit = VisualNudityDetector.evaluateNsfwScore(0.60f, VisualNuditySensitivity.HIGH, tile)
+        assertTrue(highHit.detected)
+        assertEquals(tile, highHit.bounds)
+
+        // MEDIUM threshold = 0.72
+        assertFalse(VisualNudityDetector.evaluateNsfwScore(0.68f, VisualNuditySensitivity.MEDIUM, tile).detected)
+        assertTrue(VisualNudityDetector.evaluateNsfwScore(0.75f, VisualNuditySensitivity.MEDIUM, tile).detected)
+
+        // LOW threshold = 0.84
+        assertFalse(VisualNudityDetector.evaluateNsfwScore(0.80f, VisualNuditySensitivity.LOW, tile).detected)
+        assertTrue(VisualNudityDetector.evaluateNsfwScore(0.86f, VisualNuditySensitivity.LOW, tile).detected)
+
+        // NaN or negative probabilities never trigger
+        assertFalse(VisualNudityDetector.evaluateNsfwScore(Float.NaN, VisualNuditySensitivity.HIGH, tile).detected)
+        assertFalse(VisualNudityDetector.evaluateNsfwScore(-0.5f, VisualNuditySensitivity.HIGH, tile).detected)
+    }
 }
+
