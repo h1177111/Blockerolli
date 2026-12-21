@@ -1020,6 +1020,7 @@ class SettingsActivity : Activity() {
                 setOnClickListener {
                     if (mode == current) return@setOnClickListener
                     if (ProtectionPolicy.isLoosening(current, mode)) {
+                        val needs50Char = ProtectionPolicy.requires50CharChallengeForModeChange(current, mode)
                         SlowUnlockManager.requireSlowUnlockOrProceed(
                             activity = this@SettingsActivity,
                             p = p,
@@ -1027,14 +1028,19 @@ class SettingsActivity : Activity() {
                             scope = SlowUnlockScope.APP_RULES,
                             onStateChanged = { renderSlowUnlockSection() }
                         ) {
-                            ChallengeDialog.confirm50CharCode(
-                                activity = this@SettingsActivity,
-                                p = p,
-                                title = getString(R.string.settings_new_apps_loosen_title),
-                                subtitle = getString(R.string.mode_loosen_subtitle, current.name, mode.name),
-                                confirmLabel = getString(R.string.mode_loosen_confirm),
-                                cancelLabel = getString(R.string.settings_keep_on)
-                            ) {
+                            if (needs50Char) {
+                                ChallengeDialog.confirm50CharCode(
+                                    activity = this@SettingsActivity,
+                                    p = p,
+                                    title = getString(R.string.settings_new_apps_loosen_title),
+                                    subtitle = getString(R.string.mode_loosen_subtitle, current.name, mode.name),
+                                    confirmLabel = getString(R.string.mode_loosen_confirm),
+                                    cancelLabel = getString(R.string.settings_keep_on)
+                                ) {
+                                    SetupPrefs.setNewAppLockMode(this@SettingsActivity, mode)
+                                    renderNewAppLockModes()
+                                }
+                            } else {
                                 SetupPrefs.setNewAppLockMode(this@SettingsActivity, mode)
                                 renderNewAppLockModes()
                             }

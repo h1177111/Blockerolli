@@ -763,6 +763,9 @@ object ProtectionPolicy {
 
     fun isLoosening(from: AppMode, to: AppMode): Boolean = to.strictness < from.strictness
 
+    fun requires50CharChallengeForModeChange(from: AppMode, to: AppMode): Boolean =
+        from == AppMode.BLOCK && isLoosening(from, to)
+
     fun isTightening(from: AppMode, to: AppMode): Boolean = to.strictness > from.strictness
 
     fun isToggleLoosening(currentlyEnabled: Boolean, nextEnabled: Boolean): Boolean =

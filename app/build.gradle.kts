@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.h1177111.blockerolli"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.5"
+        versionCode = 8
+        versionName = "1.6"
     }
     androidResources {
         // Keep the bundled LiteRT model uncompressed so AssetManager.openFd() can mmap it directly without copying into Java heap.

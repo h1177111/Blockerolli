@@ -258,10 +258,11 @@ object ChallengeDialog {
         for (candidate in listOf(AppMode.BLOCK, AppMode.DELAY, AppMode.ALLOW)) {
             val isCurrent = candidate == app.mode && directTempRem <= 0L
             val loosening = ProtectionPolicy.isLoosening(app.mode, candidate)
+            val needs50Char = ProtectionPolicy.requires50CharChallengeForModeChange(app.mode, candidate)
             val label = buildString {
                 append(modeLabel(activity, candidate))
                 if (isCurrent) append(activity.getString(R.string.mode_current_suffix))
-                else if (loosening) append(activity.getString(R.string.mode_check_suffix))
+                else if (needs50Char) append(activity.getString(R.string.mode_check_suffix))
             }
             val (fill, fg, stroke) = when {
                 isCurrent && candidate == AppMode.BLOCK -> Triple(p.errorContainer, p.onErrorContainer, null)
@@ -291,14 +292,20 @@ object ChallengeDialog {
                             actionLabel = activity.getString(R.string.slow_unlock_action_loosen_app, app.label),
                             scope = SlowUnlockScope.APP_RULES
                         ) {
-                            confirm50CharCode(
-                                activity = activity,
-                                p = p,
-                                title = activity.getString(R.string.mode_loosen_title, app.label),
-                                subtitle = activity.getString(R.string.mode_loosen_subtitle, currentLabel, nextLabel),
-                                confirmLabel = activity.getString(R.string.mode_loosen_confirm),
-                                cancelLabel = activity.getString(R.string.mode_loosen_cancel, currentLabel)
-                            ) {
+                            if (needs50Char) {
+                                confirm50CharCode(
+                                    activity = activity,
+                                    p = p,
+                                    title = activity.getString(R.string.mode_loosen_title, app.label),
+                                    subtitle = activity.getString(R.string.mode_loosen_subtitle, currentLabel, nextLabel),
+                                    confirmLabel = activity.getString(R.string.mode_loosen_confirm),
+                                    cancelLabel = activity.getString(R.string.mode_loosen_cancel, currentLabel)
+                                ) {
+                                    AppRules.clearTempBlock(activity, app.packageName)
+                                    AppRules.setMode(activity, app.packageName, candidate)
+                                    onApplied(candidate)
+                                }
+                            } else {
                                 AppRules.clearTempBlock(activity, app.packageName)
                                 AppRules.setMode(activity, app.packageName, candidate)
                                 onApplied(candidate)

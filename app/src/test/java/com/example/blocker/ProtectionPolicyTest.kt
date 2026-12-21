@@ -29,6 +29,13 @@ class ProtectionPolicyTest {
         assertTrue(ProtectionPolicy.isTightening(AppMode.ALLOW, AppMode.DELAY))
         assertTrue(ProtectionPolicy.isTightening(AppMode.ALLOW, AppMode.BLOCK))
         assertTrue(ProtectionPolicy.isTightening(AppMode.DELAY, AppMode.BLOCK))
+
+        // 50-char challenge applies when leaving BLOCK, not when switching DELAY -> ALLOW
+        assertTrue(ProtectionPolicy.requires50CharChallengeForModeChange(AppMode.BLOCK, AppMode.DELAY))
+        assertTrue(ProtectionPolicy.requires50CharChallengeForModeChange(AppMode.BLOCK, AppMode.ALLOW))
+        assertFalse(ProtectionPolicy.requires50CharChallengeForModeChange(AppMode.DELAY, AppMode.ALLOW))
+        assertFalse(ProtectionPolicy.requires50CharChallengeForModeChange(AppMode.ALLOW, AppMode.DELAY))
+        assertFalse(ProtectionPolicy.requires50CharChallengeForModeChange(AppMode.BLOCK, AppMode.BLOCK))
     }
 
     @Test
