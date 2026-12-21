@@ -246,8 +246,8 @@ object AppRules {
     fun getMode(context: Context, packageName: String, now: Long = System.currentTimeMillis()): AppMode {
         val pkg = normPkg(packageName)
         if (pkg.isEmpty()) return AppMode.ALLOW
-        val protected = isProtectedApp(context, pkg)
-        if (protected) return AppMode.ALLOW
+        val isProtected = isProtectedApp(context, pkg)
+        if (isProtected) return AppMode.ALLOW
         val stored = getRawStoredMode(context, pkg) ?: AppMode.ALLOW
         return BypassGuardPolicy.effectiveAppMode(
             baseMode = stored,

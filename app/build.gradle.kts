@@ -1,3 +1,13 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.Files
@@ -26,7 +36,7 @@ android {
     }
     androidResources {
         // Keep the bundled LiteRT model uncompressed so AssetManager.openFd() can mmap it directly without copying into Java heap.
-        noCompress += "tflite"
+        noCompress.add("tflite")
     }
     signingConfigs {
         create("release") {
@@ -74,34 +84,51 @@ android {
     }
 }
 
-val nsfwModelUrl = "https://raw.githubusercontent.com/devzwy/open_nsfw_android/master/data/nsfw2.tflite"
-val nsfwModelSha256 = "eb3b446a6a8c1a73998a76011b97cfc67bc01084c63ee195c774e71344a66442"
-val nsfwModelFile = layout.projectDirectory.file("src/main/assets/nsfw_open.tflite").asFile
+abstract class DownloadNsfwModelTask : DefaultTask() {
+    @get:Input
+    abstract val modelUrl: Property<String>
 
-val ensureNsfwModel = tasks.register("ensureNsfwModel") {
-    val targetFile = nsfwModelFile
-    val expectedSha = nsfwModelSha256
-    val sourceUrl = nsfwModelUrl
-    outputs.file(targetFile)
-    doLast {
-        fun sha256Of(file: java.io.File): String {
-            val digest = MessageDigest.getInstance("SHA-256")
-            file.inputStream().use { input ->
-                val buf = ByteArray(16 * 1024)
-                while (true) {
-                    val read = input.read(buf)
-                    if (read <= 0) break
-                    digest.update(buf, 0, read)
-                }
+    @get:Input
+    abstract val expectedSha256: Property<String>
+
+    @get:Internal
+    abstract val cacheFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    private fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
             }
-            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    @TaskAction
+    fun fetchModel() {
+        val outDir = outputDirectory.get().asFile
+        outDir.mkdirs()
+        val targetFile = File(outDir, "nsfw_open.tflite")
+        val expected = expectedSha256.get()
+
+        if (targetFile.isFile && sha256Of(targetFile).equals(expected, ignoreCase = true)) {
+            return
         }
 
-        if (targetFile.isFile && sha256Of(targetFile).equals(expectedSha, ignoreCase = true)) {
-            return@doLast
+        val cached = cacheFile.orNull?.asFile
+        if (cached != null && cached.isFile && sha256Of(cached).equals(expected, ignoreCase = true)) {
+            Files.copy(cached.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            return
         }
-        targetFile.parentFile?.mkdirs()
-        val tmpFile = java.io.File(targetFile.parentFile, "${targetFile.name}.download")
+
+        val sourceUrl = modelUrl.get()
+        val tmpFile = File(outDir, "nsfw_open.tflite.download")
         val conn = (URI.create(sourceUrl).toURL().openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = true
             connectTimeout = 15_000
@@ -118,20 +145,39 @@ val ensureNsfwModel = tasks.register("ensureNsfwModel") {
         } finally {
             conn.disconnect()
         }
+
         val actualSha = sha256Of(tmpFile)
-        if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+        if (!actualSha.equals(expected, ignoreCase = true)) {
             tmpFile.delete()
             throw GradleException(
-                "OpenNSFW model SHA-256 mismatch: expected $expectedSha, got $actualSha"
+                "OpenNSFW model SHA-256 mismatch: expected $expected, got $actualSha"
             )
+        }
+
+        if (cached != null) {
+            cached.parentFile?.mkdirs()
+            Files.copy(tmpFile.toPath(), cached.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
         Files.move(tmpFile.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 }
 
-tasks.configureEach {
-    if (name == "preBuild" || name.startsWith("merge") && name.endsWith("Assets")) {
-        dependsOn(ensureNsfwModel)
+val nsfwModelUrl = "https://raw.githubusercontent.com/devzwy/open_nsfw_android/master/data/nsfw2.tflite"
+val nsfwModelSha256 = "eb3b446a6a8c1a73998a76011b97cfc67bc01084c63ee195c774e71344a66442"
+val nsfwModelCacheFile = layout.buildDirectory.file("nsfw-model-cache/nsfw_open.tflite")
+
+androidComponents {
+    onVariants { variant ->
+        val capName = variant.name.replaceFirstChar { it.uppercase() }
+        val downloadTask = tasks.register<DownloadNsfwModelTask>("download${capName}NsfwModel") {
+            modelUrl.set(nsfwModelUrl)
+            expectedSha256.set(nsfwModelSha256)
+            cacheFile.set(nsfwModelCacheFile)
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            downloadTask,
+            DownloadNsfwModelTask::outputDirectory
+        )
     }
 }
 
@@ -139,5 +185,6 @@ dependencies {
     implementation("com.google.ai.edge.litert:litert:1.4.2")
     testImplementation("junit:junit:4.13.2")
 }
+
 
 
